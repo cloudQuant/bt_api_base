@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 __all__ = ["SpdLogManager", "_HAS_SPDLOG"]
 
 _HAS_SPDLOG = False
-_spdlog_module: Optional[Any] = None
+_spdlog_module: Any | None = None
 
 
 def _load_spdlog(*, require_stdout: bool = False) -> Any:
@@ -54,6 +54,24 @@ def _get_project_logs_dir() -> str:
         # Fallback when package context unavailable (e.g. during early import)
         logging.getLogger(__name__).debug("Using cwd for logs dir: %s", e)
         return str(Path.cwd() / "logs")
+
+
+class _LazyDirectoryFileHandler(logging.FileHandler):
+    """FileHandler that defers directory creation and file opening until first emit."""
+
+    def __init__(
+        self,
+        filename: str,
+        mode: str = "a",
+        encoding: str | None = "utf-8",
+    ) -> None:
+        super().__init__(filename, mode=mode, encoding=encoding, delay=True)
+
+    def _open(self) -> Any:
+        log_dir = Path(self.baseFilename).parent
+        if str(log_dir):
+            log_dir.mkdir(parents=True, exist_ok=True)
+        return super()._open()
 
 
 class SpdLogManager:
@@ -116,18 +134,13 @@ class SpdLogManager:
         if key in SpdLogManager._logger_cache:
             return SpdLogManager._logger_cache[key]
 
-        #
-        log_dir = Path(self.file_name).parent
-        if str(log_dir):
-            log_dir.mkdir(parents=True, exist_ok=True)
-
         if self.backend == "stdlib":
             # Keep each sink/console configuration isolated. A named global
             # logger would make the first print_info setting silently win for
             # later configurations with the same public logger name.
             logger = logging.Logger(self.logger_name, level=logging.DEBUG)
             formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
-            fh = logging.FileHandler(self.file_name, encoding="utf-8")
+            fh = _LazyDirectoryFileHandler(self.file_name, encoding="utf-8")
             fh.setFormatter(formatter)
             logger.addHandler(fh)
             if self.print_info:
@@ -139,6 +152,9 @@ class SpdLogManager:
             return logger
 
         spdlog = _load_spdlog(require_stdout=self.print_info)
+        log_dir = Path(self.file_name).parent
+        if str(log_dir):
+            log_dir.mkdir(parents=True, exist_ok=True)
         # sinks
         if self.print_info:
             sinks = [

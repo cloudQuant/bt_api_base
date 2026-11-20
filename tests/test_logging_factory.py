@@ -357,3 +357,106 @@ def test_spdlog_console_api_is_checked_after_non_console_load(monkeypatch, tmp_p
     finally:
         for key in keys:
             log_message.SpdLogManager._logger_cache.pop(key, None)
+
+
+def test_stdlib_create_logger_defers_dir_and_file_creation_until_first_write(
+    monkeypatch, tmp_path
+) -> None:
+    log_dir = tmp_path / "lazy_subdir"
+    log_file = log_dir / "lazy-write.log"
+    module = f"lazy-write-{tmp_path.name}"
+    monkeypatch.setenv("BT_API_LOG_DIR", str(log_dir))
+    factory_key = (module, False, "stdlib")
+    manager_key = (str(log_dir / f"{module}.log"), module, 0, 0, False, "stdlib")
+    logging_factory._logger_cache.pop(factory_key, None)
+    log_message.SpdLogManager._logger_cache.pop(manager_key, None)
+
+    proxy = None
+    try:
+        proxy = logging_factory.get_logger(module)
+        assert isinstance(proxy._logger, logging.Logger)
+        # No directory or log file may exist before the first log write.
+        assert not log_dir.exists()
+        assert not (log_dir / f"{module}.log").exists()
+        # Flushing before any write must remain a no-op with zero disk I/O.
+        for handler in proxy._logger.handlers:
+            handler.flush()
+        assert not log_dir.exists()
+
+        # First write materializes directory and file on demand.
+        proxy.info("first-lazy-entry %s", "ok")
+        for handler in proxy._logger.handlers:
+            handler.flush()
+        target = log_dir / f"{module}.log"
+        assert target.exists()
+        assert "first-lazy-entry ok" in target.read_text(encoding="utf-8")
+        assert not log_file.exists()
+    finally:
+        if proxy is not None:
+            for handler in proxy._logger.handlers:
+                proxy._logger.removeHandler(handler)
+                handler.close()
+        logging_factory._logger_cache.pop(factory_key, None)
+        log_message.SpdLogManager._logger_cache.pop(manager_key, None)
+
+
+def test_stdlib_get_logger_survives_unwritable_dir_until_first_write(
+    monkeypatch, tmp_path
+) -> None:
+    blocked_dir = tmp_path / "readonly_sandbox" / "logs"
+    module = f"readonly-{tmp_path.name}"
+    monkeypatch.setenv("BT_API_LOG_DIR", str(blocked_dir))
+    factory_key = (module, False, "stdlib")
+    manager_key = (str(blocked_dir / f"{module}.log"), module, 0, 0, False, "stdlib")
+    logging_factory._logger_cache.pop(factory_key, None)
+    log_message.SpdLogManager._logger_cache.pop(manager_key, None)
+
+    def _deny_mkdir(self: Path, *args: object, **kwargs: object) -> None:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(Path, "mkdir", _deny_mkdir)
+
+    # Configuration validation still runs eagerly before returning a proxy.
+    with pytest.raises(ValueError, match="backend must be"):
+        logging_factory.get_logger(module, backend="invalid")
+
+    proxy = None
+    try:
+        # Creation succeeds with zero filesystem access even when mkdir fails.
+        proxy = logging_factory.get_logger(module)
+        assert isinstance(proxy._logger, logging.Logger)
+
+        # Direct stdlib emit exposes PermissionError; proxy records sink failure.
+        proxy.warning("write-under-readonly")
+        assert proxy.sink_failure_count == 1
+        with pytest.raises(PermissionError):
+            proxy._logger.warning("direct-write-under-readonly")
+    finally:
+        if proxy is not None:
+            for handler in proxy._logger.handlers:
+                proxy._logger.removeHandler(handler)
+                handler.close()
+        logging_factory._logger_cache.pop(factory_key, None)
+        log_message.SpdLogManager._logger_cache.pop(manager_key, None)
+
+
+def test_spdlog_backend_validates_api_before_creating_log_dir(monkeypatch, tmp_path) -> None:
+    missing_dir = tmp_path / "should_not_exist"
+    log_file = missing_dir / "spdlog-invalid.log"
+    native_module = SimpleNamespace(
+        daily_file_sink_st=lambda *_args: "file-sink",
+        SinkLogger=object,
+    )
+    monkeypatch.setattr(log_message, "_spdlog_module", None)
+    monkeypatch.setattr(log_message, "_HAS_SPDLOG", False)
+    monkeypatch.setattr(log_message, "import_module", lambda _name: native_module)
+
+    manager = log_message.SpdLogManager(
+        file_name=str(log_file),
+        logger_name="spdlog-no-mkdir",
+        print_info=True,
+        backend="spdlog",
+    )
+    with pytest.raises(ImportError, match="stdout_sink_st"):
+        manager.create_logger()
+    assert not missing_dir.exists()

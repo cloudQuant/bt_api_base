@@ -71,3 +71,34 @@ print(json.dumps({
     assert "cold-start ready" in (tmp_path / "cold-start-default.log").read_text(
         encoding="utf-8"
     )
+
+
+def test_default_logger_cold_start_does_not_touch_filesystem_before_write(tmp_path) -> None:
+    source_root = Path(__file__).resolve().parents[1] / "src"
+    uncreated_dir = tmp_path / "never_created_logs"
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(source_root)
+    env["BT_API_LOG_DIR"] = str(uncreated_dir)
+    program = r"""
+import json
+import logging
+from bt_api_base.logging_factory import get_logger
+
+logger = get_logger("registry")
+print(json.dumps({"logger_is_stdlib": isinstance(logger._logger, logging.Logger)}))
+"""
+
+    completed = subprocess.run(
+        [sys.executable, "-c", program],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    result = json.loads(completed.stdout.strip().splitlines()[-1])
+    assert result == {"logger_is_stdlib": True}
+    assert not uncreated_dir.exists()
