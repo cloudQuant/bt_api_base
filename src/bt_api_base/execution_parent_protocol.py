@@ -25,6 +25,9 @@ _MAX_DECIMAL_TEXT = 4096
 _SIDES = frozenset({"buy", "sell"})
 _OFFSETS = frozenset({"open", "close", "close_today", "close_yesterday"})
 _QUANTITY_UNITS = frozenset({"base", "contracts", "lots", "native"})
+PASS_ORDER_TYPES = frozenset({"limit", "market", "stop", "stop_limit", "conditional"})
+_LIMIT_REQUIRED_ORDER_TYPES = frozenset({"limit", "stop_limit"})
+_TRIGGER_REQUIRED_ORDER_TYPES = frozenset({"stop", "stop_limit", "conditional"})
 _INSTRUMENT_FIELDS = frozenset(
     {"provider", "venue", "environment", "product_type", "instrument_id", "native_symbol"}
 )
@@ -242,4 +245,127 @@ class ExecutionChildAttribution:
             raise ExecutionParentProtocolError("INVALID_CHILD_ATTRIBUTION") from None
 
 
-__all__ = ["ExecutionChildAttribution", "ExecutionParentProtocolError", "LimitParentTerms"]
+@dataclass(frozen=True)
+class PassParentTerms:
+    """Terms of a single PASS passthrough parent (schema v2, D62S-05 Scheme A2).
+
+    Supports ``limit``, ``market``, ``stop``, ``stop_limit``, and ``conditional``
+    orders. All fields remain untrusted claims until authenticated and checked
+    by Execution and Risk.
+    """
+
+    account_scope: str
+    strategy_scope: str
+    parent_ref: str
+    instrument: MarketInstrumentKey
+    side: str
+    offset: str
+    quantity_unit: str
+    quantity: Decimal
+    order_type: str
+    limit_price: Decimal | None = None
+    trigger_price: Decimal | None = None
+    schema_version: int = 2
+
+    _FIELDS: ClassVar[frozenset[str]] = frozenset(
+        {
+            "schema_version",
+            "account_scope",
+            "strategy_scope",
+            "parent_ref",
+            "instrument",
+            "side",
+            "offset",
+            "quantity_unit",
+            "quantity",
+            "order_type",
+            "limit_price",
+            "trigger_price",
+        }
+    )
+
+    def __post_init__(self) -> None:
+        if (
+            type(self.schema_version) is not int
+            or self.schema_version != 2
+            or any(
+                not _ref(item)
+                for item in (self.account_scope, self.strategy_scope, self.parent_ref)
+            )
+            or type(self.instrument) is not MarketInstrumentKey
+            or not _enum(self.side, _SIDES)
+            or not _enum(self.offset, _OFFSETS)
+            or not _enum(self.quantity_unit, _QUANTITY_UNITS)
+            or not _enum(self.order_type, PASS_ORDER_TYPES)
+            or not _positive_decimal(self.quantity)
+        ):
+            raise ExecutionParentProtocolError("INVALID_PARENT_TERMS")
+
+        if self.order_type in _LIMIT_REQUIRED_ORDER_TYPES:
+            if not _positive_decimal(self.limit_price):
+                raise ExecutionParentProtocolError("INVALID_PARENT_TERMS")
+        elif self.order_type == "market":
+            if self.limit_price is not None:
+                raise ExecutionParentProtocolError("INVALID_PARENT_TERMS")
+        elif self.limit_price is not None and not _positive_decimal(self.limit_price):
+            raise ExecutionParentProtocolError("INVALID_PARENT_TERMS")
+
+        if self.order_type in _TRIGGER_REQUIRED_ORDER_TYPES:
+            if not _positive_decimal(self.trigger_price):
+                raise ExecutionParentProtocolError("INVALID_PARENT_TERMS")
+        elif self.trigger_price is not None:
+            raise ExecutionParentProtocolError("INVALID_PARENT_TERMS")
+
+    def to_mapping(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "account_scope": self.account_scope,
+            "strategy_scope": self.strategy_scope,
+            "parent_ref": self.parent_ref,
+            "instrument": self.instrument.to_dict(),
+            "side": self.side,
+            "offset": self.offset,
+            "quantity_unit": self.quantity_unit,
+            "quantity": format(self.quantity, "f"),
+            "order_type": self.order_type,
+            "limit_price": None if self.limit_price is None else format(self.limit_price, "f"),
+            "trigger_price": (
+                None if self.trigger_price is None else format(self.trigger_price, "f")
+            ),
+        }
+
+    @classmethod
+    def from_mapping(cls, value: Mapping) -> PassParentTerms:
+        try:
+            if not _exact_mapping(value, cls._FIELDS):
+                raise ValueError
+            instrument = value["instrument"]
+            if not _exact_mapping(instrument, _INSTRUMENT_FIELDS):
+                raise ValueError
+            raw_limit = value["limit_price"]
+            raw_trigger = value["trigger_price"]
+            return cls(
+                schema_version=value["schema_version"],
+                account_scope=value["account_scope"],
+                strategy_scope=value["strategy_scope"],
+                parent_ref=value["parent_ref"],
+                instrument=MarketInstrumentKey.from_dict(instrument),
+                side=value["side"],
+                offset=value["offset"],
+                quantity_unit=value["quantity_unit"],
+                quantity=_wire_decimal(value["quantity"]),
+                order_type=value["order_type"],
+                limit_price=None if raw_limit is None else _wire_decimal(raw_limit),
+                trigger_price=None if raw_trigger is None else _wire_decimal(raw_trigger),
+            )
+        except (TypeError, ValueError, KeyError):
+            raise ExecutionParentProtocolError("INVALID_PARENT_TERMS") from None
+
+
+__all__ = [
+    "ExecutionChildAttribution",
+    "ExecutionParentProtocolError",
+    "LimitParentTerms",
+    "PASS_ORDER_TYPES",
+    "PassParentTerms",
+]

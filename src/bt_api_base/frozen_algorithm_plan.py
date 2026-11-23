@@ -10,6 +10,12 @@ _MAX_SLOTS = 4096
 _MAX_SNAPSHOT_BYTES = 1024 * 1024
 _MAX_CONFIG_NODES = 100_000
 
+PASS_SUPPORTED_ORDER_TYPES = frozenset({"limit", "market", "stop", "stop_limit", "conditional"})
+PASS_LIMIT_REQUIRED_ORDER_TYPES = frozenset({"limit", "stop_limit"})
+PASS_TRIGGER_REQUIRED_ORDER_TYPES = frozenset({"stop", "stop_limit", "conditional"})
+LIMIT_ONLY_ALGORITHM_CLASSES = frozenset({"SLICE", "TWAP"})
+
+
 class FrozenAlgorithmPlanError(ValueError):
     """Invalid bounded frozen plan."""
 
@@ -110,7 +116,14 @@ def algorithm_plan_digest(plan):
 
 
 def check_frozen_algorithm_plan(plan, spec):
-    """Check persisted self-consistency without loading a current algorithm."""
+    """Check persisted self-consistency without loading a current algorithm.
+
+    Preserves v1 limit-only behavior for PASS v1, SLICE v1, and TWAP v1.
+    PASS v2 (D62S-05 Scheme A2) additionally permits ``market``, ``stop``,
+    ``stop_limit``, and ``conditional`` passthrough orders where ``parent_limit``
+    may be ``None`` for non-limit order types while ``SLICE`` and ``TWAP`` remain
+    strictly limit-only.
+    """
     try:
         digest = algorithm_plan_digest(plan)
         schedule = plan['schedule']
@@ -122,10 +135,51 @@ def check_frozen_algorithm_plan(plan, spec):
                                                 'price_step', 'retry_limit'}
                 or type(schedule['binding']['deadline_ns']) is not int
                 or schedule['binding']['deadline_ns'] != spec['expires_at_ns']
-                or type(schedule['binding']['parent_limit']) is not str
-                or Decimal(schedule['binding']['parent_limit']) != Decimal(spec['limit_price'])
                 or plan['plan_version'] != spec['plan_version'] or digest != spec['plan_digest']):
             raise ValueError
+
+        schedule_class = schedule['class']
+        schedule_version = schedule['version']
+        parent_limit = schedule['binding']['parent_limit']
+        spec_order_type = spec.get('order_type')
+
+        if schedule_class in LIMIT_ONLY_ALGORITHM_CLASSES and spec_order_type not in (None, 'limit'):
+            raise ValueError
+
+        if schedule_class == 'PASS' and schedule_version == 2:
+            order_type = schedule['params'].get('order_type')
+            if type(order_type) is not str or order_type not in PASS_SUPPORTED_ORDER_TYPES:
+                raise ValueError
+            if spec_order_type is not None and spec_order_type != order_type:
+                raise ValueError
+            if order_type in PASS_LIMIT_REQUIRED_ORDER_TYPES:
+                if (type(parent_limit) is not str
+                        or type(spec.get('limit_price')) is not str
+                        or Decimal(parent_limit) != Decimal(spec['limit_price'])):
+                    raise ValueError
+            else:
+                spec_limit = spec.get('limit_price')
+                if parent_limit is None:
+                    if spec_limit is not None:
+                        raise ValueError
+                elif (type(parent_limit) is not str
+                        or type(spec_limit) is not str
+                        or Decimal(parent_limit) != Decimal(spec_limit)):
+                    raise ValueError
+            if order_type in PASS_TRIGGER_REQUIRED_ORDER_TYPES:
+                trigger_price = schedule['params'].get('trigger_price')
+                if type(trigger_price) is not str or Decimal(trigger_price) <= 0:
+                    raise ValueError
+                if 'trigger_price' in spec and (
+                    type(spec['trigger_price']) is not str
+                    or Decimal(trigger_price) != Decimal(spec['trigger_price'])
+                ):
+                    raise ValueError
+        else:
+            if (spec_order_type not in (None, 'limit')
+                    or type(parent_limit) is not str
+                    or Decimal(parent_limit) != Decimal(spec['limit_price'])):
+                raise ValueError
     except (KeyError, TypeError, ValueError, ArithmeticError, FrozenAlgorithmPlanError) as error:
         raise FrozenAlgorithmPlanError('invalid frozen algorithm plan') from error
     return json.loads(_encode(plan))
