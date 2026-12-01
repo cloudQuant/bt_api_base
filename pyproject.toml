@@ -9,8 +9,6 @@ description = "Shared base abstractions for bt_api plugins"
 readme = "README.md"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -21,7 +19,7 @@ classifiers = [
     "Operating System :: MacOS",
 ]
 license = {text = "MIT"}
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 authors = [
     {name = "cloudQuant", email = "yunjinqi@gmail.com"},
 ]
@@ -43,7 +41,6 @@ dependencies = [
     "pydantic>=2.0.0",
     "websockets>=12.0",
     "typing-extensions>=4.8.0",
-    "eval-type-backport>=0.2.0; python_version < '3.10'",
 ]
 
 [project.optional-dependencies]
@@ -67,7 +64,7 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py311"
 exclude = [
     ".git",
     "__pycache__",
@@ -109,7 +106,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.11"
 explicit_package_bases = true
 warn_return_any = true
 disallow_untyped_defs = false

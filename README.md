@@ -320,7 +320,7 @@ pip install -e ".[dev]"
 
 ### Requirements
 
-- Python 3.9+
+- Python 3.11+
 - pydantic >= 2.0
 - numpy >= 1.26
 - requests >= 2.31
@@ -581,7 +581,7 @@ pip install -e ".[dev]"
 
 ### 系统要求
 
-- Python 3.9+
+- Python 3.11+
 - pydantic >= 2.0
 - numpy >= 1.26
 - requests >= 2.31
