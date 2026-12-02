@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:08:27.757882+00:00",
+  "generated_at": "2026-12-02T09:12:57.828993+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -318,54 +318,6 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/execution_capacity_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for > (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 98,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_capacity_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for < (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 98,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_capacity_protocol.py",
-      "code": "operator",
-      "message": "Unsupported left operand type for > (\"None\")",
-      "symbol": "__post_init__",
-      "line": 98,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_capacity_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 107,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_capacity_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for >= (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 107,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_capacity_protocol.py",
-      "code": "operator",
-      "message": "Unsupported left operand type for <= (\"None\")",
-      "symbol": "__post_init__",
-      "line": 107,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/execution_query_protocol.py",
       "code": "union-attr",
       "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
@@ -388,62 +340,6 @@
       "symbol": "execution_observation_fact_id",
       "line": 230,
       "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for / (\"Decimal\" and \"None\")",
-      "symbol": "_verify_fee_projection",
-      "line": 669,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for / (\"None\" and \"Decimal\")",
-      "symbol": "_verify_fee_projection",
-      "line": 669,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported left operand type for / (\"None\")",
-      "symbol": "_verify_fee_projection",
-      "line": 669,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for * (\"None\" and \"Decimal\")",
-      "symbol": "_verify_fee_projection",
-      "line": 673,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for * (\"Decimal\" and \"None\")",
-      "symbol": "_verify_fee_projection",
-      "line": 673,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported left operand type for * (\"None\")",
-      "symbol": "_verify_fee_projection",
-      "line": 673,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_rules_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for + (\"Decimal\" and \"None\")",
-      "symbol": "_verify_fee_projection",
-      "line": 673,
-      "occurrences": 1
     },
     {
       "path": "src/bt_api_base/feeds/http_client.py",

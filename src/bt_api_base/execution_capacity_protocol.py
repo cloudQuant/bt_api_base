@@ -9,7 +9,7 @@ authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 ORDER_CAPACITY_SCHEMA = "bt_api_base.execution_capacity.v1"
 
@@ -89,13 +89,17 @@ class OrderCapacitySnapshot:
             return
 
         _validate_counts_and_limit(self)
+        # _validate_counts_and_limit guarantees ints for the limit and counts;
+        # bind them so the comparisons below are typed without per-use casts.
+        terminal_order_limit = cast("int", self.terminal_order_limit)
+        terminal_order_count = cast("int", self.terminal_order_count)
         if self.active_unknown_limit is not None or self.active_unknown_bounded is not False:
             raise ValueError("order_capacity_unknown_retention_contract_invalid")
 
         if self.status == _OBSERVED:
             if (
                 self.terminal_limit_respected is not True
-                or self.terminal_order_count > self.terminal_order_limit
+                or terminal_order_count > terminal_order_limit
                 or self.dispatching_order_count != 0
                 or self.reason_code is not None
             ):
@@ -104,7 +108,7 @@ class OrderCapacitySnapshot:
 
         if (
             self.terminal_limit_respected is not False
-            or self.terminal_order_count <= self.terminal_order_limit
+            or terminal_order_count <= terminal_order_limit
             or self.dispatching_order_count != 0
             or self.reason_code != "order_capacity_over_capacity"
         ):

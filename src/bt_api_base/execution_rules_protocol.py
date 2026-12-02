@@ -662,7 +662,17 @@ def _verify_fee_projection(decision: ExecutionRuleDecision) -> None:
     amount = _check_decimal(fee.by_volume_amount, "by_volume_amount", nonnegative=True)
     tick = _check_decimal(facts.price_tick, "price_tick", positive=True)
     estimate = _check_decimal(decision.commission_estimate, "commission_estimate", nonnegative=True)
-    if None in (quantity, price, multiplier, rate, amount, tick, estimate):
+    # Explicit per-value checks (instead of ``None in (...)``) so the type
+    # checker narrows every operand; the runtime contract is identical.
+    if (
+        quantity is None
+        or price is None
+        or multiplier is None
+        or rate is None
+        or amount is None
+        or tick is None
+        or estimate is None
+    ):
         raise ValueError("accepted fee calculation contains a missing value")
     with localcontext() as context:
         context.prec = 700
