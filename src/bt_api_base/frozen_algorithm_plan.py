@@ -80,7 +80,9 @@ def _json_value(value: object) -> None:
             identity = id(item)
             if identity in active:
                 _invalid()
-            charge(2 + max(0, len(item) - 1))  # Brackets/braces and commas.
+            charge(
+                2 + max(0, len(cast("list[Any] | dict[Any, Any]", item)) - 1)
+            )  # Brackets/braces and commas.
             active.add(identity)
             try:
                 if type(item) is list:

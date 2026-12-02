@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T10:02:55.131007+00:00",
+  "generated_at": "2026-12-02T10:11:05.069095+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -54,14 +54,6 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/config_loader.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"Path\" has incompatible type \"Traversable\"; expected \"str | PathLike[str]\"",
-      "symbol": "get_exchange_config_path",
-      "line": 284,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/containers/auto_init_mixin.py",
       "code": "arg-type",
       "message": "Argument 1 to \"get\" of \"dict\" has incompatible type \"Any | None\"; expected \"type\"",
@@ -75,30 +67,6 @@
       "message": "No overload variant of \"__new__\" of \"type\" matches argument type \"type\"",
       "symbol": "_restore_frozen",
       "line": 225,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/email_sender.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"SMTP\", variable has type \"SMTP_SSL\")",
-      "symbol": "send_email",
-      "line": 117,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/feeds/feed.py",
-      "code": "arg-type",
-      "message": "Argument \"headers\" to \"request\" of \"HttpClient\" has incompatible type \"Mapping[str, str]\"; expected \"dict[str, str] | None\"",
-      "symbol": "http_request",
-      "line": 204,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/frozen_algorithm_plan.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
-      "symbol": "visit",
-      "line": 83,
       "occurrences": 1
     },
     {
@@ -118,115 +86,11 @@
       "occurrences": 2
     },
     {
-      "path": "src/bt_api_base/gateway_cancel_protocol.py",
-      "code": "operator",
-      "message": "Unsupported right operand type for in (\"object\")",
-      "symbol": "__post_init__",
-      "line": 79,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/gateway_cancel_protocol.py",
-      "code": "call-overload",
-      "message": "No overload variant of \"dict\" matches argument type \"object\"",
-      "symbol": "from_mapping",
-      "line": 114,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/gateway_direct_protocol.py",
-      "code": "call-overload",
-      "message": "No overload variant of \"dict\" matches argument type \"object\"",
-      "symbol": "from_mapping",
-      "line": 302,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"GatewayTradeAttribution | None\" has no attribute \"to_mapping\"",
-      "symbol": "to_mapping",
-      "line": 285,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
       "code": "index",
       "message": "Value of type \"object\" is not indexable",
       "symbol": "from_mapping",
-      "line": 741,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/market_recovery_observation.py",
-      "code": "operator",
-      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 104,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/market_recovery_observation.py",
-      "code": "operator",
-      "message": "Unsupported operand types for >= (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 104,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/market_recovery_observation.py",
-      "code": "operator",
-      "message": "Unsupported left operand type for <= (\"None\")",
-      "symbol": "__post_init__",
-      "line": 104,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/market_stream_provider_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
-      "symbol": "supports",
-      "line": 113,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"MappingProxyType[str, tuple[str, ...]]\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 392,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/order_position_evidence_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"float\" has incompatible type \"object\"; expected \"str | Buffer | SupportsFloat | SupportsIndex\"",
-      "symbol": "_check_timeout",
-      "line": 85,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/plugins/loader.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"tuple[str]\"; expected \"tuple[str, str]\"",
-      "symbol": "_discover_entry_points_from_distributions",
-      "line": 93,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/query_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"to_dict\"",
-      "symbol": "_validate_family_records",
-      "line": 325,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/query_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"str | None\"; expected \"str\"",
-      "symbol": "__post_init__",
-      "line": 564,
+      "line": 744,
       "occurrences": 1
     },
     {
@@ -283,14 +147,6 @@
       "message": "Dict entry 3 has incompatible type \"str\": \"dict[str, Any]\"; expected \"str\": \"Sequence[str]\"",
       "symbol": "_send_subscription",
       "line": 231,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/websocket_manager.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"append\"",
-      "symbol": "get_pool_stats",
-      "line": 614,
       "occurrences": 1
     },
     {

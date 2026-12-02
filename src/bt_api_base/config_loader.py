@@ -281,7 +281,7 @@ def get_exchange_config_path(filename: str) -> Path:
     binance_filename = "binance.yaml"
     if filename == binance_filename:
         with suppress(Exception):
-            plugin_path = Path(resources.files("bt_api_binance").joinpath("configs", filename))
+            plugin_path = Path(str(resources.files("bt_api_binance").joinpath("configs", filename)))
             if plugin_path.exists():
                 warnings.warn(
                     (

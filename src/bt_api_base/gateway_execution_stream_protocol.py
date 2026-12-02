@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, fields
-from typing import Any, NoReturn
+from typing import Any, NoReturn, cast
 
 from bt_api_base.direct_write_protocol import (
     DirectExecutionEventKind,
@@ -282,7 +282,9 @@ class GatewayExecutionObservation:
         if self.schema_version in (2, 3):
             result.update(trade_date=self.trade_date, trade_metadata_only=self.trade_metadata_only)
         if self.schema_version == 3:
-            result["trade_attribution"] = self.trade_attribution.to_mapping()
+            result["trade_attribution"] = cast(
+                "GatewayTradeAttribution", self.trade_attribution
+            ).to_mapping()
         return result
 
     @classmethod
@@ -738,7 +740,9 @@ class GatewayExecutionStreamPage:
         if type(data["events"]) is not list or len(data["events"]) > 256:
             _fail()
         data["events"] = tuple(
-            GatewayExecutionStreamEvent.from_mapping(event, schema_version=raw["schema_version"])
+            GatewayExecutionStreamEvent.from_mapping(
+                event, schema_version=cast("int", raw["schema_version"])
+            )
             for event in data["events"]
         )
         return cls(**data)

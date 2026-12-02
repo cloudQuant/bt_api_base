@@ -25,9 +25,10 @@ _STATE_REASONS = {
 }
 
 
-def _integer(value: object, name: str, *, minimum: int = 1) -> None:
+def _integer(value: object, name: str, *, minimum: int = 1) -> int:
     if type(value) is not int or not minimum <= value <= _MAX_INT:
         raise ValueError(f"{name} is invalid")
+    return value
 
 
 def _uuid(value: object, name: str) -> None:
@@ -98,13 +99,10 @@ class RecoveryCoverageObservation:
         else:
             if self.episode_id is None or self.origin_connection_generation is None:
                 raise ValueError("coverage requires an episode and origin")
-            _integer(self.coverage_started_monotonic_ns, "coverage_started_monotonic_ns")
-            _integer(self.coverage_through_monotonic_ns, "coverage_through_monotonic_ns")
-            if not (
-                self.coverage_started_monotonic_ns
-                <= self.coverage_through_monotonic_ns
-                <= self.observed_monotonic_ns
-            ):
+            started = _integer(self.coverage_started_monotonic_ns, "coverage_started_monotonic_ns")
+            through = _integer(self.coverage_through_monotonic_ns, "coverage_through_monotonic_ns")
+            observed = _integer(self.observed_monotonic_ns, "observed_monotonic_ns")
+            if not (started <= through <= observed):
                 raise ValueError("coverage interval is invalid")
         if type(self.members) is not tuple or len(self.members) > 1024:
             raise ValueError("members is invalid")

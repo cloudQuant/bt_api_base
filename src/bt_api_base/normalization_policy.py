@@ -98,7 +98,7 @@ class LegacyNormalizationPolicy:
     can_trade_fields: ClassVar[tuple[str, ...]] = ("can_trade",)
     # A route must explicitly select its own or the historical identity fields.
     identity_nested_field = None
-    identity_fields = None
+    identity_fields: ClassVar[tuple[str, ...] | Mapping[str, tuple[str, ...]] | None] = None
     nested_identity_fields: ClassVar[Mapping[str, str]] = MappingProxyType({})
     position_mode_fields: ClassVar[tuple[str, ...]] = ("position_mode",)
     position_mode_aliases = MappingProxyType(

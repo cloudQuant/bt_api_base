@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, NoReturn, cast
@@ -299,7 +300,7 @@ class GatewayCommandRecord:
         if not _map(value):
             _fail("INVALID_RECORD")
         try:
-            data = dict(value)
+            data = dict(cast("Mapping[Any, Any]", value))
             expected_fields = set(cls.__dataclass_fields__) - {"binding"} | {
                 "journal_id",
                 "account_scope",

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base.gateway_direct_protocol import GatewayCommandBinding, GatewayDirectProtocolError
 
 _STATES = {"REQUESTED": 1, "DISPATCHING": 2, "SENT": 3, "NOT_SENT": 3, "UNKNOWN": 3}
-_ERRORS = {
+_ERRORS: dict[str, set[str | None]] = {
     "REQUESTED": {None},
     "DISPATCHING": {None},
     "SENT": {None},
@@ -111,7 +112,7 @@ class GatewayCancelRecord:
         if type(expected_binding) is not GatewayCommandBinding or not _map(value):
             raise GatewayDirectProtocolError("INVALID_CANCEL_RECORD")
         try:
-            data = dict(value)
+            data = dict(cast("Mapping[Any, Any]", value))
             if set(data) != set(cls.__dataclass_fields__):
                 raise ValueError
             binding = data.pop("binding")

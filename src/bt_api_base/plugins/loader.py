@@ -80,7 +80,7 @@ class PluginLoader:
     @staticmethod
     def _discover_entry_points_from_distributions(group: str) -> list[Any]:
         entry_points: list[Any] = []
-        seen: set[tuple[str, str]] = set()
+        seen: set[tuple[str, ...]] = set()
         for distribution in importlib_metadata.distributions():
             try:
                 for entry_point in distribution.entry_points:

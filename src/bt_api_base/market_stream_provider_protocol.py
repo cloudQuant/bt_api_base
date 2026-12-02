@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from bt_api_base.market_protocol import (
     MarketInstrumentKey,
@@ -110,7 +110,8 @@ class MarketStreamChannelCapability:
             return False
         if self.channel == "tick":
             return request.depth is None
-        return request.depth is not None and request.depth <= self.max_depth
+        max_depth = cast("int", self.max_depth)  # non-None for non-tick channels (post_init)
+        return request.depth is not None and request.depth <= max_depth
 
 
 @dataclass(frozen=True)

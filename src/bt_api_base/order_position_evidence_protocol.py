@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from bt_api_base.execution_correlation_protocol import SelectedExecutionRoute
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -82,7 +82,7 @@ def _check_utc(value: object, field_name: str) -> datetime:
 def _check_timeout(value: object) -> float:
     if type(value) not in (int, float) or isinstance(value, bool):
         raise TypeError("timeout must be an exact int or float")
-    timeout = float(value)
+    timeout = float(cast("int | float", value))
     if not 0.01 <= timeout <= _MAX_TIMEOUT_SECONDS:
         raise ValueError("timeout must be between 0.01 and 30 seconds")
     return timeout

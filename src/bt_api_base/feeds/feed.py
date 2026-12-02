@@ -201,7 +201,7 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
                 return self._http_client.request(
                     method=method,
                     url=url,
-                    headers=headers,
+                    headers=None if headers is None else dict(headers),
                     json_data=body,
                     timeout=timeout,
                     _include_status=_include_status,

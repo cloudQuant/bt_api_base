@@ -228,7 +228,7 @@ class WebSocketConnection:
                 "action": "subscribe",
                 "topic": subscription.topic,
                 "symbol": subscription.symbol,
-                "params": subscription.params,
+                "params": dict(subscription.params),
             }
 
         await self._send_message(message)
@@ -601,17 +601,17 @@ class WebSocketManager(IConnectionManager):
 
     def get_pool_stats(self) -> dict[str, Any]:
         """Get WebSocket pool statistics."""
-        stats = {}
+        stats: dict[str, dict[str, Any]] = {}
         for exchange_name, pool in self._pools.items():
-            exchange_stats = {
+            connections: list[dict[str, Any]] = []
+            for conn in pool:
+                connections.append(conn.get_stats())
+            exchange_stats: dict[str, Any] = {
                 "total_connections": len(pool),
                 "active_connections": sum(1 for conn in pool if conn.connected),
                 "total_subscriptions": sum(conn.subscription_count for conn in pool),
-                "connections": [],
+                "connections": connections,
             }
-
-            for conn in pool:
-                exchange_stats["connections"].append(conn.get_stats())
 
             stats[exchange_name] = exchange_stats
 

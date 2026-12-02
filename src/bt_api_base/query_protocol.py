@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 from math import isfinite
 from types import MappingProxyType
-from typing import Any, Protocol, Union
+from typing import Any, Protocol, Union, cast
 
 from bt_api_base.account_protocol import (
     AccountBalance,
@@ -322,7 +322,7 @@ def _validate_family_records(
             raise ValueError(
                 f"records[{index}] does not match the neutral {family} schema"
             ) from exc
-        if projected.to_dict() != record:
+        if cast("Any", projected).to_dict() != record:
             raise ValueError(f"records[{index}] is not in canonical neutral {family} form")
 
 
@@ -561,7 +561,7 @@ class QueryBatchReceipt:
                     raise ValueError("complete snapshots must match receipt source and generation")
                 if snapshot.snapshot_ref in snapshot_refs:
                     raise ValueError("snapshot_ref values must be unique within a receipt")
-                snapshot_refs.add(snapshot.snapshot_ref)
+                snapshot_refs.add(cast("str", snapshot.snapshot_ref))  # non-None when complete
         if len(seen_sources) > 1:
             raise ValueError("a receipt cannot mix source identities")
         if len(seen_generations) > 1:

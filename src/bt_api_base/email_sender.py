@@ -112,7 +112,9 @@ def send_email(
     message.set_content(body)
 
     if security == "ssl":
-        client = smtplib.SMTP_SSL(host, port, timeout=timeout, context=ssl.create_default_context())
+        client: smtplib.SMTP = smtplib.SMTP_SSL(
+            host, port, timeout=timeout, context=ssl.create_default_context()
+        )
     else:
         client = smtplib.SMTP(host, port, timeout=timeout)
     try:
