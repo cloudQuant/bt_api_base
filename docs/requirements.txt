@@ -1,3 +1,7 @@
-mkdocs-material>=9.0
-mkdocs-static-i18n>=1.0
-mkdocs-material-extensions>=1.0
+# Docs toolchain — the single source for GitHub Pages and Read the Docs (PK-04).
+# Pages workflow and .readthedocs.yaml install this file; do not add packages
+# to the workflow directly.
+mkdocs>=1.6,<2
+mkdocs-material>=9.5,<10
+mkdocs-static-i18n>=1.2
+mkdocs-material-extensions>=1.3

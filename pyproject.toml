@@ -4,7 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bt_api_base"
-version = "0.16.0.dev64"
+# Single source of truth: src/bt_api_base/_version.py (tests/test_package_metadata.py
+# asserts pyproject metadata == runtime export == importlib.metadata).
+dynamic = ["version"]
 description = "Shared base abstractions for bt_api plugins"
 readme = "README.md"
 classifiers = [
@@ -12,6 +14,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: Implementation :: CPython",
     "License :: OSI Approved :: MIT License",
     "Operating System :: POSIX :: Linux",
@@ -19,6 +22,7 @@ classifiers = [
     "Operating System :: MacOS",
 ]
 license = {text = "MIT"}
+# Do not narrow this without a deprecation note; 3.11–3.14 are the verified matrix.
 requires-python = ">=3.11"
 authors = [
     {name = "cloudQuant", email = "yunjinqi@gmail.com"},
@@ -54,10 +58,15 @@ dev = [
     "ruff>=0.1.0",
     "mypy>=1.0",
 ]
+# Build-time and docs-time tools are pinned in requirements-dev.txt /
+# docs/requirements.txt so local runs and CI install the same versions.
 
 [project.urls]
 Homepage = "https://github.com/cloudQuant/bt_api_py"
 Repository = "https://github.com/cloudQuant/bt_api_py"
+
+[tool.setuptools.dynamic]
+version = {attr = "bt_api_base._version.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -92,6 +101,16 @@ ignore = [
     "N803",
     "N806",
     "B008",  # inject() in defaults is intentional DI pattern
+    # --- Reviewed rule exclusions (PK-02 / QA-12, 2026-12-02). Each is a
+    # behaviour- or compatibility-affecting change, not a style fix; tracked
+    # in docs/quality/TASK_LEDGER.md and revisitable per rule.
+    "UP042",  # (str, Enum) -> StrEnum changes __str__/MRO of public enums; separate migration
+    "N818",   # renaming public exception classes is a breaking API change
+    "UP007",  # Union[...] used in runtime type aliases (JsonValue); equivalent, kept verbatim
+    "B905",   # zip(strict=) changes behaviour on unequal lengths; public protocol modules
+    "SIM102", # collapsible-if rewrites touch validation order in protocol checks
+    "SIM103", # needless-bool rewrite in a validator; kept for explicitness
+    "C401",   # set(generator) in a hot path; equivalent, kept
 ]
 
 [tool.ruff.lint.per-file-ignores]

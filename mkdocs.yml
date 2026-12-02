@@ -63,3 +63,11 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+
+# Engineering ledgers, acceptance records and iteration plans live in the repo
+# for traceability but are not part of the published documentation site
+# (PK-06 / AC-06). Excluding them here keeps `mkdocs build --strict` meaningful
+# for user-facing docs without editing or hiding the plan files themselves.
+exclude_docs: |
+  quality/
+  ITERATION_*

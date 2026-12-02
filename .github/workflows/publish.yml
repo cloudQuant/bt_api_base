@@ -1,37 +1,31 @@
-name: Publish to PyPI
+name: Publish to PyPI (manual)
+
+# QA-11 / AC-06: releases go through the single CI `publish` job, which
+# uploads the artifact built by the `build` job for the *same commit* after
+# quality, test, bare-core and docs gates. This workflow is kept only as a
+# manual convenience; it does not build and does not upload on `release`
+# events (that caused double uploads with a different artifact in the past).
+#
+# To publish: run the "CI" workflow manually (publish_target = testpypi|pypi),
+# or push a `v<version>` tag whose version equals the package version.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
-      publish_target:
-        description: "Publish target"
-        required: true
-        default: "testpypi"
-        type: choice
-        options:
-          - testpypi
-          - pypi
+      note:
+        description: "This workflow only prints guidance; use the CI workflow to publish."
+        required: false
+        default: "Use CI → Run workflow → publish_target"
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  build:
+  guidance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install build deps
-        run: pip install --upgrade pip build
-      - name: Build
-        run: python -m build
-      - name: Publish to PyPI
-        if: github.event_name == 'release' || github.event.inputs.publish_target == 'pypi'
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
+      - name: Point at the gated release path
+        run: |
+          echo "This workflow no longer uploads."
+          echo "Run the 'CI' workflow with publish_target=testpypi (default) or pypi,"
+          echo "or push tag v<version>; CI publishes the artifact built for that commit."
