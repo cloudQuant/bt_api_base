@@ -16,7 +16,14 @@ from typing import Any
 from bt_api_base._compat import StrEnum
 
 try:
-    from pydantic import BaseModel, Field, ValidationError, ValidationInfo, field_validator
+    from pydantic import (
+        BaseModel,
+        Field,
+        ValidationError,
+        ValidationInfo,
+        field_validator,
+        model_validator,
+    )
 except ImportError:
     raise ImportError(
         "pydantic is required for config_loader. Install with: pip install pydantic"
@@ -157,6 +164,15 @@ class AssetTypeConfig(BaseModel):
 # ──  ────────────────────────────────────────────────
 
 
+def _has_any_url(urls: BaseUrlsConfig) -> bool:
+    """Whether any REST/WSS URL map declares a non-empty URL."""
+
+    return any(
+        any(str(value).strip() for value in mapping.values())
+        for mapping in (urls.rest, urls.wss, urls.acct_wss)
+    )
+
+
 class ExchangeConfig(BaseModel):
     """/"""
 
@@ -194,13 +210,38 @@ class ExchangeConfig(BaseModel):
     def validate_base_urls(
         cls, v: BaseUrlsConfig | None, info: ValidationInfo
     ) -> BaseUrlsConfig | None:
-        """validate_base_urls method"""
-        venue_type = info.data.get("venue_type")
-        # CEX  base_urls
-        if venue_type == VenueType.CEX and not v:
-            raise ValueError("CEX must have base_urls")
-        # DEX  Broker  base_urls（ Hyperliquid CEX DEX、IB Web API）
+        """validate_base_urls method
+
+        Only reached when ``base_urls`` is *supplied*. An omitted field keeps
+        the ``None`` default and is checked by ``validate_cex_urls`` below
+        (QA-09) so that ``None``, empty and missing values agree.
+        """
+        # Field order matters: ``connection`` is validated *after* ``base_urls``,
+        # so the SPI exemption cannot be decided here. The CEX requirement is
+        # enforced once, for missing and supplied values alike, by
+        # ``validate_cex_urls`` (QA-09); this validator only normalises.
         return v
+
+    @model_validator(mode="after")
+    def validate_cex_urls(self) -> ExchangeConfig:
+        """CEX URL requirement, applied identically to missing and empty values.
+
+        QA-09: with the previous field-only validator an *omitted* ``base_urls``
+        kept its ``None`` default and bypassed validation, while an explicit
+        empty mapping was refused. HTTP and WebSocket CEX configurations need
+        at least one REST or WSS URL; SPI venues (e.g. CTP) are locally
+        deployed and legitimately have none.
+        """
+        if self.venue_type != VenueType.CEX:
+            return self
+        if self.connection.type == ConnectionType.SPI:
+            return self
+        if self.base_urls is None or not _has_any_url(self.base_urls):
+            raise ValueError(
+                "CEX must have base_urls with at least one rest/wss/acct_wss URL "
+                "(SPI venues are exempt)"
+            )
+        return self
 
     @field_validator("connection")
     @classmethod
