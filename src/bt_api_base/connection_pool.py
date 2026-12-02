@@ -52,6 +52,11 @@ class ConnectionPool(Generic[T]):
         self._condition = threading.Condition(self._lock)
         self._cleanup_thread: threading.Thread | None = None
         self._running = False
+        self._creating = 0  # connections being created by acquire() (QA-02)
+        if max_size <= 0:
+            raise ValueError("max_size must be > 0")
+        if min_size < 0 or min_size > max_size:
+            raise ValueError("min_size must satisfy 0 <= min_size <= max_size")
 
     def start(self) -> None:
         """start method"""
@@ -70,7 +75,9 @@ class ConnectionPool(Generic[T]):
 
     def stop(self) -> None:
         """stop method"""
-        self._running = False
+        with self._condition:
+            self._running = False
+            self._condition.notify_all()  # wake the cleanup loop immediately (QA-02)
 
         if self._cleanup_thread:
             self._cleanup_thread.join(timeout=5.0)
@@ -99,8 +106,14 @@ class ConnectionPool(Generic[T]):
                     self._in_use.add(conn)
                     return conn
 
-                if len(self._in_use) < self._max_size:
-                    conn = self._factory()
+                if len(self._in_use) + len(self._pool) + self._creating < self._max_size:
+                    # Count the creation so a concurrent cleanup cannot overfill
+                    # the pool, and so a factory failure does not leak capacity.
+                    self._creating += 1
+                    try:
+                        conn = self._factory()
+                    finally:
+                        self._creating -= 1
                     self._in_use.add(conn)
                     return conn
 
@@ -128,8 +141,13 @@ class ConnectionPool(Generic[T]):
             self._condition.notify()
 
     def _cleanup_loop(self) -> None:
-        while self._running:
-            time.sleep(60)
+        while True:
+            with self._condition:
+                if not self._running:
+                    return
+                self._condition.wait(timeout=60)
+                if not self._running:
+                    return
             self._cleanup_idle_connections()
 
     def _cleanup_idle_connections(self) -> None:
@@ -145,8 +163,19 @@ class ConnectionPool(Generic[T]):
 
             self._pool = new_pool
 
-            while len(self._pool) < self._min_size:
-                conn = self._factory()
+            # Refill up to min_size, counting idle, in-use and in-creation
+            # connections so the pool never exceeds max_size, and never after
+            # stop() (QA-02).
+            while (
+                self._running
+                and len(self._pool) + len(self._in_use) + self._creating < self._min_size
+                and len(self._pool) + len(self._in_use) + self._creating < self._max_size
+            ):
+                self._creating += 1
+                try:
+                    conn = self._factory()
+                finally:
+                    self._creating -= 1
                 self._pool.append((conn, now))
             self._condition.notify_all()
 
@@ -187,19 +216,28 @@ class AsyncConnectionPool(Generic[T]):
     async def acquire(self) -> T:
         """acquire method"""
         await self._semaphore.acquire()
-        async with self._lock:
-            while self._pool:
-                conn, _ = self._pool.popleft()
+        delivered = False
+        try:
+            async with self._lock:
+                while self._pool:
+                    conn, _ = self._pool.popleft()
+                    self._in_use.add(conn)
+                    delivered = True
+                    return conn
+
+                # QA-02: a failing or cancelled factory must give the permit
+                # back, otherwise a pool of size 1 is exhausted forever.
+                if asyncio.iscoroutinefunction(self._factory):
+                    conn = await self._factory()
+                else:
+                    conn = self._factory()
+
                 self._in_use.add(conn)
+                delivered = True
                 return conn
-
-            if asyncio.iscoroutinefunction(self._factory):
-                conn = await self._factory()
-            else:
-                conn = self._factory()
-
-            self._in_use.add(conn)
-            return conn
+        finally:
+            if not delivered:
+                self._semaphore.release()
 
     async def release(self, conn: T) -> None:
         """release method"""
