@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from email.errors import HeaderParseError
 from email.headerregistry import Address
 from email.message import EmailMessage
+from typing import cast
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,8 @@ def send_email(
             if code != 250:
                 raise smtplib.SMTPHeloError(code, response)
         if username is not None:
-            client.login(username, password)
+            # Precondition of this sender: a username is always paired with a password.
+            client.login(username, cast("str", password))
         try:
             refused = client.send_message(message, from_addr=sender, to_addrs=recipients)
         except smtplib.SMTPRecipientsRefused as exc:

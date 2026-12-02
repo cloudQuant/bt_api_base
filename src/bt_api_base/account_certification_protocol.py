@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Any, ClassVar
+from datetime import datetime, timedelta
+from typing import Any, ClassVar, cast
 
 from bt_api_base.service_protocol import MAX_REFERENCE_BYTES
 
@@ -50,7 +50,7 @@ def _utc_timestamp(value: object) -> str:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise ValueError("collected_at_utc must be a valid UTC timestamp") from exc
-    if parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0:
+    if parsed.utcoffset() is None or cast("timedelta", parsed.utcoffset()).total_seconds() != 0:
         raise ValueError("collected_at_utc must be UTC")
     return value
 

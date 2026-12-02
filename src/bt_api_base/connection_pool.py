@@ -13,7 +13,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 
 T = TypeVar("T")
 
@@ -120,7 +120,7 @@ class ConnectionPool(Generic[T]):
                 if timeout is None:
                     raise RuntimeError("Connection pool exhausted")
 
-                remaining = deadline - time.monotonic()
+                remaining = cast("float", deadline) - time.monotonic()
                 if remaining <= 0:
                     raise RuntimeError("Connection pool acquire timeout")
                 self._condition.wait(timeout=remaining)

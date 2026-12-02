@@ -349,7 +349,7 @@ class ClaimFence:
             # Keep the original error while exposing that the global fence
             # itself did not complete. Some exception types reject attributes.
             try:
-                original.claim_fence_mark_failed = True
+                setattr(original, "claim_fence_mark_failed", True)  # noqa: B010
                 if hasattr(original, "add_note"):
                     original.add_note("claim fence could not mark its core failed")
             except BaseException:
@@ -1112,7 +1112,12 @@ class ClaimFenceWriter:
         return cast(
             "bool",
             ClaimFence._writer_matches(
-                self._coordinator, self, coordinator, domain, account, owner_generation
+                self._coordinator,
+                self,
+                cast("ClaimFence", coordinator),
+                domain,
+                account,
+                owner_generation,
             ),
         )
 

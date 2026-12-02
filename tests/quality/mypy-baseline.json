@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:21:40.081873+00:00",
+  "generated_at": "2026-12-02T09:24:35.284996+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -62,14 +62,6 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/account_certification_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
-      "symbol": "_utc_timestamp",
-      "line": 53,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/account_execution_snapshot_protocol.py",
       "code": "no-any-return",
       "message": "Returning Any from function declared to return \"str | None\"",
@@ -111,14 +103,6 @@
     },
     {
       "path": "src/bt_api_base/claim_fence.py",
-      "code": "attr-defined",
-      "message": "\"BaseException\" has no attribute \"claim_fence_mark_failed\"",
-      "symbol": "_mark_failed_preserving",
-      "line": 352,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/claim_fence.py",
       "code": "arg-type",
       "message": "Argument 1 to \"_writer_matches\" has incompatible type \"object\"; expected \"ClaimFence\"",
       "symbol": "matches",
@@ -131,14 +115,6 @@
       "message": "Argument 1 to \"Path\" has incompatible type \"Traversable\"; expected \"str | PathLike[str]\"",
       "symbol": "get_exchange_config_path",
       "line": 284,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/connection_pool.py",
-      "code": "operator",
-      "message": "Unsupported operand types for - (\"None\" and \"float\")",
-      "symbol": "acquire",
-      "line": 123,
       "occurrences": 1
     },
     {
@@ -250,23 +226,7 @@
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"SMTP\", variable has type \"SMTP_SSL\")",
       "symbol": "send_email",
-      "line": 116,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/email_sender.py",
-      "code": "arg-type",
-      "message": "Argument 2 to \"login\" of \"SMTP\" has incompatible type \"str | None\"; expected \"str\"",
-      "symbol": "send_email",
-      "line": 127,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_query_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
-      "symbol": "_utc",
-      "line": 169,
+      "line": 117,
       "occurrences": 1
     },
     {
@@ -435,14 +395,6 @@
       "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"tuple[str]\"; expected \"tuple[str, str]\"",
       "symbol": "_discover_entry_points_from_distributions",
       "line": 93,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/position_bootstrap_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"int\", variable has type \"str\")",
-      "symbol": "__post_init__",
-      "line": 49,
       "occurrences": 1
     },
     {

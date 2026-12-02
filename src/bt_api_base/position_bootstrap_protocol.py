@@ -46,8 +46,8 @@ class PositionStreamBinding:
             self.subscription_ready_ref,
         ):
             _text(value)
-        for value in (self.connection_epoch, self.subscription_epoch, self.valid_until_ns):
-            _positive(value)
+        for number in (self.connection_epoch, self.subscription_epoch, self.valid_until_ns):
+            _positive(number)
 
 
 @dataclass(frozen=True)

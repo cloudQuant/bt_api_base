@@ -12,9 +12,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base.account_protocol import AccountResourceKey
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -166,7 +166,7 @@ def _utc(value: Any, field: str) -> str:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise ValueError(f"{field} must be an ISO-8601 UTC timestamp ending in Z") from exc
-    if parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0:
+    if parsed.utcoffset() is None or cast("timedelta", parsed.utcoffset()).total_seconds() != 0:
         raise ValueError(f"{field} must be UTC")
     return value
 
