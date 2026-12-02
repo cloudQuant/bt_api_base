@@ -19,7 +19,8 @@ and shutdown remain owned by the runtime that provides this port.
 
 from __future__ import annotations
 
-from typing import Callable, Protocol, TypeVar, runtime_checkable
+from collections.abc import Callable
+from typing import Protocol, TypeVar, runtime_checkable
 
 __all__ = ("OwnerThreadCallError", "OwnerThreadCallPort")
 

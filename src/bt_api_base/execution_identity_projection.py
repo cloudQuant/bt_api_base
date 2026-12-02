@@ -24,7 +24,6 @@ def explicit_execution_identity_fields(row, policy):
     return sorted(fields)
 
 
-
 def unsupported_order_identity_aliases(row, policy):
     """Find known identity aliases outside a selected provider contract."""
     known = {name for names in LEGACY_ORDER_IDENTITY_FIELDS.values() for name in names}
@@ -78,8 +77,12 @@ def semantic_identity_value(key, value, exchange_name=None, *, native_unit_resol
         return {"closetoday": "close_today", "closeyesterday": "close_yesterday"}.get(text, text)
     if key == "position_mode":
         return {
-            "net_mode": "net", "oneway": "net", "one_way": "net",
-            "long_short_mode": "dual_side", "hedge": "dual_side", "hedge_mode": "dual_side",
+            "net_mode": "net",
+            "oneway": "net",
+            "one_way": "net",
+            "long_short_mode": "dual_side",
+            "hedge": "dual_side",
+            "hedge_mode": "dual_side",
         }.get(text, text)
     if key == "quantity_unit":
         text = {"contract": "contracts", "lot": "lots"}.get(text, text)
@@ -112,9 +115,21 @@ def order_identity_conflict_code(
         state, semantic_fields=semantic_fields, explicit_fields_key=explicit_fields_key
     )
     for key in (
-        "symbol", "exchange_name", "client_order_id", "order_id", "exchange_id", "front_id",
-        "session_id", "order_ref", "position_id", "side", "position_side", "offset",
-        "position_mode", "quantity_unit", "trading_day",
+        "symbol",
+        "exchange_name",
+        "client_order_id",
+        "order_id",
+        "exchange_id",
+        "front_id",
+        "session_id",
+        "order_ref",
+        "position_id",
+        "side",
+        "position_side",
+        "offset",
+        "position_mode",
+        "quantity_unit",
+        "trading_day",
     ):
         if key in semantic_fields and (key not in state_explicit or key not in reported_explicit):
             continue

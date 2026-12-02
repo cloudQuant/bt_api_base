@@ -10,7 +10,6 @@ from typing import Protocol, runtime_checkable
 from bt_api_base.market_history_protocol import MarketHistoryPage, MarketHistoryRequest
 from bt_api_base.market_protocol import MarketInstrumentKey, MarketSubscriptionKey
 
-
 _FIXED_TIMEFRAME = re.compile(r"[1-9][0-9]{0,11}[smhdw]\Z", re.ASCII)
 
 
@@ -48,11 +47,7 @@ def _valid_text(value: object, *, maximum_bytes: int) -> bool:
 def _valid_timeout_seconds(value: object) -> bool:
     if type(value) is int:
         return 0 < value <= 300
-    return (
-        type(value) is float
-        and math.isfinite(value)
-        and 0 < value <= 300.0
-    )
+    return type(value) is float and math.isfinite(value) and 0 < value <= 300.0
 
 
 @dataclass(frozen=True)

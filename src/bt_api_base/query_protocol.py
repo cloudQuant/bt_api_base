@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 from math import isfinite
 from types import MappingProxyType
-from typing import Any, Optional, Protocol, Union
+from typing import Any, Protocol, Union
 
 from bt_api_base.account_protocol import (
     AccountBalance,
@@ -131,7 +131,7 @@ def _check_text(value: Any, field_name: str) -> str:
     return value
 
 
-def _check_optional_text(value: Any, field_name: str) -> Optional[str]:
+def _check_optional_text(value: Any, field_name: str) -> str | None:
     if value is None:
         return None
     return _check_text(value, field_name)
@@ -147,7 +147,7 @@ def _check_utc_datetime(value: Any, field_name: str) -> datetime:
     return value
 
 
-def _check_optional_utc_datetime(value: Any, field_name: str) -> Optional[datetime]:
+def _check_optional_utc_datetime(value: Any, field_name: str) -> datetime | None:
     if value is None:
         return None
     return _check_utc_datetime(value, field_name)
@@ -167,7 +167,7 @@ def _freeze_json(
     value: Any,
     *,
     field_name: str,
-    active: Optional[set[int]] = None,
+    active: set[int] | None = None,
     depth: int = 0,
 ) -> Any:
     if depth > MAX_QUERY_JSON_DEPTH:
@@ -313,9 +313,7 @@ def _validate_family_records(
     validator = validators.get(family)
     if validator is None:
         if records:
-            raise ValueError(
-                "records require a published neutral schema for the requested family"
-            )
+            raise ValueError("records require a published neutral schema for the requested family")
         return
     for index, record in enumerate(records):
         try:
@@ -325,9 +323,7 @@ def _validate_family_records(
                 f"records[{index}] does not match the neutral {family} schema"
             ) from exc
         if projected.to_dict() != record:
-            raise ValueError(
-                f"records[{index}] is not in canonical neutral {family} form"
-            )
+            raise ValueError(f"records[{index}] is not in canonical neutral {family} form")
 
 
 def _request_data(request: QueryRequest) -> dict[str, Any]:
@@ -396,17 +392,17 @@ class QuerySnapshot:
     """
 
     request: QueryRequest
-    source_ref: Optional[str]
-    generation: Optional[str]
-    snapshot_ref: Optional[str]
+    source_ref: str | None
+    generation: str | None
+    snapshot_ref: str | None
     completeness: QueryCompleteness
-    started_at: Optional[datetime]
-    completed_at: Optional[datetime]
-    observed_at: Optional[datetime]
-    scope_complete: Optional[bool]
+    started_at: datetime | None
+    completed_at: datetime | None
+    observed_at: datetime | None
+    scope_complete: bool | None
     records: tuple[Mapping[str, JsonValue], ...] = ()
     blockers: tuple[str, ...] = ()
-    continuation_ref: Optional[str] = None
+    continuation_ref: str | None = None
     _records_digest: str = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -505,14 +501,14 @@ class QueryBatchReceipt:
     """
 
     batch_ref: str
-    source_ref: Optional[str]
-    generation: Optional[str]
+    source_ref: str | None
+    generation: str | None
     started_at: datetime
     completed_at: datetime
     requests: tuple[QueryRequest, ...]
     snapshots: tuple[QuerySnapshot, ...]
     blockers: tuple[str, ...] = ()
-    session_ref: Optional[str] = field(default=None, repr=False)
+    session_ref: str | None = field(default=None, repr=False)
     _receipt_digest: str = field(init=False, repr=False)
 
     def __post_init__(self) -> None:

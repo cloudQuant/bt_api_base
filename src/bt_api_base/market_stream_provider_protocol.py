@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from bt_api_base.market_protocol import (
     MarketInstrumentKey,
@@ -15,7 +16,6 @@ from bt_api_base.market_stream_protocol import (
     MarketStreamRequest,
 )
 from bt_api_base.market_tick_protocol import MarketEventCursor
-
 
 _CHANNELS = frozenset({"tick", "orderbook"})
 
@@ -118,12 +118,11 @@ class MarketStreamProviderBinding:
     """Pure adapter binding for one exact route and instrument."""
 
     instrument: MarketInstrumentKey
-    adapter: "MarketStreamProviderAdapter" = field(repr=False, compare=False)
+    adapter: MarketStreamProviderAdapter = field(repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        if (
-            type(self.instrument) is not MarketInstrumentKey
-            or not isinstance(self.adapter, MarketStreamProviderAdapter)
+        if type(self.instrument) is not MarketInstrumentKey or not isinstance(
+            self.adapter, MarketStreamProviderAdapter
         ):
             raise MarketStreamProviderContractError("MARKET_STREAM_PROVIDER_ADAPTER_INVALID")
 
@@ -136,7 +135,7 @@ class MarketStreamProviderChannelBinding:
     request: MarketStreamRequest
     key: MarketSubscriptionKey
     source: MarketSourceDescriptor
-    initial_cursor: Optional[MarketEventCursor]
+    initial_cursor: MarketEventCursor | None
     initial_events: tuple[MarketStreamEvent, ...]
     recovery_required: bool = False
 
@@ -146,7 +145,10 @@ class MarketStreamProviderChannelBinding:
             or type(self.request) is not MarketStreamRequest
             or type(self.key) is not MarketSubscriptionKey
             or type(self.source) is not MarketSourceDescriptor
-            or (self.initial_cursor is not None and type(self.initial_cursor) is not MarketEventCursor)
+            or (
+                self.initial_cursor is not None
+                and type(self.initial_cursor) is not MarketEventCursor
+            )
             or type(self.initial_events) is not tuple
             or type(self.recovery_required) is not bool
             or self.key.instrument != self.request.instrument

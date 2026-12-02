@@ -13,7 +13,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Protocol, runtime_checkable
 
-from bt_api_base.account_protocol import AccountPosition, MAX_ACCOUNT_ROWS
+from bt_api_base.account_protocol import MAX_ACCOUNT_ROWS, AccountPosition
 from bt_api_base.account_session_protocol import AccountSessionSnapshot
 from bt_api_base.query_protocol import (
     QueryBatchReceipt,
@@ -22,7 +22,6 @@ from bt_api_base.query_protocol import (
     QuerySnapshot,
     QuerySnapshotLease,
 )
-
 
 ACCOUNT_POSITION_QUERY_FAMILY = "positions"
 ACCOUNT_POSITION_LEASE_PURPOSE = "account_position_snapshot"
@@ -78,12 +77,9 @@ class AccountPositionSnapshot:
             coverage.extend(self.receipt.blockers)
         if self.query_snapshot is not None:
             coverage.extend(self.query_snapshot.blockers)
-            if (
-                self.receipt is not None
-                and (
-                    self.query_snapshot.source_ref != self.receipt.source_ref
-                    or self.query_snapshot.generation != self.receipt.generation
-                )
+            if self.receipt is not None and (
+                self.query_snapshot.source_ref != self.receipt.source_ref
+                or self.query_snapshot.generation != self.receipt.generation
             ):
                 coverage.append("account_position_receipt_source_generation_mismatch")
             if self.query_snapshot.record_count > MAX_ACCOUNT_ROWS:
@@ -91,15 +87,12 @@ class AccountPositionSnapshot:
             else:
                 try:
                     parsed = tuple(
-                        AccountPosition.from_dict(row)
-                        for row in self.query_snapshot.records
+                        AccountPosition.from_dict(row) for row in self.query_snapshot.records
                     )
                 except Exception:
                     coverage.append("account_position_record_invalid")
                 else:
-                    identities = tuple(
-                        (row.resource, row.instrument, row.side) for row in parsed
-                    )
+                    identities = tuple((row.resource, row.instrument, row.side) for row in parsed)
                     if len(set(identities)) != len(identities):
                         coverage.append("duplicate_account_position_resource_instrument_side")
                     completed = self.query_snapshot.completed_at
@@ -156,9 +149,7 @@ class AccountPositionSnapshot:
             self.failure_code is not None
             and type(self.failure_code) is not AccountPositionSnapshotFailureCode
         ):
-            raise TypeError(
-                "failure_code must be an AccountPositionSnapshotFailureCode or None"
-            )
+            raise TypeError("failure_code must be an AccountPositionSnapshotFailureCode or None")
         if (
             self.session_snapshot is not None
             and type(self.session_snapshot) is not AccountSessionSnapshot
@@ -213,18 +204,21 @@ class AccountPositionSnapshot:
         code = self.failure_code
         if self.receipt is None and code is None:
             raise ValueError("missing receipt requires an explicit failure code")
-        if self.receipt is not None and self.query_snapshot is None and code not in {
-            AccountPositionSnapshotFailureCode.RECEIPT_INVALID,
-            AccountPositionSnapshotFailureCode.SNAPSHOT_MISSING,
-        }:
+        if (
+            self.receipt is not None
+            and self.query_snapshot is None
+            and code
+            not in {
+                AccountPositionSnapshotFailureCode.RECEIPT_INVALID,
+                AccountPositionSnapshotFailureCode.SNAPSHOT_MISSING,
+            }
+        ):
             raise ValueError("receipt without positions snapshot requires an explicit failure")
         if code in {
             AccountPositionSnapshotFailureCode.ROUTE_UNAVAILABLE,
             AccountPositionSnapshotFailureCode.QUERY_FAILED,
         } and (
-            self.receipt is not None
-            or self.query_snapshot is not None
-            or self.lease is not None
+            self.receipt is not None or self.query_snapshot is not None or self.lease is not None
         ):
             raise ValueError("route/query failure cannot carry query evidence")
         if code is AccountPositionSnapshotFailureCode.SNAPSHOT_MISSING and (
@@ -239,10 +233,14 @@ class AccountPositionSnapshot:
             or not self.query_snapshot.is_complete
         ):
             raise ValueError("lease-unavailable requires a complete positions result")
-        if code in {
-            AccountPositionSnapshotFailureCode.SESSION_UNAVAILABLE,
-            AccountPositionSnapshotFailureCode.SESSION_MISMATCH,
-        } and self.lease is not None:
+        if (
+            code
+            in {
+                AccountPositionSnapshotFailureCode.SESSION_UNAVAILABLE,
+                AccountPositionSnapshotFailureCode.SESSION_MISMATCH,
+            }
+            and self.lease is not None
+        ):
             raise ValueError("session failure cannot carry a usable positions lease")
 
     def _session_blockers(self) -> tuple[str, ...]:

@@ -64,12 +64,7 @@ _EVIDENCE_UNAVAILABLE_CODES = frozenset(
 
 
 def _require_text(value: object, field_name: str, *, maximum: int = 256) -> None:
-    if (
-        type(value) is not str
-        or not value
-        or value != value.strip()
-        or not value.isprintable()
-    ):
+    if type(value) is not str or not value or value != value.strip() or not value.isprintable():
         raise ValueError(f"{field_name} must be non-empty printable text")
     try:
         if len(value.encode("utf-8", errors="strict")) > maximum:
@@ -116,7 +111,10 @@ class ExecutionIdentityAssurance:
         _require_text(self.provider, "provider", maximum=64)
         _require_text(self.environment, "environment", maximum=128)
         _require_text(self.account_ref, "account_ref")
-        if type(self.identity_binding) is not str or self.identity_binding not in _IDENTITY_BINDINGS:
+        if (
+            type(self.identity_binding) is not str
+            or self.identity_binding not in _IDENTITY_BINDINGS
+        ):
             raise ValueError("identity_binding is unsupported")
         _require_text(self.source_ref, "source_ref")
         _require_text(self.session_generation, "session_generation")
@@ -244,7 +242,10 @@ class ExecutionIdentitySnapshot:
         _require_text(self.account_ref, "account_ref")
         if type(self.strategy_ref) is not ExecutionIdentitySnapshotRef:
             raise TypeError("strategy_ref must be an exact SDK opaque reference")
-        if self.credential_lineage_ref is not None and self.credential_lineage_ref is self.strategy_ref:
+        if (
+            self.credential_lineage_ref is not None
+            and self.credential_lineage_ref is self.strategy_ref
+        ):
             raise ValueError("credential_lineage_ref must be independently bound")
         if type(self.fencing_epoch) is not int or self.fencing_epoch <= 0:
             raise ValueError("fencing_epoch must be a positive exact int")
@@ -292,7 +293,7 @@ class ExecutionCredentialRequestContextPort(Protocol):
 
     def begin_request(
         self,
-        route: "SelectedExecutionIdentityRoute",
+        route: SelectedExecutionIdentityRoute,
         *,
         selected_client: object,
         credential_lineage_ref: ExecutionCredentialRequestOpaqueRef,
@@ -304,7 +305,7 @@ class ExecutionCredentialRequestContextPort(Protocol):
 
     def validate_current(
         self,
-        route: "SelectedExecutionIdentityRoute",
+        route: SelectedExecutionIdentityRoute,
         *,
         selected_client: object,
         credential_lineage_ref: ExecutionCredentialRequestOpaqueRef,
@@ -357,7 +358,10 @@ class SelectedExecutionIdentityRoute:
         if self.client is None:
             raise ValueError("client must be the selected SDK feed")
         _require_text(self.account_ref, "account_ref")
-        if type(self.identity_binding) is not str or self.identity_binding not in _IDENTITY_BINDINGS:
+        if (
+            type(self.identity_binding) is not str
+            or self.identity_binding not in _IDENTITY_BINDINGS
+        ):
             raise ValueError("identity_binding is unsupported")
         _require_text(self.session_generation, "session_generation")
         if type(self.fencing_epoch) is not int or self.fencing_epoch <= 0:
@@ -396,8 +400,7 @@ class ExecutionIdentityAssuranceProviderFactory(Protocol):
         self,
         route: SelectedExecutionIdentityRoute,
         /,
-    ) -> ExecutionIdentityAssurancePort | None:
-        ...
+    ) -> ExecutionIdentityAssurancePort | None: ...
 
 
 @runtime_checkable
@@ -409,8 +412,7 @@ class ExecutionIdentityAssuranceProviderRegistryPort(Protocol):
         exchange_name: str,
         factory: ExecutionIdentityAssuranceProviderFactory,
         /,
-    ) -> None:
-        ...
+    ) -> None: ...
 
 
 __all__ = [

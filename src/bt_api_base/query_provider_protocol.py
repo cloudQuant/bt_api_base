@@ -7,7 +7,6 @@ module must not import an SDK facade or any provider package.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -26,7 +25,9 @@ class QueryProviderRouteError(ValueError):
     )
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else "QUERY_PROVIDER_ROUTE_INVALID"
+        self.code = (
+            code if type(code) is str and code in self._CODES else "QUERY_PROVIDER_ROUTE_INVALID"
+        )
         super().__init__(self.code)
 
 
@@ -69,8 +70,7 @@ class SelectedQueryRoute:
 class QueryProviderFactory(Protocol):
     """Construct one provider-neutral query port for a selected route."""
 
-    def __call__(self, route: SelectedQueryRoute, /) -> ProviderQueryPort:
-        ...
+    def __call__(self, route: SelectedQueryRoute, /) -> ProviderQueryPort: ...
 
 
 @runtime_checkable

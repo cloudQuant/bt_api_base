@@ -16,9 +16,9 @@ from enum import Enum
 from typing import Protocol, runtime_checkable
 
 from bt_api_base.account_protocol import (
+    MAX_ACCOUNT_ROWS,
     AccountBalance,
     AccountValuation,
-    MAX_ACCOUNT_ROWS,
 )
 from bt_api_base.account_session_protocol import AccountSessionSnapshot
 from bt_api_base.query_protocol import (
@@ -28,7 +28,6 @@ from bt_api_base.query_protocol import (
     QuerySnapshot,
     QuerySnapshotLease,
 )
-
 
 ACCOUNT_BALANCE_QUERY_FAMILY = "account"
 ACCOUNT_VALUATION_QUERY_FAMILY = "account_valuation"
@@ -94,15 +93,11 @@ class AccountBalanceSnapshot:
             if self.query_snapshot.record_count > MAX_ACCOUNT_ROWS:
                 coverage_blockers.append("account_balance_row_limit_exceeded")
             else:
-                parsed = tuple(
-                    AccountBalance.from_dict(row) for row in self.query_snapshot.records
-                )
+                parsed = tuple(AccountBalance.from_dict(row) for row in self.query_snapshot.records)
                 balances = parsed
                 identities = tuple((row.resource, row.currency) for row in parsed)
                 if len(set(identities)) != len(identities):
-                    coverage_blockers.append(
-                        "duplicate_account_balance_resource_currency"
-                    )
+                    coverage_blockers.append("duplicate_account_balance_resource_currency")
                 completed = self.query_snapshot.completed_at
                 if completed is not None and any(
                     _parse_utc(row.observed_at_utc) > completed for row in parsed
@@ -165,9 +160,7 @@ class AccountBalanceSnapshot:
             self.failure_code is not None
             and type(self.failure_code) is not AccountBalanceSnapshotFailureCode
         ):
-            raise TypeError(
-                "failure_code must be an AccountBalanceSnapshotFailureCode or None"
-            )
+            raise TypeError("failure_code must be an AccountBalanceSnapshotFailureCode or None")
         if (
             self.session_snapshot is not None
             and type(self.session_snapshot) is not AccountSessionSnapshot
@@ -221,10 +214,15 @@ class AccountBalanceSnapshot:
         code = self.failure_code
         if self.receipt is None and code is None:
             raise ValueError("a snapshot without a receipt must state why evidence is unavailable")
-        if self.receipt is not None and self.query_snapshot is None and code not in {
-            AccountBalanceSnapshotFailureCode.RECEIPT_INVALID,
-            AccountBalanceSnapshotFailureCode.SNAPSHOT_MISSING,
-        }:
+        if (
+            self.receipt is not None
+            and self.query_snapshot is None
+            and code
+            not in {
+                AccountBalanceSnapshotFailureCode.RECEIPT_INVALID,
+                AccountBalanceSnapshotFailureCode.SNAPSHOT_MISSING,
+            }
+        ):
             raise ValueError("a receipt without its balance result requires an explicit failure")
         if code in {
             AccountBalanceSnapshotFailureCode.ROUTE_UNAVAILABLE,
@@ -248,10 +246,14 @@ class AccountBalanceSnapshot:
             or not self.query_snapshot.is_complete
         ):
             raise ValueError("lease-unavailable failure must retain complete balance data")
-        if code in {
-            AccountBalanceSnapshotFailureCode.SESSION_UNAVAILABLE,
-            AccountBalanceSnapshotFailureCode.SESSION_MISMATCH,
-        } and self.lease is not None:
+        if (
+            code
+            in {
+                AccountBalanceSnapshotFailureCode.SESSION_UNAVAILABLE,
+                AccountBalanceSnapshotFailureCode.SESSION_MISMATCH,
+            }
+            and self.lease is not None
+        ):
             raise ValueError("session failure cannot carry a usable balance lease")
         if code is AccountBalanceSnapshotFailureCode.SESSION_MISMATCH and (
             self.receipt is None or self.query_snapshot is None
@@ -398,11 +400,7 @@ class AccountBalanceSnapshot:
 
     @property
     def valuation_scope_complete(self) -> bool | None:
-        return (
-            None
-            if self.valuation_snapshot is None
-            else self.valuation_snapshot.scope_complete
-        )
+        return None if self.valuation_snapshot is None else self.valuation_snapshot.scope_complete
 
     @property
     def valuation_source_ref(self) -> str | None:

@@ -49,12 +49,7 @@ _UNAVAILABLE_CODES = frozenset(
 
 
 def _require_text(value: object, field_name: str, *, maximum: int = 256) -> None:
-    if (
-        type(value) is not str
-        or not value
-        or value != value.strip()
-        or not value.isprintable()
-    ):
+    if type(value) is not str or not value or value != value.strip() or not value.isprintable():
         raise ValueError(f"{field_name} must be non-empty printable text")
     try:
         if len(value.encode("utf-8", errors="strict")) > maximum:
@@ -112,18 +107,10 @@ class ExecutionCredentialRequestAttemptContext:
     physical request. This object is neither authentication nor a receipt.
     """
 
-    credential_lineage_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    selected_route_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    owner_generation_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    owner_lease_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
+    credential_lineage_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    selected_route_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    owner_generation_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    owner_lease_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
     session_generation: str = field(repr=False, compare=False)
     fencing_epoch: int = field(repr=False, compare=False)
 
@@ -204,24 +191,12 @@ class ExecutionCredentialRequestTransportObservation:
     transport: ExecutionCredentialRequestTransport
     operation: str
     request_ref: str
-    physical_request_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    physical_response_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    credential_lineage_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    selected_route_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    owner_generation_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    owner_lease_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
+    physical_request_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    physical_response_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    credential_lineage_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    selected_route_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    owner_generation_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    owner_lease_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
     session_generation: str = field(repr=False, compare=False)
     fencing_epoch: int = field(repr=False, compare=False)
     success_category: ExecutionCredentialRequestSuccessCategory
@@ -294,16 +269,10 @@ class ExecutionCredentialRequestReceipt:
     the same observation returned by the physical transport callback.
     """
 
-    observation: ExecutionCredentialRequestTransportObservation = field(
-        repr=False, compare=False
-    )
+    observation: ExecutionCredentialRequestTransportObservation = field(repr=False, compare=False)
     receipt_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
-    provider_issuer_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
-    expiry_policy_ref: ExecutionCredentialRequestOpaqueRef = field(
-        repr=False, compare=False
-    )
+    provider_issuer_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
+    expiry_policy_ref: ExecutionCredentialRequestOpaqueRef = field(repr=False, compare=False)
     issued_at_utc: datetime
     expires_at_utc: datetime
 
@@ -330,9 +299,7 @@ class ExecutionCredentialRequestReceipt:
         )
         all_refs = receipt_refs + observation_refs
         if any(
-            left is right
-            for index, left in enumerate(all_refs)
-            for right in all_refs[index + 1 :]
+            left is right for index, left in enumerate(all_refs) for right in all_refs[index + 1 :]
         ):
             raise ValueError("receipt references must have distinct owner identities")
         issued = _require_utc(self.issued_at_utc, "issued_at_utc")

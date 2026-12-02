@@ -23,7 +23,6 @@ from decimal import Decimal, InvalidOperation
 from types import MappingProxyType
 from typing import Any
 
-
 _CODE = re.compile(r"[A-Z][A-Z0-9_]{0,63}\Z", re.ASCII)
 _DECIMAL = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\Z", re.ASCII)
 _REMOTE_CODES = frozenset(
@@ -555,9 +554,7 @@ def _parse_financial_cut(raw: Mapping[str, Any]) -> StrategyFinancialLedgerCut:
     )
 
 
-def _currency_amounts(
-    value: object, row_error: str, duplicate_error: str
-) -> dict[str, Decimal]:
+def _currency_amounts(value: object, row_error: str, duplicate_error: str) -> dict[str, Decimal]:
     result: dict[str, Decimal] = {}
     for row in _rows(value, row_error):
         currency = _text(row.get("currency"), row_error)

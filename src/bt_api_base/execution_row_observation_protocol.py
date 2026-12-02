@@ -20,7 +20,11 @@ from bt_api_base.account_protocol import AccountKey, account_venue_contains_inst
 from bt_api_base.execution_query_protocol import (
     ExecutionOrderRecord,
     ExecutionTradeRecord,
+)
+from bt_api_base.execution_query_protocol import (
     _decimal as _fee_decimal,
+)
+from bt_api_base.execution_query_protocol import (
     _text as _fee_text,
 )
 
@@ -221,9 +225,12 @@ def execution_observation_fact_id(observation: ExecutionObservation) -> str:
         ]
         return "xo-" + _digest(parts)[:48]
     fee = None if observation.fee is None else _normal_decimal(observation.fee)
-    return "xt-" + _digest(
-        ["trade", account, instrument, row["trade_id"], fee, observation.fee_currency]
-    )[:48]
+    return (
+        "xt-"
+        + _digest(["trade", account, instrument, row["trade_id"], fee, observation.fee_currency])[
+            :48
+        ]
+    )
 
 
 def execution_observation_fact_digest(observation: ExecutionObservation) -> str:

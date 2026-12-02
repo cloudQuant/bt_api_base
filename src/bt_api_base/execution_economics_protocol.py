@@ -9,10 +9,11 @@ claim/dispatch boundary.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Callable, Literal, Optional, Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from bt_api_base.execution_correlation_protocol import SelectedExecutionRoute
 from bt_api_base.execution_rules_protocol import ExecutionRuleDecision, ExecutionRuleRequest
@@ -59,9 +60,7 @@ def _amount(value: object, field: str, *, optional: bool = False) -> Decimal | N
     if value is None and optional:
         return None
     if type(value) is not str:
-        raise TypeError(
-            f"{field} must be a decimal string" + (" or None" if optional else "")
-        )
+        raise TypeError(f"{field} must be a decimal string" + (" or None" if optional else ""))
     if (
         not value
         or len(value) > 128
@@ -245,11 +244,7 @@ class ExecutionEconomicsDecision:
                 optional=True,
             )
             fee_currency = self.request.rule_decision.commission_currency
-            if (
-                fee_amount is None
-                or fee_currency != self.currency
-                or self.required_amount is None
-            ):
+            if fee_amount is None or fee_currency != self.currency or self.required_amount is None:
                 raise ValueError("accepted economics must include a verified same-currency fee")
             required = _amount(self.required_amount, "required_amount")
             available = _amount(self.available_amount, "available_amount")
@@ -316,7 +311,7 @@ class ExecutionEconomicsPort(Protocol):
 
 
 ExecutionEconomicsProviderFactory = Callable[
-    [SelectedExecutionRoute], Optional[ExecutionEconomicsPort]
+    [SelectedExecutionRoute], ExecutionEconomicsPort | None
 ]
 
 

@@ -111,15 +111,25 @@ class GatewayTradeAttribution:
     def __post_init__(self) -> None:
         keys = self.original_binding_key_digests
         if (
-            type(self.schema_version) is not int or self.schema_version != 1
-            or not all(_text(value) for value in
-                       (self.account_scope, self.strategy_scope, self.reservation_id))
-            or not all(_digest(value) for value in
-                       (self.fact_digest, self.command_digest, self.anchor_fact_digest,
-                        self.venue_key_digest))
+            type(self.schema_version) is not int
+            or self.schema_version != 1
+            or not all(
+                _text(value)
+                for value in (self.account_scope, self.strategy_scope, self.reservation_id)
+            )
+            or not all(
+                _digest(value)
+                for value in (
+                    self.fact_digest,
+                    self.command_digest,
+                    self.anchor_fact_digest,
+                    self.venue_key_digest,
+                )
+            )
             or self.fact_digest == self.anchor_fact_digest
             or not _number(self.anchor_sequence, positive=True)
-            or type(keys) is not tuple or not 1 <= len(keys) <= 16
+            or type(keys) is not tuple
+            or not 1 <= len(keys) <= 16
             or any(not _digest(key) for key in keys)
             or keys != tuple(sorted(set(keys)))
             or self.venue_key_digest in keys
@@ -181,10 +191,17 @@ class GatewayExecutionObservation:
             )
             or (self.schema_version in (2, 3) and self.kind is not DirectExecutionEventKind.TRADE)
             or (self.schema_version != 3 and self.trade_attribution is not None)
-            or (self.schema_version == 3 and type(self.trade_attribution) is not GatewayTradeAttribution)
-            or (self.trade_attribution is not None and
-                (self.trade_attribution.account_scope != self.account_scope
-                 or self.trade_attribution.venue_key_digest != self.venue_key_digest))
+            or (
+                self.schema_version == 3
+                and type(self.trade_attribution) is not GatewayTradeAttribution
+            )
+            or (
+                self.trade_attribution is not None
+                and (
+                    self.trade_attribution.account_scope != self.account_scope
+                    or self.trade_attribution.venue_key_digest != self.venue_key_digest
+                )
+            )
             or (self.trade_metadata_only and self.trade_date is None and self.trade_time is None)
             or (
                 self.trade_metadata_only
@@ -362,12 +379,19 @@ _ECONOMIC_FIELDS = tuple(
 
 
 def project_gateway_execution_observation(
-    fact: GatewayReturnFact, *, trade_metadata_only: bool = False,
+    fact: GatewayReturnFact,
+    *,
+    trade_metadata_only: bool = False,
     trade_attribution: GatewayTradeAttribution | None = None,
 ) -> GatewayExecutionObservation:
     """Redact a validated fact; digests are correlation tags, not provenance."""
-    if (type(fact) is not GatewayReturnFact or type(trade_metadata_only) is not bool
-            or (trade_attribution is not None and type(trade_attribution) is not GatewayTradeAttribution)):
+    if (
+        type(fact) is not GatewayReturnFact
+        or type(trade_metadata_only) is not bool
+        or (
+            trade_attribution is not None and type(trade_attribution) is not GatewayTradeAttribution
+        )
+    ):
         _fail()
     try:
         fact = GatewayReturnFact.from_mapping(fact.to_mapping())
@@ -397,7 +421,9 @@ def project_gateway_execution_observation(
     )
     return GatewayExecutionObservation(
         **{name: getattr(fact, name) for name in _ECONOMIC_FIELDS},
-        schema_version=3 if trade_attribution is not None else (2 if fact.schema_version == 4 else 1),
+        schema_version=3
+        if trade_attribution is not None
+        else (2 if fact.schema_version == 4 else 1),
         trade_date=fact.trade_date,
         trade_metadata_only=trade_metadata_only,
         trade_attribution=trade_attribution,
@@ -679,8 +705,11 @@ class GatewayExecutionStreamPage:
                 or event.sequence <= previous
                 or event.sequence > self.offered_sequence
                 or event.observation.account_scope != self.binding.account_scope
-                or (event.observation.trade_attribution is not None
-                    and event.observation.trade_attribution.strategy_scope != self.binding.strategy_scope)
+                or (
+                    event.observation.trade_attribution is not None
+                    and event.observation.trade_attribution.strategy_scope
+                    != self.binding.strategy_scope
+                )
             ):
                 _fail()
             previous = event.sequence

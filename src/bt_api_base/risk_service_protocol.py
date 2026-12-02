@@ -194,8 +194,7 @@ def _optional_ref(value: object) -> bool:
 
 
 def _trading_day(value: object) -> bool:
-    if (type(value) is not str or len(value) != 8
-            or not value.isascii() or not value.isdigit()):
+    if type(value) is not str or len(value) != 8 or not value.isascii() or not value.isdigit():
         return False
     try:
         date(int(value[:4]), int(value[4:6]), int(value[6:]))
@@ -207,8 +206,9 @@ def _trading_day(value: object) -> bool:
 def _decimal(value: object, code: str, *, positive: bool) -> Decimal:
     if type(value) is Decimal:
         number = value
-    elif (type(value) is str and value and len(value) <= _DECIMAL_MAX_TEXT
-          and value == value.strip()):
+    elif (
+        type(value) is str and value and len(value) <= _DECIMAL_MAX_TEXT and value == value.strip()
+    ):
         try:
             number = Decimal(value)
         except InvalidOperation:
@@ -833,7 +833,9 @@ class ControlScopeV2:
             return result
 
         try:
-            decoded = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=unique_pairs)
+            decoded = json.loads(
+                raw.decode("utf-8", errors="strict"), object_pairs_hook=unique_pairs
+            )
         except (UnicodeError, ValueError, RecursionError):
             _fail("CONTROL_SCOPE_INVALID")
         scope = cls.from_mapping(decoded)

@@ -3,7 +3,6 @@
 from types import MappingProxyType
 
 from bt_api_base.order_identity_fields import LEGACY_ORDER_IDENTITY_FIELDS
-
 from bt_api_base.order_provenance_fields import ORDER_ENVELOPE_FIELDS
 
 
@@ -42,7 +41,10 @@ class LegacyNormalizationPolicy:
     funding_interval_start_fields = ()
     funding_interval_end_fields = ()
     funding_raw_fields = (
-        "funding_rate", "rate", "next_funding_time", "settlement_interval_seconds",
+        "funding_rate",
+        "rate",
+        "next_funding_time",
+        "settlement_interval_seconds",
         "funding_interval_seconds",
     )
     fee_maker_fields = ("maker_rate", "maker")
@@ -60,7 +62,11 @@ class LegacyNormalizationPolicy:
     # fields; this selection does not establish instrument identity.
     base_asset_type_fields = ("asset_type", "market_type")
     base_symbol_fields = (
-        "symbol", "symbol_name", "instrument", "instrument_id", "data_name",
+        "symbol",
+        "symbol_name",
+        "instrument",
+        "instrument_id",
+        "data_name",
         "trade_symbol",
     )
     order_statuses = MappingProxyType(
@@ -98,7 +104,11 @@ class LegacyNormalizationPolicy:
     )
     event_id_fields = ("event_id", "trade_id", "fill_id", "order_id")
     exchange_time_fields = (
-        "exchange_time", "timestamp", "server_time", "event_time", "event_time_utc",
+        "exchange_time",
+        "timestamp",
+        "server_time",
+        "event_time",
+        "event_time_utc",
         "timestamp_ms",
     )
     event_audit_fields = ("sequence", "sequence_id", "previous_sequence", "checksum", "action")
@@ -112,26 +122,30 @@ class LegacyNormalizationPolicy:
     tick_cumulative_fields = ("cum_volume", "cumulative_volume")
     tick_trading_day_fields = None
     tick_action_day_fields = None
-    instrument_spec_fields = MappingProxyType({
-        "symbol": ("symbol", "symbol_name"),
-        "base_currency": ("base_currency",),
-        "quote_currency": ("quote_currency",),
-        "asset_type": ("asset_type",),
-        "contract_type": ("contract_type",),
-    })
+    instrument_spec_fields = MappingProxyType(
+        {
+            "symbol": ("symbol", "symbol_name"),
+            "base_currency": ("base_currency",),
+            "quote_currency": ("quote_currency",),
+            "asset_type": ("asset_type",),
+            "contract_type": ("contract_type",),
+        }
+    )
     instrument_spec_linear_type_field = None
-    instrument_fields = MappingProxyType({
-        "multiplier": ("multiplier", "contract_size"),
-        "step": ("lot_size", "order_size_step", "volume_step"),
-        "min_size": ("min_size", "volume_min"),
-        "max_size": ("max_size", "volume_max"),
-        "tick_size": ("tick_size", "price_tick"),
-        "settlement_currency": ("settlement_currency", "currency"),
-        "base_currency": ("base_currency",),
-        "margin_rate": ("margin_rate", "long_margin_rate"),
-        "commission_rate": ("commission_rate", "taker_commission_rate"),
-        "exchange_id": ("exchange_id",),
-    })
+    instrument_fields = MappingProxyType(
+        {
+            "multiplier": ("multiplier", "contract_size"),
+            "step": ("lot_size", "order_size_step", "volume_step"),
+            "min_size": ("min_size", "volume_min"),
+            "max_size": ("max_size", "volume_max"),
+            "tick_size": ("tick_size", "price_tick"),
+            "settlement_currency": ("settlement_currency", "currency"),
+            "base_currency": ("base_currency",),
+            "margin_rate": ("margin_rate", "long_margin_rate"),
+            "commission_rate": ("commission_rate", "taker_commission_rate"),
+            "exchange_id": ("exchange_id",),
+        }
+    )
     instrument_contract_value_field = None
     instrument_contract_multiplier_field = None
     instrument_linear_type_field = None
@@ -219,91 +233,150 @@ class LegacyOrderProvenancePolicy(LegacyNormalizationPolicy):
 
     # Preserve the former non-OKX/Binance behavior pending provider review.
     # Explicit pre-migration field candidates for providers not yet reviewed.
-    order_statuses = MappingProxyType({
-        "new": "accepted", "open": "accepted", "live": "accepted", "working": "accepted",
-        "submitted": "submitted", "accepted": "accepted", "pending": "submitted",
-        "partial": "partial", "partially_filled": "partial", "partial_filled": "partial",
-        "filled": "completed", "completed": "completed", "all_traded": "completed",
-        "cancelled": "canceled", "canceled": "canceled",
-        "expired": "expired", "expired_in_match": "expired", "rejected": "rejected",
-        "unknown": "unknown", "local_pending": "submitted",
-    })
-    position_mode_aliases = MappingProxyType({
-        "net_mode": "net", "oneway": "net", "one_way": "net",
-        "long_short_mode": "dual_side", "hedge": "dual_side", "hedge_mode": "dual_side",
-    })
+    order_statuses = MappingProxyType(
+        {
+            "new": "accepted",
+            "open": "accepted",
+            "live": "accepted",
+            "working": "accepted",
+            "submitted": "submitted",
+            "accepted": "accepted",
+            "pending": "submitted",
+            "partial": "partial",
+            "partially_filled": "partial",
+            "partial_filled": "partial",
+            "filled": "completed",
+            "completed": "completed",
+            "all_traded": "completed",
+            "cancelled": "canceled",
+            "canceled": "canceled",
+            "expired": "expired",
+            "expired_in_match": "expired",
+            "rejected": "rejected",
+            "unknown": "unknown",
+            "local_pending": "submitted",
+        }
+    )
+    position_mode_aliases = MappingProxyType(
+        {
+            "net_mode": "net",
+            "oneway": "net",
+            "one_way": "net",
+            "long_short_mode": "dual_side",
+            "hedge": "dual_side",
+            "hedge_mode": "dual_side",
+        }
+    )
     balance_nested_fields = ("details", "assets", "balances")
-    balance_fields = MappingProxyType({
-        "currency": (
-            "currency", "ccy", "asset", "account_type", "symbol_name", "symbol",
-        ),
-        "cash": (
-            "available_cash", "availableBalance", "available", "cash",
-            "available_margin", "margin_free", "free_margin", "free",
-        ),
-        "value": ("equity", "eq", "value"),
-        "wallet": ("balance", "walletBalance", "margin", "total_wallet_balance"),
-        "unrealized": ("unrealizedProfit", "unrealized_profit"),
-        "margin_used": ("margin_used", "used_margin"),
-        "account_id": ("account_id",),
-    })
-    position_fields = MappingProxyType({
-        "quantity": (
-            "quantity", "position_volume", "volume", "size", "pos",
-            "trade_volume",
-        ),
-        "side": (
-            "position_side", "direction", "position_direction", "positionSide", "side",
-        ),
-        "position_id": ("position_id", "ticket"),
-        "price": ("average_price", "avg_price", "price", "entryPrice", "price_open"),
-        "today": ("today", "today_position", "today_volume"),
-        "yesterday": ("yesterday", "yesterday_position", "yd_position"),
-        "multiplier": ("multiplier", "contract_size", "volume_multiple"),
-        "exchange_id": ("exchange_id",),
-    })
-    order_fields = MappingProxyType({
-        "order_id": ("order_id", "external_order_id", "orderId", "order_sys_id"),
-        "client_id": ("client_order_id", "order_ref"),
-        "filled": ("filled", "filled_quantity", "executed_qty"),
-        "average": ("avg_price", "average_price", "order_avg_price", "avgPrice"),
-        "cum_quote": ("cum_quote", "cumQuote"),
-        "size": ("quantity", "size", "order_size", "sz", "origQty"),
-        "order_ref": ("order_ref",),
-        "exchange_id": ("exchange_id",),
-        "front_id": ("front_id",),
-        "session_id": ("session_id",),
-        "account_id": ("account_id",),
-        "trading_day": ("trading_day",),
-        "fee_currency": ("fee_currency",),
-        "commission_currency": ("commission_currency", "fee_currency"),
-    })
-    trade_fields = MappingProxyType({
-        "order_id": ("order_id", "external_order_id", "orderId"),
-        "client_id": ("client_order_id",),
-        "size": ("quantity", "size", "trade_volume", "qty", "volume"),
-        "price": ("trade_price", "price"),
-        "exchange_id": ("exchange_id",),
-        "account_id": ("account_id",),
-        "trading_day": ("trading_day",),
-        "fee_currency": ("fee_currency", "trade_fee_symbol"),
-    })
+    balance_fields = MappingProxyType(
+        {
+            "currency": (
+                "currency",
+                "ccy",
+                "asset",
+                "account_type",
+                "symbol_name",
+                "symbol",
+            ),
+            "cash": (
+                "available_cash",
+                "availableBalance",
+                "available",
+                "cash",
+                "available_margin",
+                "margin_free",
+                "free_margin",
+                "free",
+            ),
+            "value": ("equity", "eq", "value"),
+            "wallet": ("balance", "walletBalance", "margin", "total_wallet_balance"),
+            "unrealized": ("unrealizedProfit", "unrealized_profit"),
+            "margin_used": ("margin_used", "used_margin"),
+            "account_id": ("account_id",),
+        }
+    )
+    position_fields = MappingProxyType(
+        {
+            "quantity": (
+                "quantity",
+                "position_volume",
+                "volume",
+                "size",
+                "pos",
+                "trade_volume",
+            ),
+            "side": (
+                "position_side",
+                "direction",
+                "position_direction",
+                "positionSide",
+                "side",
+            ),
+            "position_id": ("position_id", "ticket"),
+            "price": ("average_price", "avg_price", "price", "entryPrice", "price_open"),
+            "today": ("today", "today_position", "today_volume"),
+            "yesterday": ("yesterday", "yesterday_position", "yd_position"),
+            "multiplier": ("multiplier", "contract_size", "volume_multiple"),
+            "exchange_id": ("exchange_id",),
+        }
+    )
+    order_fields = MappingProxyType(
+        {
+            "order_id": ("order_id", "external_order_id", "orderId", "order_sys_id"),
+            "client_id": ("client_order_id", "order_ref"),
+            "filled": ("filled", "filled_quantity", "executed_qty"),
+            "average": ("avg_price", "average_price", "order_avg_price", "avgPrice"),
+            "cum_quote": ("cum_quote", "cumQuote"),
+            "size": ("quantity", "size", "order_size", "sz", "origQty"),
+            "order_ref": ("order_ref",),
+            "exchange_id": ("exchange_id",),
+            "front_id": ("front_id",),
+            "session_id": ("session_id",),
+            "account_id": ("account_id",),
+            "trading_day": ("trading_day",),
+            "fee_currency": ("fee_currency",),
+            "commission_currency": ("commission_currency", "fee_currency"),
+        }
+    )
+    trade_fields = MappingProxyType(
+        {
+            "order_id": ("order_id", "external_order_id", "orderId"),
+            "client_id": ("client_order_id",),
+            "size": ("quantity", "size", "trade_volume", "qty", "volume"),
+            "price": ("trade_price", "price"),
+            "exchange_id": ("exchange_id",),
+            "account_id": ("account_id",),
+            "trading_day": ("trading_day",),
+            "fee_currency": ("fee_currency", "trade_fee_symbol"),
+        }
+    )
     position_mode_placement_guard_required = False
     # Transitional historical candidates; do not infer venue completeness.
     trade_fee_fields = ("fee_amount", "fee", "trade_fee", "commission")
     can_trade_fields = ("can_trade", "canTrade")
     position_mode_fields = ("position_mode", "positionMode")
     event_id_fields = ("event_id", "trade_id", "tradeId", "fill_id", "order_id", "orderId")
-    instrument_spec_fields = MappingProxyType({
-        "symbol": ("symbol", "symbol_name", "instId"),
-        "base_currency": ("base_currency",),
-        "quote_currency": ("quote_currency",),
-        "asset_type": ("asset_type",),
-        "contract_type": ("contract_type",),
-    })
+    instrument_spec_fields = MappingProxyType(
+        {
+            "symbol": ("symbol", "symbol_name", "instId"),
+            "base_currency": ("base_currency",),
+            "quote_currency": ("quote_currency",),
+            "asset_type": ("asset_type",),
+            "contract_type": ("contract_type",),
+        }
+    )
     event_audit_fields = (
-        "sequence", "sequence_id", "previous_sequence", "pu", "U", "u",
-        "checksum", "action", "ts", "E", "T",
+        "sequence",
+        "sequence_id",
+        "previous_sequence",
+        "pu",
+        "U",
+        "u",
+        "checksum",
+        "action",
+        "ts",
+        "E",
+        "T",
     )
     orderbook_sequence_fields = ("sequence", "sequence_id", "update_id", "u")
     orderbook_previous_fields = ("previous_sequence", "prev_sequence", "pu")

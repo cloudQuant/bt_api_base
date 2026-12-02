@@ -14,9 +14,7 @@ from typing import Literal, Protocol, runtime_checkable
 
 from bt_api_base.query_protocol import QueryBatchReceipt, QuerySnapshotLease
 
-_SETTLEMENT_STATES = frozenset(
-    {"required", "confirmed", "not_required", "unknown", "unavailable"}
-)
+_SETTLEMENT_STATES = frozenset({"required", "confirmed", "not_required", "unknown", "unavailable"})
 _SETTLEMENT_DISPOSITIONS = frozenset({"accepted", "rejected", "unknown"})
 
 
@@ -76,9 +74,7 @@ class AccountSessionSnapshot:
     authenticated: bool | None
     trading_enabled: bool | None
     business_day: str | None
-    settlement_status: Literal[
-        "required", "confirmed", "not_required", "unknown", "unavailable"
-    ]
+    settlement_status: Literal["required", "confirmed", "not_required", "unknown", "unavailable"]
     observed_at: datetime | None
     available: bool
     blockers: tuple[str, ...] = ()
@@ -93,7 +89,10 @@ class AccountSessionSnapshot:
             if value is not None and type(value) is not bool:
                 raise TypeError(f"{name} must be bool or None")
         _optional_text(self.business_day, "business_day")
-        if type(self.settlement_status) is not str or self.settlement_status not in _SETTLEMENT_STATES:
+        if (
+            type(self.settlement_status) is not str
+            or self.settlement_status not in _SETTLEMENT_STATES
+        ):
             raise ValueError("settlement_status is invalid")
         _require_utc(self.observed_at, "observed_at", optional=True)
         if type(self.available) is not bool:
@@ -183,7 +182,10 @@ class AccountPreflightSnapshot:
         if receipt is not None:
             if not _account_preflight_query_scope_matches(self.request, receipt):
                 raise ValueError("query receipt does not cover this preflight request")
-            if receipt.started_at > self.request.deadline or receipt.completed_at > self.request.deadline:
+            if (
+                receipt.started_at > self.request.deadline
+                or receipt.completed_at > self.request.deadline
+            ):
                 raise ValueError("query receipt completed outside the request deadline")
             if self.observed_at is not None and self.observed_at < receipt.completed_at:
                 raise ValueError("preflight observation predates its query receipt")
@@ -362,9 +364,7 @@ class SettlementConfirmationOutcome:
         if type(self.verified) is not bool:
             raise TypeError("verified must be a bool")
         blockers = _check_blockers(self.blockers, "blockers")
-        if self.verified and (
-            self.receipt.disposition != "accepted" or blockers
-        ):
+        if self.verified and (self.receipt.disposition != "accepted" or blockers):
             raise ValueError("verified requires an accepted receipt and no blockers")
         if not self.verified and not blockers:
             raise ValueError("an unverified settlement outcome requires a blocker")

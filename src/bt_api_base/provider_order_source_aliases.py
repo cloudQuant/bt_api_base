@@ -7,7 +7,6 @@ establish an account fact, or grant execution authority.
 from collections.abc import Mapping
 from types import MappingProxyType
 
-
 _RISK_ORDER = {
     "provider_order_id": ("order_id", "external_order_id"),
     "client_order_id": ("client_order_id",),

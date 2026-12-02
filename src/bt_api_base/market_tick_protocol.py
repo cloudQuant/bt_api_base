@@ -5,10 +5,10 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar
 
 from bt_api_base.market_protocol import MarketInstrumentKey, MarketSourceDescriptor
 
@@ -32,7 +32,9 @@ class MarketTickContractError(ValueError):
     )
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else "MARKET_TICK_VALUE_INVALID"
+        self.code = (
+            code if type(code) is str and code in self._CODES else "MARKET_TICK_VALUE_INVALID"
+        )
         super().__init__(self.code)
 
 
@@ -59,7 +61,7 @@ _TEXT_OK: set[str] = set()
 _MEMO_LIMIT = 4096
 
 
-def _text(value: Any, field: str, *, optional: bool = False) -> Optional[str]:
+def _text(value: Any, field: str, *, optional: bool = False) -> str | None:
     if value is None and optional:
         return None
     if type(value) is str and value in _TEXT_OK:
@@ -83,7 +85,7 @@ def _checked_text(value: Any) -> str:
     return value
 
 
-def _utc_text(value: Any, field: str, *, optional: bool = False) -> Optional[str]:
+def _utc_text(value: Any, field: str, *, optional: bool = False) -> str | None:
     # Per-tick timestamps are unique: validated without the ``_text`` memo.
     if value is None and optional:
         return None
@@ -94,7 +96,7 @@ def _utc_text(value: Any, field: str, *, optional: bool = False) -> Optional[str
         raise MarketTickContractError("MARKET_TICK_CLOCK_INVALID") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise MarketTickContractError("MARKET_TICK_CLOCK_INVALID")
-    return parsed.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    return parsed.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
 # Exact ``str`` input -> normalized date text, for inputs ``_date_text``
@@ -102,7 +104,7 @@ def _utc_text(value: Any, field: str, *, optional: bool = False) -> Optional[str
 _DATE_TEXT: dict[str, str] = {}
 
 
-def _date_text(value: Any, field: str) -> Optional[str]:
+def _date_text(value: Any, field: str) -> str | None:
     if type(value) is str:
         known = _DATE_TEXT.get(value)
         if known is not None:
@@ -120,7 +122,7 @@ def _date_text(value: Any, field: str) -> Optional[str]:
     return result
 
 
-def _number(value: Any) -> Optional[float]:
+def _number(value: Any) -> float | None:
     if value is None:
         return None
     if type(value) not in (int, float):
@@ -131,14 +133,14 @@ def _number(value: Any) -> Optional[float]:
     return result
 
 
-def _nonnegative_clock_error(value: Any) -> Optional[float]:
+def _nonnegative_clock_error(value: Any) -> float | None:
     result = _number(value)
     if result is not None and result < 0.0:
         raise MarketTickContractError("MARKET_TICK_CLOCK_INVALID")
     return result
 
 
-def _nonnegative_int(value: Any, *, optional: bool = False) -> Optional[int]:
+def _nonnegative_int(value: Any, *, optional: bool = False) -> int | None:
     if value is None and optional:
         return None
     if type(value) is not int or value < 0:
@@ -191,28 +193,28 @@ class MarketTickPayload:
     """
 
     instrument: MarketInstrumentKey
-    last_price: Optional[float]
-    bid_price: Optional[float]
-    ask_price: Optional[float]
-    bid_size: Optional[float]
-    ask_size: Optional[float]
-    lower_limit: Optional[float]
-    upper_limit: Optional[float]
-    turnover: Optional[float]
-    open_interest: Optional[float]
-    delta_volume: Optional[float]
-    cumulative_volume: Optional[float]
+    last_price: float | None
+    bid_price: float | None
+    ask_price: float | None
+    bid_size: float | None
+    ask_size: float | None
+    lower_limit: float | None
+    upper_limit: float | None
+    turnover: float | None
+    open_interest: float | None
+    delta_volume: float | None
+    cumulative_volume: float | None
     volume_complete: bool
     volume_quality: str
     continuity_status: str
-    trading_date: Optional[str]
-    event_session_date: Optional[str]
-    provider_event_time_utc: Optional[str]
+    trading_date: str | None
+    event_session_date: str | None
+    provider_event_time_utc: str | None
     event_time_provenance: str
-    received_at_utc: Optional[str]
-    received_monotonic_ns: Optional[int]
+    received_at_utc: str | None
+    received_monotonic_ns: int | None
     provider_source: str
-    quality_contract_ref: Optional[str]
+    quality_contract_ref: str | None
     provider_connection_generation: int
     provider_sequence: int
     provider_subscription_epoch: int
@@ -221,8 +223,8 @@ class MarketTickPayload:
     clock_source: str
     source_clock_quality: MarketClockQuality = MarketClockQuality.UNKNOWN
     receive_clock_quality: MarketClockQuality = MarketClockQuality.UNKNOWN
-    source_clock_error_ms: Optional[float] = None
-    receive_clock_error_ms: Optional[float] = None
+    source_clock_error_ms: float | None = None
+    receive_clock_error_ms: float | None = None
     freshness_status: MarketFreshnessStatus = MarketFreshnessStatus.UNAVAILABLE
     freshness_reason_codes: tuple[str, ...] = (
         "GENERIC_EVENT_TIME_NOT_BOUND",
@@ -281,7 +283,7 @@ class MarketTickPayload:
         _normalize_tick_fields(self.__dict__)
 
     @classmethod
-    def from_dict(cls, raw: Mapping[str, Any]) -> "MarketTickPayload":
+    def from_dict(cls, raw: Mapping[str, Any]) -> MarketTickPayload:
         kind = type(raw)
         if kind is dict or kind is MappingProxyType:
             # Plain mappings (including frozen wire payloads): the same field
@@ -485,10 +487,7 @@ def _normalize_tick_fields(v: dict[str, Any]) -> None:
         )
         if (
             contract_ref is None
-            or (
-                status is not MarketFreshnessStatus.FRESH
-                and not explicitly_stale_allowed
-            )
+            or (status is not MarketFreshnessStatus.FRESH and not explicitly_stale_allowed)
             or source_quality is not MarketClockQuality.VERIFIED
             or receive_quality is not MarketClockQuality.VERIFIED
         ):
@@ -527,9 +526,7 @@ def _instrument_from_dict(raw: Any) -> MarketInstrumentKey:
     kind = type(raw)
     if kind is dict or kind is MappingProxyType:
         cached = _INSTRUMENT_CACHE.last
-        plain = (
-            set(map(type, raw)) == _STR_TYPE and set(map(type, raw.values())) == _STR_TYPE
-        )
+        plain = set(map(type, raw)) == _STR_TYPE and set(map(type, raw.values())) == _STR_TYPE
         if plain and cached is not None and raw == cached[0]:
             return cached[1]
         key = MarketInstrumentKey.from_dict(raw)
@@ -545,13 +542,13 @@ class DataClockBinding:
 
     source: MarketSourceDescriptor
     cursor: MarketEventCursor
-    provider_event_time_utc: Optional[str]
-    received_at_utc: Optional[str]
-    received_monotonic_ns: Optional[int]
+    provider_event_time_utc: str | None
+    received_at_utc: str | None
+    received_monotonic_ns: int | None
     source_clock_quality: MarketClockQuality
     receive_clock_quality: MarketClockQuality
-    source_clock_error_ms: Optional[float]
-    receive_clock_error_ms: Optional[float]
+    source_clock_error_ms: float | None
+    receive_clock_error_ms: float | None
     freshness_status: MarketFreshnessStatus
     freshness_reason_codes: tuple[str, ...]
 
@@ -568,7 +565,9 @@ class DataClockBinding:
             _utc_text(self.provider_event_time_utc, "provider_event_time_utc", optional=True),
         )
         object.__setattr__(
-            self, "received_at_utc", _utc_text(self.received_at_utc, "received_at_utc", optional=True)
+            self,
+            "received_at_utc",
+            _utc_text(self.received_at_utc, "received_at_utc", optional=True),
         )
         object.__setattr__(
             self,
@@ -619,7 +618,10 @@ class MarketTickEvent:
     clock: DataClockBinding
 
     def __post_init__(self) -> None:
-        if type(self.source) is not MarketSourceDescriptor or type(self.data) is not MarketTickPayload:
+        if (
+            type(self.source) is not MarketSourceDescriptor
+            or type(self.data) is not MarketTickPayload
+        ):
             raise MarketTickContractError("MARKET_TICK_SOURCE_BINDING_MISMATCH")
         if type(self.cursor) is not MarketEventCursor or type(self.clock) is not DataClockBinding:
             raise MarketTickContractError("MARKET_TICK_CURSOR_INVALID")
@@ -663,7 +665,7 @@ class MarketTickEvent:
         )
 
 
-def market_tick_payload_from_wire(data: Any) -> "MarketTickPayload":
+def market_tick_payload_from_wire(data: Any) -> MarketTickPayload:
     """``MarketTickPayload`` from a decoded wire envelope's (frozen) ``data``.
 
     Decoded envelope payloads are recursively frozen (``MappingProxyType`` and

@@ -32,9 +32,7 @@ _UTC_TIMESTAMP_PATTERN = re.compile(
 # ExchangeID values supported by bt_api_ctp's account and instrument surfaces.
 # CTP's AccountKey venue is the provider account realm (for example, SimNow),
 # while each instrument retains its native exchange venue.
-_CTP_SIMNOW_INSTRUMENT_VENUES = frozenset(
-    {"CFFEX", "CZCE", "DCE", "GFEX", "INE", "SHFE"}
-)
+_CTP_SIMNOW_INSTRUMENT_VENUES = frozenset({"CFFEX", "CZCE", "DCE", "GFEX", "INE", "SHFE"})
 
 
 def _check_text(value: Any, field: str) -> str:
@@ -183,9 +181,7 @@ class AccountKey:
         )
 
 
-def account_venue_contains_instrument_venue(
-    account_key: AccountKey, instrument_venue: str
-) -> bool:
+def account_venue_contains_instrument_venue(account_key: AccountKey, instrument_venue: str) -> bool:
     """Check a row's venue against its trusted account realm.
 
     Most providers use the same venue label for both identities. A CTP SimNow
@@ -305,9 +301,7 @@ class AccountPosition:
             "observed_at_utc",
         }
     )
-    _OPTIONAL_FIELDS: ClassVar[frozenset[str]] = frozenset(
-        {"today_quantity", "yesterday_quantity"}
-    )
+    _OPTIONAL_FIELDS: ClassVar[frozenset[str]] = frozenset({"today_quantity", "yesterday_quantity"})
 
     def __post_init__(self) -> None:
         if type(self.resource) is not AccountResourceKey:
@@ -332,8 +326,10 @@ class AccountPosition:
             if value is not None and Decimal(value) < 0:
                 raise ValueError(f"{name} must be nonnegative")
             split.append(value)
-        if split[0] is not None and split[1] is not None and not _decimal_split_matches(
-            split[0], split[1], quantity
+        if (
+            split[0] is not None
+            and split[1] is not None
+            and not _decimal_split_matches(split[0], split[1], quantity)
         ):
             raise ValueError("today_quantity + yesterday_quantity must equal quantity")
 
@@ -359,9 +355,7 @@ class AccountPosition:
         optional: dict[str, Any] = {}
         if isinstance(mapping, Mapping) and any(key in mapping for key in cls._OPTIONAL_FIELDS):
             remaining = dict(mapping)
-            optional = {
-                key: remaining.pop(key) for key in cls._OPTIONAL_FIELDS if key in remaining
-            }
+            optional = {key: remaining.pop(key) for key in cls._OPTIONAL_FIELDS if key in remaining}
             mapping = remaining
         raw = _require_exact_mapping(mapping, cls._FIELDS, "account_position")
         return cls(
@@ -670,9 +664,7 @@ class AccountObservation:
             instrument = position.instrument
             if (
                 instrument.provider != self.account_key.provider
-                or not account_venue_contains_instrument_venue(
-                    self.account_key, instrument.venue
-                )
+                or not account_venue_contains_instrument_venue(self.account_key, instrument.venue)
                 or instrument.environment != self.account_key.environment
             ):
                 raise ValueError("position instrument does not match the account identity")
@@ -693,9 +685,7 @@ class AccountObservation:
             instrument = order.instrument
             if (
                 instrument.provider != self.account_key.provider
-                or not account_venue_contains_instrument_venue(
-                    self.account_key, instrument.venue
-                )
+                or not account_venue_contains_instrument_venue(self.account_key, instrument.venue)
                 or instrument.environment != self.account_key.environment
             ):
                 raise ValueError("open order instrument does not match the account identity")

@@ -8,7 +8,6 @@ composition and binds the provider adapter to a configured source request.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -88,9 +87,7 @@ class SelectedMarketTickRoute:
             raise MarketTickProviderRouteError("MARKET_TICK_PROVIDER_ROUTE_INVALID")
         if self.environment is not None:
             if self.environment not in {"production", "demo", "testnet"}:
-                raise MarketTickProviderRouteError(
-                    "MARKET_TICK_PROVIDER_ENVIRONMENT_INVALID"
-                )
+                raise MarketTickProviderRouteError("MARKET_TICK_PROVIDER_ENVIRONMENT_INVALID")
             if self.instrument.environment != self.environment:
                 raise MarketTickProviderRouteError("MARKET_TICK_PROVIDER_ROUTE_INVALID")
 

@@ -8,17 +8,16 @@ facade before treating them as current provider facts.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
-from enum import Enum
 import hashlib
 import json
 import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from enum import Enum
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from bt_api_base.futures_market_protocol import FuturesProductKey
 from bt_api_base.market_protocol import MarketInstrumentKey
-
 
 _MAX_PRODUCTS = 2_000
 _MAX_VENUES = 16
@@ -55,15 +54,17 @@ class FuturesExpectedCalendarError(ValueError):
     )
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else (
-            "FUTURES_EXPECTED_CALENDAR_REQUEST_INVALID"
+        self.code = (
+            code
+            if type(code) is str and code in self._CODES
+            else ("FUTURES_EXPECTED_CALENDAR_REQUEST_INVALID")
         )
         super().__init__(self.code)
 
 
 def _text(value: Any, name: str) -> str:
     if type(value) is not str or _TEXT.fullmatch(value) is None:
-        raise ValueError("{} must be bounded canonical text".format(name))
+        raise ValueError(f"{name} must be bounded canonical text")
     return value
 
 
@@ -75,35 +76,31 @@ def _plain_text(value: Any, name: str) -> str:
         or not value.isprintable()
         or len(value.encode("utf-8", errors="strict")) > 1024
     ):
-        raise ValueError("{} must be bounded printable text".format(name))
+        raise ValueError(f"{name} must be bounded printable text")
     return value
 
 
 def _sequence(value: Any, name: str, limit: int) -> tuple[Any, ...]:
     if type(value) not in (tuple, list) or len(value) > limit:
-        raise ValueError("{} must be a bounded tuple or list".format(name))
+        raise ValueError(f"{name} must be a bounded tuple or list")
     return tuple(value)
 
 
 def _day(value: Any, name: str) -> date:
     if type(value) is not date:
-        raise ValueError("{} must be a date".format(name))
+        raise ValueError(f"{name} must be a date")
     return value
 
 
 def _utc(value: Any, name: str) -> datetime:
-    if (
-        type(value) is not datetime
-        or value.tzinfo is None
-        or value.utcoffset() != _UTC_ZERO
-    ):
-        raise ValueError("{} must be an aware UTC datetime".format(name))
+    if type(value) is not datetime or value.tzinfo is None or value.utcoffset() != _UTC_ZERO:
+        raise ValueError(f"{name} must be an aware UTC datetime")
     return value
 
 
 def _digest(value: Any, name: str) -> str:
     if type(value) is not str or _SHA256.fullmatch(value) is None:
-        raise ValueError("{} must be lowercase SHA-256 hex".format(name))
+        raise ValueError(f"{name} must be lowercase SHA-256 hex")
     return value
 
 
@@ -456,9 +453,15 @@ class FuturesExpectedCalendarSnapshot:
             raise ValueError("product-day row lies outside returned calendar venues")
         if any(item.product not in self.request.products for item in rows):
             raise ValueError("product-day row lies outside requested products")
-        if any(item.trading_day not in next(
-            calendar.trading_days for calendar in calendars if calendar.venue == item.product.venue
-        ) for item in rows):
+        if any(
+            item.trading_day
+            not in next(
+                calendar.trading_days
+                for calendar in calendars
+                if calendar.venue == item.product.venue
+            )
+            for item in rows
+        ):
             raise ValueError("product-day row lies outside venue trading days")
         if any(item.product not in self.request.products for item in missing):
             raise ValueError("missing product-day key lies outside requested products")
@@ -467,7 +470,9 @@ class FuturesExpectedCalendarSnapshot:
                 raise ValueError("complete result does not cover the exact request scope")
         elif not blockers:
             raise ValueError("partial or unavailable result requires blockers")
-        if self.status is FuturesExpectedCalendarStatus.UNAVAILABLE and (calendars or rows or sources):
+        if self.status is FuturesExpectedCalendarStatus.UNAVAILABLE and (
+            calendars or rows or sources
+        ):
             raise ValueError("unavailable result must not expose partial schedule rows")
         object.__setattr__(self, "venue_calendars", tuple(calendars))
         object.__setattr__(self, "product_days", tuple(rows))
@@ -490,7 +495,9 @@ class FuturesExpectedCalendarSnapshot:
         if {item.venue for item in fifth} != set(self.request.venues):
             return False
         calendar_by_venue = {item.venue: item for item in calendars}
-        current_by_venue = {item.venue: item.trading_day for item in self.request.current_trading_days}
+        current_by_venue = {
+            item.venue: item.trading_day for item in self.request.current_trading_days
+        }
         fifth_by_venue = {item.venue: item.trading_day for item in fifth}
         if any(not item.complete for item in calendars):
             return False
@@ -512,12 +519,15 @@ class FuturesExpectedCalendarSnapshot:
 
     @property
     def scope_complete(self) -> bool:
-        return self._scope_is_complete(
-            self.venue_calendars,
-            self.product_days,
-            self.sources,
-            self.fifth_future_trading_days,
-        ) and not self.missing_product_days
+        return (
+            self._scope_is_complete(
+                self.venue_calendars,
+                self.product_days,
+                self.sources,
+                self.fifth_future_trading_days,
+            )
+            and not self.missing_product_days
+        )
 
     @property
     def complete(self) -> bool:
@@ -559,17 +569,13 @@ class FuturesExpectedCalendarPort(Protocol):
 
 
 class FuturesExpectedCalendarProviderFactory(Protocol):
-    def __call__(
-        self, route: SelectedFuturesExpectedCalendarRoute
-    ) -> FuturesExpectedCalendarPort:
+    def __call__(self, route: SelectedFuturesExpectedCalendarRoute) -> FuturesExpectedCalendarPort:
         """Create a provider-owned calendar port for one selected route."""
 
 
 @runtime_checkable
 class FuturesExpectedCalendarProviderRegistryPort(Protocol):
-    def register(
-        self, exchange_name: str, factory: FuturesExpectedCalendarProviderFactory
-    ) -> None:
+    def register(self, exchange_name: str, factory: FuturesExpectedCalendarProviderFactory) -> None:
         """Register one provider-owned factory for an exact SDK route key."""
 
 

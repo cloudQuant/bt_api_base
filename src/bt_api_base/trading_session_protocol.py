@@ -10,9 +10,9 @@ calendar answer is never a closed or open fact.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Optional, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 __all__ = (
     "TradingPhase",
@@ -38,7 +38,7 @@ class TradingWindowKind(str, Enum):
 def _utc(value: datetime, name: str) -> datetime:
     if type(value) is not datetime or value.tzinfo is None or value.utcoffset() is None:
         raise ValueError(f"{name} must be a timezone-aware datetime")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True)
@@ -75,11 +75,11 @@ class TradingSessionState:
     instrument_id: str
     at_utc: datetime
     phase: TradingPhase
-    trading_day: Optional[date]
-    current_window: Optional[TradingWindow]
-    next_continuous: Optional[TradingWindow]
+    trading_day: date | None
+    current_window: TradingWindow | None
+    next_continuous: TradingWindow | None
     calendar_ref: str
-    reason: Optional[str] = None
+    reason: str | None = None
 
     def __post_init__(self) -> None:
         if type(self.instrument_id) is not str or not self.instrument_id:

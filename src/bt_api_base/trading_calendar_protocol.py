@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from typing import Any, Optional, Protocol, runtime_checkable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -122,8 +122,8 @@ class UtcInterval:
         _utc(self.end_utc, "end_utc")
         if self.start_utc >= self.end_utc:
             raise ValueError("interval must be nonempty and ordered")
-        object.__setattr__(self, "start_utc", self.start_utc.astimezone(timezone.utc))
-        object.__setattr__(self, "end_utc", self.end_utc.astimezone(timezone.utc))
+        object.__setattr__(self, "start_utc", self.start_utc.astimezone(UTC))
+        object.__setattr__(self, "end_utc", self.end_utc.astimezone(UTC))
 
 
 @dataclass(frozen=True)

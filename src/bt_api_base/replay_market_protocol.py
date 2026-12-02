@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, ClassVar, Optional, Protocol, runtime_checkable
+from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from bt_api_base.market_protocol import MarketInstrumentKey
 from bt_api_base.service_protocol import MAX_REFERENCE_BYTES
@@ -38,7 +38,9 @@ class ReplayMarketContractError(ValueError):
     )
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else "REPLAY_MARKET_VALUE_INVALID"
+        self.code = (
+            code if type(code) is str and code in self._CODES else "REPLAY_MARKET_VALUE_INVALID"
+        )
         super().__init__(self.code)
 
 
@@ -81,7 +83,7 @@ def _text(value: Any, *, field: str) -> str:
     return value
 
 
-def _number(value: Any) -> Optional[float]:
+def _number(value: Any) -> float | None:
     if value is None:
         return None
     if type(value) not in (int, float):
@@ -92,7 +94,7 @@ def _number(value: Any) -> Optional[float]:
     return result
 
 
-def _iso_date(value: Any) -> Optional[date]:
+def _iso_date(value: Any) -> date | None:
     if value is None:
         return None
     if type(value) is date:
@@ -128,20 +130,20 @@ class ReplayMarketTickEvent:
     instrument: MarketInstrumentKey
     event_time_utc: datetime
     sequence: int
-    last_price: Optional[float] = None
-    bid_price: Optional[float] = None
-    ask_price: Optional[float] = None
-    bid_size: Optional[float] = None
-    ask_size: Optional[float] = None
-    lower_limit: Optional[float] = None
-    upper_limit: Optional[float] = None
-    delta_volume: Optional[float] = None
-    cumulative_volume: Optional[float] = None
+    last_price: float | None = None
+    bid_price: float | None = None
+    ask_price: float | None = None
+    bid_size: float | None = None
+    ask_size: float | None = None
+    lower_limit: float | None = None
+    upper_limit: float | None = None
+    delta_volume: float | None = None
+    cumulative_volume: float | None = None
     volume_semantics: ReplayVolumeSemantics = ReplayVolumeSemantics.UNKNOWN
-    turnover: Optional[float] = None
-    open_interest: Optional[float] = None
-    trading_day: Optional[date] = None
-    event_session_date: Optional[date] = None
+    turnover: float | None = None
+    open_interest: float | None = None
+    trading_day: date | None = None
+    event_session_date: date | None = None
 
     _FIELDS: ClassVar[frozenset[str]] = frozenset(
         {
@@ -190,7 +192,7 @@ class ReplayMarketTickEvent:
             or self.event_time_utc.utcoffset() is None
         ):
             raise ReplayMarketContractError("REPLAY_MARKET_TIME_INVALID")
-        object.__setattr__(self, "event_time_utc", self.event_time_utc.astimezone(timezone.utc))
+        object.__setattr__(self, "event_time_utc", self.event_time_utc.astimezone(UTC))
         if type(self.sequence) is not int or self.sequence <= 0:
             raise ReplayMarketContractError("REPLAY_MARKET_SEQUENCE_INVALID")
         semantics = self.volume_semantics
@@ -216,7 +218,14 @@ class ReplayMarketTickEvent:
             "open_interest",
         ):
             value = _number(getattr(self, field))
-            if field in {"bid_size", "ask_size", "delta_volume", "cumulative_volume", "turnover", "open_interest"}:
+            if field in {
+                "bid_size",
+                "ask_size",
+                "delta_volume",
+                "cumulative_volume",
+                "turnover",
+                "open_interest",
+            }:
                 if value is not None and value < 0.0:
                     raise ReplayMarketContractError("REPLAY_MARKET_VALUE_INVALID")
             object.__setattr__(self, field, value)
@@ -309,8 +318,8 @@ class ReplayMarketTickPollResult:
     """
 
     status: ReplayMarketPollStatus
-    event: Optional[ReplayMarketTickEvent] = None
-    final_event_time_watermark_utc: Optional[datetime] = None
+    event: ReplayMarketTickEvent | None = None
+    final_event_time_watermark_utc: datetime | None = None
 
     def __post_init__(self) -> None:
         status = self.status
@@ -342,7 +351,7 @@ class ReplayMarketTickPollResult:
             object.__setattr__(
                 self,
                 "final_event_time_watermark_utc",
-                watermark.astimezone(timezone.utc),
+                watermark.astimezone(UTC),
             )
 
 

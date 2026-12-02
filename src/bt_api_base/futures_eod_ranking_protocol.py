@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import Enum
-from typing import Any, Optional, Protocol, Tuple, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from bt_api_base.futures_market_protocol import (
     FuturesCatalogDisposition,
@@ -47,80 +47,81 @@ class FuturesEodRankingCompleteness(str, Enum):
 
 def _text(value: Any, field: str) -> str:
     if type(value) is not str:
-        raise TypeError("{} must be text".format(field))
+        raise TypeError(f"{field} must be text")
     try:
         encoded = value.encode("utf-8", errors="strict")
     except UnicodeEncodeError as exc:
-        raise ValueError("{} must be valid UTF-8".format(field)) from exc
+        raise ValueError(f"{field} must be valid UTF-8") from exc
     if (
         not encoded
         or len(encoded) > MAX_REFERENCE_BYTES
         or value != value.strip()
         or not value.isprintable()
     ):
-        raise ValueError("{} must be bounded printable UTF-8".format(field))
+        raise ValueError(f"{field} must be bounded printable UTF-8")
     return value
 
 
-def _optional_text(value: Any, field: str) -> Optional[str]:
+def _optional_text(value: Any, field: str) -> str | None:
     return None if value is None else _text(value, field)
 
 
 def _digest(value: Any, field: str) -> str:
     if type(value) is not str or _SHA256_RE.fullmatch(value) is None:
-        raise ValueError("{} must be lowercase SHA-256 hex".format(field))
+        raise ValueError(f"{field} must be lowercase SHA-256 hex")
     return value
 
 
 def _day(value: Any, field: str) -> date:
     if type(value) is not date:
-        raise TypeError("{} must be a date".format(field))
+        raise TypeError(f"{field} must be a date")
     return value
 
 
 def _utc(value: Any, field: str) -> datetime:
     if type(value) is not datetime or value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("{} must be timezone-aware".format(field))
+        raise ValueError(f"{field} must be timezone-aware")
     if value.utcoffset() != timedelta(0):
-        raise ValueError("{} must use UTC".format(field))
+        raise ValueError(f"{field} must use UTC")
     return value
 
 
-def _optional_utc(value: Any, field: str) -> Optional[datetime]:
+def _optional_utc(value: Any, field: str) -> datetime | None:
     return None if value is None else _utc(value, field)
 
 
-def _tokens(values: Any, field: str) -> Tuple[str, ...]:
+def _tokens(values: Any, field: str) -> tuple[str, ...]:
     if type(values) not in (tuple, list):
-        raise TypeError("{} must be a tuple or list".format(field))
+        raise TypeError(f"{field} must be a tuple or list")
     result = tuple(values)
     if any(type(item) is not str or _TOKEN_RE.fullmatch(item) is None for item in result):
-        raise ValueError("{} must contain neutral lower-case tokens".format(field))
+        raise ValueError(f"{field} must contain neutral lower-case tokens")
     if len(set(result)) != len(result):
-        raise ValueError("{} must not contain duplicates".format(field))
+        raise ValueError(f"{field} must not contain duplicates")
     return tuple(sorted(result))
 
 
-def _products(values: Any, field: str) -> Tuple[FuturesProductKey, ...]:
+def _products(values: Any, field: str) -> tuple[FuturesProductKey, ...]:
     if type(values) not in (tuple, list):
-        raise TypeError("{} must be a tuple or list".format(field))
+        raise TypeError(f"{field} must be a tuple or list")
     result = tuple(values)
     if not result or len(result) > MAX_FUTURES_EOD_PRODUCTS:
-        raise ValueError("{} must contain a bounded non-empty product set".format(field))
+        raise ValueError(f"{field} must contain a bounded non-empty product set")
     if any(type(item) is not FuturesProductKey for item in result):
-        raise TypeError("{} must contain FuturesProductKey records".format(field))
+        raise TypeError(f"{field} must contain FuturesProductKey records")
     keys = tuple((item.venue, item.product_id) for item in result)
     if len(set(keys)) != len(keys):
-        raise ValueError("{} contains duplicate product keys".format(field))
+        raise ValueError(f"{field} contains duplicate product keys")
     return tuple(sorted(result, key=lambda item: (item.venue, item.product_id)))
 
 
-def _instruments(values: Any, field: str) -> Tuple[MarketInstrumentKey, ...]:
+def _instruments(values: Any, field: str) -> tuple[MarketInstrumentKey, ...]:
     if type(values) not in (tuple, list):
-        raise TypeError("{} must be a tuple or list".format(field))
+        raise TypeError(f"{field} must be a tuple or list")
     result = tuple(values)
     if any(type(item) is not MarketInstrumentKey for item in result):
-        raise TypeError("{} must contain MarketInstrumentKey records".format(field))
+        raise TypeError(f"{field} must contain MarketInstrumentKey records")
+
     def key(item: MarketInstrumentKey) -> tuple[str, ...]:
         return (
             item.provider,
@@ -130,18 +131,19 @@ def _instruments(values: Any, field: str) -> Tuple[MarketInstrumentKey, ...]:
             item.instrument_id,
             item.native_symbol,
         )
+
     keys = tuple(key(item) for item in result)
     if len(set(keys)) != len(keys):
-        raise ValueError("{} contains duplicate instrument identities".format(field))
+        raise ValueError(f"{field} contains duplicate instrument identities")
     return tuple(sorted(result, key=key))
 
 
-def _blockers(values: Any, field: str) -> Tuple[str, ...]:
+def _blockers(values: Any, field: str) -> tuple[str, ...]:
     if type(values) not in (tuple, list):
-        raise TypeError("{} must be a tuple or list".format(field))
+        raise TypeError(f"{field} must be a tuple or list")
     result = tuple(values)
     if any(type(item) is not str or _TOKEN_RE.fullmatch(item) is None for item in result):
-        raise ValueError("{} must contain safe neutral codes".format(field))
+        raise ValueError(f"{field} must contain safe neutral codes")
     return tuple(sorted(set(result)))
 
 
@@ -151,7 +153,7 @@ class FuturesEodRankingRequest:
 
     request_ref: str
     trading_day: date
-    products: Tuple[FuturesProductKey, ...]
+    products: tuple[FuturesProductKey, ...]
 
     def __post_init__(self) -> None:
         _text(self.request_ref, "request_ref")
@@ -171,23 +173,23 @@ class FuturesEodCatalogScope:
     """
 
     market_snapshot_ref: str
-    market_source_ref: Optional[str]
-    market_generation: Optional[str]
+    market_source_ref: str | None
+    market_generation: str | None
     market_records_digest: str
     environment: str
-    venues: Optional[Tuple[str, ...]]
-    catalog_products: Optional[Tuple[FuturesProductKey, ...]]
+    venues: tuple[str, ...] | None
+    catalog_products: tuple[FuturesProductKey, ...] | None
     catalog_request_ref: str
-    catalog_snapshot_ref: Optional[str]
-    catalog_records_digest: Optional[str]
+    catalog_snapshot_ref: str | None
+    catalog_records_digest: str | None
     catalog_completeness: QueryCompleteness
-    catalog_scope_complete: Optional[bool]
-    catalog_records: Tuple[FuturesCatalogRecord, ...]
-    product_universe_request_ref: Optional[str] = None
-    product_universe_snapshot_ref: Optional[str] = None
-    product_universe_records_digest: Optional[str] = None
-    product_universe_complete: Optional[bool] = None
-    product_universe: Optional[Tuple[FuturesProductKey, ...]] = None
+    catalog_scope_complete: bool | None
+    catalog_records: tuple[FuturesCatalogRecord, ...]
+    product_universe_request_ref: str | None = None
+    product_universe_snapshot_ref: str | None = None
+    product_universe_records_digest: str | None = None
+    product_universe_complete: bool | None = None
+    product_universe: tuple[FuturesProductKey, ...] | None = None
 
     def __post_init__(self) -> None:
         for name in (
@@ -216,7 +218,9 @@ class FuturesEodCatalogScope:
                 raise ValueError("venues contains duplicates")
             object.__setattr__(self, "venues", normalized_venues)
         if self.catalog_products is not None:
-            object.__setattr__(self, "catalog_products", _products(self.catalog_products, "catalog_products"))
+            object.__setattr__(
+                self, "catalog_products", _products(self.catalog_products, "catalog_products")
+            )
         for name in (
             "product_universe_request_ref",
             "product_universe_snapshot_ref",
@@ -226,7 +230,10 @@ class FuturesEodCatalogScope:
             _digest(self.product_universe_records_digest, "product_universe_records_digest")
         if type(self.catalog_completeness) is not QueryCompleteness:
             raise TypeError("catalog_completeness must be QueryCompleteness")
-        if self.catalog_scope_complete is not None and type(self.catalog_scope_complete) is not bool:
+        if (
+            self.catalog_scope_complete is not None
+            and type(self.catalog_scope_complete) is not bool
+        ):
             raise TypeError("catalog_scope_complete must be bool or None")
         records = tuple(self.catalog_records)
         if len(records) > MAX_FUTURES_EOD_RECORDS or any(
@@ -238,14 +245,19 @@ class FuturesEodCatalogScope:
             raise ValueError("catalog_records contain duplicate instrument identities")
         if any(item.instrument.environment != self.environment for item in records):
             raise ValueError("catalog_records are outside the bound environment")
-        if self.venues is not None and any(item.instrument.venue not in self.venues for item in records):
+        if self.venues is not None and any(
+            item.instrument.venue not in self.venues for item in records
+        ):
             raise ValueError("catalog_records are outside the bound venue scope")
         if self.catalog_products is not None and any(
             item.product not in self.catalog_products for item in records
         ):
             raise ValueError("catalog_records are outside the bound product scope")
         object.__setattr__(self, "catalog_records", records)
-        if self.product_universe_complete is not None and type(self.product_universe_complete) is not bool:
+        if (
+            self.product_universe_complete is not None
+            and type(self.product_universe_complete) is not bool
+        ):
             raise TypeError("product_universe_complete must be bool or None")
         if self.product_universe is None:
             if self.product_universe_complete is True:
@@ -271,7 +283,7 @@ class FuturesEodCatalogScope:
                 "product_universe_snapshot_ref",
             ):
                 if getattr(self, name) is None:
-                    raise ValueError("complete product universe requires {}".format(name))
+                    raise ValueError(f"complete product universe requires {name}")
             if self.product_universe_records_digest is None:
                 raise ValueError("complete product universe requires its digest")
             if any(
@@ -279,9 +291,7 @@ class FuturesEodCatalogScope:
                 for item in self.product_universe
             ):
                 raise ValueError("product_universe rows are outside the bound venue scope")
-            if any(
-                item.product not in self.product_universe for item in self.catalog_records
-            ):
+            if any(item.product not in self.product_universe for item in self.catalog_records):
                 raise ValueError("catalog records are outside the complete product universe")
 
 
@@ -309,7 +319,7 @@ class FuturesEodRankingRecord:
         for name in ("open_interest", "volume"):
             value = getattr(self, name)
             if type(value) is not str or _DECIMAL_RE.fullmatch(value) is None:
-                raise ValueError("{} must be a finite non-negative decimal string".format(name))
+                raise ValueError(f"{name} must be a finite non-negative decimal string")
         if type(self.open_interest_unit) is not FuturesQuantityUnit:
             raise TypeError("open_interest_unit must be FuturesQuantityUnit")
         if type(self.volume_unit) is not FuturesQuantityUnit:
@@ -323,12 +333,12 @@ class FuturesEodSourceCoverage:
     """Bounded provenance and reconciliation facts for one public EOD source."""
 
     source_ref: str
-    venues: Tuple[str, ...]
-    snapshot_ref: Optional[str]
-    source_digest: Optional[str]
+    venues: tuple[str, ...]
+    snapshot_ref: str | None
+    source_digest: str | None
     trading_day: date
-    reported_update_at: Optional[datetime]
-    retrieved_at: Optional[datetime]
+    reported_update_at: datetime | None
+    retrieved_at: datetime | None
     observed_at: datetime
     source_row_count: int
     ranking_row_count: int
@@ -337,9 +347,9 @@ class FuturesEodSourceCoverage:
     ambiguous_row_count: int
     duplicate_row_count: int
     completeness: FuturesEodRankingCompleteness
-    blockers: Tuple[str, ...] = ()
-    report_finalized: Optional[bool] = None
-    latest_snapshot: Optional[bool] = None
+    blockers: tuple[str, ...] = ()
+    report_finalized: bool | None = None
+    latest_snapshot: bool | None = None
 
     def __post_init__(self) -> None:
         _text(self.source_ref, "source_ref")
@@ -363,7 +373,9 @@ class FuturesEodSourceCoverage:
         ):
             raise ValueError("reported update time cannot follow retrieval time")
         venues = tuple(self.venues)
-        if not venues or any(type(item) is not str or not item or item != item.strip() for item in venues):
+        if not venues or any(
+            type(item) is not str or not item or item != item.strip() for item in venues
+        ):
             raise ValueError("venues must contain non-empty exchange IDs")
         normalized_venues = tuple(sorted(item.upper() for item in venues))
         if len(set(normalized_venues)) != len(normalized_venues):
@@ -379,11 +391,11 @@ class FuturesEodSourceCoverage:
         ):
             value = getattr(self, name)
             if type(value) is not int or value < 0:
-                raise ValueError("{} must be a non-negative int".format(name))
+                raise ValueError(f"{name} must be a non-negative int")
         for name in ("report_finalized", "latest_snapshot"):
             value = getattr(self, name)
             if value is not None and type(value) is not bool:
-                raise TypeError("{} must be bool or None".format(name))
+                raise TypeError(f"{name} must be bool or None")
         if self.ranking_row_count > self.source_row_count:
             raise ValueError("ranking rows exceed source rows")
         if type(self.completeness) is not FuturesEodRankingCompleteness:
@@ -392,16 +404,18 @@ class FuturesEodSourceCoverage:
         if self.completeness is FuturesEodRankingCompleteness.COMPLETE and blockers:
             raise ValueError("complete source coverage cannot have blockers")
         if self.completeness is FuturesEodRankingCompleteness.COMPLETE and (
-            self.unmatched_row_count
-            or self.ambiguous_row_count
-            or self.duplicate_row_count
+            self.unmatched_row_count or self.ambiguous_row_count or self.duplicate_row_count
         ):
             raise ValueError("complete source coverage cannot contain unresolved rows")
-        if self.completeness in (
-            FuturesEodRankingCompleteness.PARTIAL,
-            FuturesEodRankingCompleteness.UNAVAILABLE,
-            FuturesEodRankingCompleteness.UNKNOWN,
-        ) and not blockers:
+        if (
+            self.completeness
+            in (
+                FuturesEodRankingCompleteness.PARTIAL,
+                FuturesEodRankingCompleteness.UNAVAILABLE,
+                FuturesEodRankingCompleteness.UNKNOWN,
+            )
+            and not blockers
+        ):
             raise ValueError("incomplete source coverage requires a blocker")
         object.__setattr__(self, "blockers", blockers)
 
@@ -415,15 +429,15 @@ class FuturesEodProductCoverage:
     """Coverage for one explicitly requested product's catalog/ranking join."""
 
     product: FuturesProductKey
-    expected_instruments: Tuple[MarketInstrumentKey, ...]
-    ranking_instruments: Tuple[MarketInstrumentKey, ...]
-    missing_instruments: Tuple[MarketInstrumentKey, ...]
+    expected_instruments: tuple[MarketInstrumentKey, ...]
+    ranking_instruments: tuple[MarketInstrumentKey, ...]
+    missing_instruments: tuple[MarketInstrumentKey, ...]
     candidate_set_complete: bool
     ranking_values_complete: bool
     unmatched_source_row_count: int
     duplicate_source_row_count: int
-    source_refs: Tuple[str, ...]
-    blockers: Tuple[str, ...] = ()
+    source_refs: tuple[str, ...]
+    blockers: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if type(self.product) is not FuturesProductKey:
@@ -434,15 +448,18 @@ class FuturesEodProductCoverage:
             raise ValueError("expected instruments are outside product venue")
         if any(item.venue != self.product.venue for item in self.ranking_instruments):
             raise ValueError("ranking instruments are outside product venue")
-        if any(type(getattr(self, name)) is not bool for name in (
-            "candidate_set_complete",
-            "ranking_values_complete",
-        )):
+        if any(
+            type(getattr(self, name)) is not bool
+            for name in (
+                "candidate_set_complete",
+                "ranking_values_complete",
+            )
+        ):
             raise TypeError("coverage completeness flags must be bool")
         for name in ("unmatched_source_row_count", "duplicate_source_row_count"):
             value = getattr(self, name)
             if type(value) is not int or value < 0:
-                raise ValueError("{} must be a non-negative int".format(name))
+                raise ValueError(f"{name} must be a non-negative int")
         refs = tuple(self.source_refs)
         if any(type(item) is not str for item in refs):
             raise TypeError("source_refs must contain text")
@@ -483,12 +500,12 @@ class FuturesEodRankingSnapshot:
     requested_at: datetime
     completed_at: datetime
     observed_at: datetime
-    sources: Tuple[FuturesEodSourceCoverage, ...]
-    product_coverage: Tuple[FuturesEodProductCoverage, ...]
-    records: Tuple[FuturesEodRankingRecord, ...]
+    sources: tuple[FuturesEodSourceCoverage, ...]
+    product_coverage: tuple[FuturesEodProductCoverage, ...]
+    records: tuple[FuturesEodRankingRecord, ...]
     records_digest: str
     completeness: FuturesEodRankingCompleteness
-    blockers: Tuple[str, ...] = ()
+    blockers: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if type(self.request) is not FuturesEodRankingRequest:
@@ -515,12 +532,9 @@ class FuturesEodRankingSnapshot:
             for item in sources
         ):
             raise ValueError("source coverage is outside the bound venue scope")
-        requested_product_keys = {
-            (item.venue, item.product_id) for item in self.request.products
-        }
+        requested_product_keys = {(item.venue, item.product_id) for item in self.request.products}
         if any(
-            self.catalog.venues is not None
-            and item.venue not in self.catalog.venues
+            self.catalog.venues is not None and item.venue not in self.catalog.venues
             for item in self.request.products
         ):
             raise ValueError("request products are outside the bound venue scope")
@@ -556,18 +570,13 @@ class FuturesEodRankingSnapshot:
             raise TypeError("completeness must be FuturesEodRankingCompleteness")
         blockers = _blockers(self.blockers, "blockers")
         product_record_identities = {
-            instrument
-            for item in product_coverage
-            for instrument in item.ranking_instruments
+            instrument for item in product_coverage for instrument in item.ranking_instruments
         }
         if set(identities) != product_record_identities:
             raise ValueError("records do not match product ranking coverage")
-        catalog_by_instrument = {
-            item.instrument: item for item in self.catalog.catalog_records
-        }
+        catalog_by_instrument = {item.instrument: item for item in self.catalog.catalog_records}
         product_coverage_by_key = {
-            (item.product.venue, item.product.product_id): item
-            for item in product_coverage
+            (item.product.venue, item.product.product_id): item for item in product_coverage
         }
         for record in records:
             key = (record.product.venue, record.product.product_id)
@@ -593,14 +602,15 @@ class FuturesEodRankingSnapshot:
                 raise ValueError("product expected instruments do not match catalog candidates")
         for source in sources:
             source_products = tuple(
-                item
-                for item in product_coverage
-                if source.source_ref in item.source_refs
+                item for item in product_coverage if source.source_ref in item.source_refs
             )
-            if sum(
-                sum(1 for record in records if record.product == item.product)
-                for item in source_products
-            ) != source.ranking_row_count:
+            if (
+                sum(
+                    sum(1 for record in records if record.product == item.product)
+                    for item in source_products
+                )
+                != source.ranking_row_count
+            ):
                 raise ValueError("source ranking-row count does not match product coverage")
             if sum(item.unmatched_source_row_count for item in source_products) != (
                 source.unmatched_row_count
@@ -620,11 +630,15 @@ class FuturesEodRankingSnapshot:
             or any(not item.complete for item in product_coverage)
         ):
             raise ValueError("complete snapshot has incomplete source or product coverage")
-        if self.completeness in (
-            FuturesEodRankingCompleteness.PARTIAL,
-            FuturesEodRankingCompleteness.UNAVAILABLE,
-            FuturesEodRankingCompleteness.UNKNOWN,
-        ) and not blockers:
+        if (
+            self.completeness
+            in (
+                FuturesEodRankingCompleteness.PARTIAL,
+                FuturesEodRankingCompleteness.UNAVAILABLE,
+                FuturesEodRankingCompleteness.UNKNOWN,
+            )
+            and not blockers
+        ):
             raise ValueError("incomplete snapshot requires a blocker")
         object.__setattr__(self, "sources", sources)
         object.__setattr__(self, "product_coverage", product_coverage)
@@ -674,8 +688,7 @@ class FuturesEodRankingProviderFactory(Protocol):
         self,
         route: SelectedFuturesEodRankingRoute,
         /,
-    ) -> FuturesEodRankingPort:
-        ...
+    ) -> FuturesEodRankingPort: ...
 
 
 @runtime_checkable
@@ -687,11 +700,10 @@ class FuturesEodRankingProviderRegistryPort(Protocol):
         exchange_name: str,
         factory: FuturesEodRankingProviderFactory,
         /,
-    ) -> None:
-        ...
+    ) -> None: ...
 
 
-def futures_eod_records_digest(records: Tuple[FuturesEodRankingRecord, ...]) -> str:
+def futures_eod_records_digest(records: tuple[FuturesEodRankingRecord, ...]) -> str:
     """Compute a deterministic digest over neutral EOD records."""
 
     rows = []

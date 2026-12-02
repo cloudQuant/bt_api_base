@@ -10,10 +10,11 @@ identity and keep any native identity mapping inside the provider package.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any, Mapping
+from typing import Any
 
 from bt_api_base.account_protocol import AccountResourceKey
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -45,9 +46,7 @@ _FEE_ROLES = frozenset({"open", "close", "close_today"})
 _RATE_SCOPES = frozenset({"broker_default", "account_override", "unresolved"})
 _CURRENCY_STATES = frozenset({"verified", "unavailable"})
 _HEDGE_CLASSES = frozenset({"speculation", "arbitrage", "hedge"})
-_POSITION_EFFECTS = frozenset(
-    {"open", "close", "close_today", "close_yesterday", "unavailable"}
-)
+_POSITION_EFFECTS = frozenset({"open", "close", "close_today", "close_yesterday", "unavailable"})
 _POSITION_SIDES = frozenset({"long", "short"})
 _FACT_STATES = frozenset({"verified", "unavailable"})
 NOTIONAL_RATE_UNIT_FRACTION_OF_NOTIONAL = "fraction_of_notional"
@@ -137,17 +136,14 @@ def _text(value: Any, field: str, *, optional: bool = False) -> str | None:
         size = len(value.encode("utf-8", errors="strict"))
     except UnicodeEncodeError as exc:
         raise ValueError(f"{field} must be valid UTF-8") from exc
-    if (
-        not value
-        or value != value.strip()
-        or not value.isprintable()
-        or size > MAX_REFERENCE_BYTES
-    ):
+    if not value or value != value.strip() or not value.isprintable() or size > MAX_REFERENCE_BYTES:
         raise ValueError(f"{field} must be bounded, trimmed printable UTF-8")
     return value
 
 
-def _decimal(value: Any, field: str, *, optional: bool = False, positive: bool = False) -> str | None:
+def _decimal(
+    value: Any, field: str, *, optional: bool = False, positive: bool = False
+) -> str | None:
     if value is None and optional:
         return None
     if type(value) is not str or not value or len(value) > 128 or value != value.strip():
@@ -228,7 +224,10 @@ class ExecutionOrderRecord:
         if type(self.position_effect) is not str or self.position_effect not in _POSITION_EFFECTS:
             raise ValueError("position_effect is unsupported")
         _text(self.position_side, "position_side", optional=True)
-        if type(self.position_side_status) is not str or self.position_side_status not in _FACT_STATES:
+        if (
+            type(self.position_side_status) is not str
+            or self.position_side_status not in _FACT_STATES
+        ):
             raise ValueError("position_side_status is unsupported")
         if self.position_side is not None and self.position_side not in _POSITION_SIDES:
             raise ValueError("position_side must be long, short, or None")
@@ -247,7 +246,10 @@ class ExecutionOrderRecord:
         _text(self.qty_unit, "qty_unit")
         _decimal(self.limit_price, "limit_price", optional=True, positive=True)
         _text(self.price_currency, "price_currency", optional=True)
-        if type(self.price_currency_status) is not str or self.price_currency_status not in _FACT_STATES:
+        if (
+            type(self.price_currency_status) is not str
+            or self.price_currency_status not in _FACT_STATES
+        ):
             raise ValueError("price_currency_status is unsupported")
         if (self.price_currency_status == "verified") != (self.price_currency is not None):
             raise ValueError("price-currency status does not match price_currency")
@@ -349,7 +351,10 @@ class ExecutionTradeRecord:
         if type(self.position_effect) is not str or self.position_effect not in _POSITION_EFFECTS:
             raise ValueError("position_effect is unsupported")
         _text(self.position_side, "position_side", optional=True)
-        if type(self.position_side_status) is not str or self.position_side_status not in _FACT_STATES:
+        if (
+            type(self.position_side_status) is not str
+            or self.position_side_status not in _FACT_STATES
+        ):
             raise ValueError("position_side_status is unsupported")
         if self.position_side is not None and self.position_side not in _POSITION_SIDES:
             raise ValueError("position_side must be long, short, or None")
@@ -361,7 +366,10 @@ class ExecutionTradeRecord:
         _text(self.qty_unit, "qty_unit")
         _decimal(self.price, "price", positive=True)
         _text(self.price_currency, "price_currency", optional=True)
-        if type(self.price_currency_status) is not str or self.price_currency_status not in _FACT_STATES:
+        if (
+            type(self.price_currency_status) is not str
+            or self.price_currency_status not in _FACT_STATES
+        ):
             raise ValueError("price_currency_status is unsupported")
         if (self.price_currency_status == "verified") != (self.price_currency is not None):
             raise ValueError("price-currency status does not match price_currency")
@@ -448,9 +456,7 @@ class CommissionRateRecord:
         if (
             notional is not None
             and self.notional_rate_unit != NOTIONAL_RATE_UNIT_FRACTION_OF_NOTIONAL
-        ) or (
-            notional is None and self.notional_rate_unit is not None
-        ):
+        ) or (notional is None and self.notional_rate_unit is not None):
             raise ValueError("notional_rate_unit does not match notional_rate")
         if (amount is not None and self.amount_unit != RATE_AMOUNT_UNIT_CURRENCY_PER_CONTRACT) or (
             amount is None and self.amount_unit is not None
@@ -527,9 +533,7 @@ class MarginRateRecord:
         if (
             notional is not None
             and self.notional_rate_unit != NOTIONAL_RATE_UNIT_FRACTION_OF_NOTIONAL
-        ) or (
-            notional is None and self.notional_rate_unit is not None
-        ):
+        ) or (notional is None and self.notional_rate_unit is not None):
             raise ValueError("notional_rate_unit does not match notional_rate")
         if (amount is not None and self.amount_unit != RATE_AMOUNT_UNIT_CURRENCY_PER_CONTRACT) or (
             amount is None and self.amount_unit is not None

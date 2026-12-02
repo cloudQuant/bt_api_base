@@ -61,6 +61,7 @@ __all__ = ["AutoInitMixin", "FrozenContainerError", "container_class", "containe
 class FrozenContainerError(AttributeError):
     """A published (frozen) container was written to."""
 
+
 # One re-entrant lock serializes first-time initialization. It is only taken
 # while a container is still uninitialized, so steady-state reads never touch
 # it; contention is limited to concurrent first accesses.

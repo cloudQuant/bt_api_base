@@ -25,12 +25,8 @@ def project_instrument_metadata(row, policy, *, pick, number):
         "order_size_step": step,
         "min_size": number(pick(row, *fields["min_size"], default=defaults.get("min_size"))),
         "max_size": number(pick(row, *fields["max_size"], default=defaults.get("max_size"))),
-        "min_notional": number(
-            pick(row, "min_notional", default=defaults.get("min_notional")), 0
-        ),
-        "tick_size": number(
-            pick(row, *fields["tick_size"], default=defaults.get("tick_size"))
-        ),
+        "min_notional": number(pick(row, "min_notional", default=defaults.get("min_notional")), 0),
+        "tick_size": number(pick(row, *fields["tick_size"], default=defaults.get("tick_size"))),
         "settlement_currency": pick(row, *fields["settlement_currency"]),
         "base_currency": pick(row, *fields["base_currency"]),
         "linear": pick(

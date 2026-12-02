@@ -18,11 +18,12 @@ a venue acceptance; those facts come only from the SDK and the venue.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Mapping, Optional, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from bt_api_base.direct_cancel_protocol import PreparedCancelRequest
@@ -83,8 +84,12 @@ class SettlementObservation:
         for value in (self.exchange_name, self.account_binding, self.observation_id):
             if type(value) is not str or not value or value != value.strip() or len(value) > 256:
                 raise ValueError("invalid settlement observation reference")
-        if (type(self.trading_day) is not str or len(self.trading_day) != 8
-                or not self.trading_day.isascii() or not self.trading_day.isdigit()):
+        if (
+            type(self.trading_day) is not str
+            or len(self.trading_day) != 8
+            or not self.trading_day.isascii()
+            or not self.trading_day.isdigit()
+        ):
             raise ValueError("invalid trading day")
         try:
             datetime.strptime(self.trading_day, "%Y%m%d")
@@ -110,8 +115,10 @@ class SettlementWriteBinding:
         ):
             raise ValueError("unconfirmed settlement observation required")
         if (
-            type(self.marker_id) is not str or not self.marker_id
-            or self.marker_id != self.marker_id.strip() or len(self.marker_id) > 256
+            type(self.marker_id) is not str
+            or not self.marker_id
+            or self.marker_id != self.marker_id.strip()
+            or len(self.marker_id) > 256
         ):
             raise ValueError("invalid settlement marker")
 
@@ -120,7 +127,7 @@ class SettlementWriteBinding:
 class SettlementRequiredProvider(Protocol):
     """Additional methods required only when settlement_required is True."""
 
-    def observe_settlement(self) -> Optional[SettlementObservation]:
+    def observe_settlement(self) -> SettlementObservation | None:
         """Read a session-bound settlement observation."""
 
     def validate_settlement_observation(self, observation: SettlementObservation) -> bool:
@@ -198,10 +205,10 @@ class WriteGrant:
 
     exchange_name: str
     operation: WriteOperation
-    session_generation: Optional[int]
+    session_generation: int | None
     grant_id: str
     issued_monotonic_ns: int
-    settlement_binding: Optional[SettlementWriteBinding] = None
+    settlement_binding: SettlementWriteBinding | None = None
 
     def __post_init__(self) -> None:
         _text(self.exchange_name, "exchange_name")
@@ -231,8 +238,8 @@ class WriteGrantVerifier(Protocol):
         *,
         exchange_name: str,
         operation: WriteOperation,
-        session_generation: Optional[int],
-        settlement_binding: Optional[SettlementWriteBinding] = None,
+        session_generation: int | None,
+        settlement_binding: SettlementWriteBinding | None = None,
     ) -> None:
         """Consume ``grant`` once or raise :class:`WriteAdmissionDenied`."""
 
@@ -248,9 +255,9 @@ class NativeOrderIdentity:
     """
 
     exchange_name: str
-    client_order_id: Optional[str]
+    client_order_id: str | None
     fields: Mapping[str, Any] = field(default_factory=dict)
-    session_generation: Optional[int] = None
+    session_generation: int | None = None
 
     def __post_init__(self) -> None:
         _text(self.exchange_name, "exchange_name")
@@ -271,7 +278,7 @@ class NativeOrderIdentity:
         }
 
     @classmethod
-    def from_dict(cls, raw: Mapping[str, Any]) -> "NativeOrderIdentity":
+    def from_dict(cls, raw: Mapping[str, Any]) -> NativeOrderIdentity:
         return cls(
             exchange_name=raw["exchange_name"],
             client_order_id=raw.get("client_order_id"),
@@ -302,15 +309,15 @@ class PreDispatchRecord:
     operation: WriteOperation
     host_scope: str
     exchange_name: str
-    symbol: Optional[str]
-    identity: Optional[NativeOrderIdentity]
-    target_identity: Optional[NativeOrderIdentity]
+    symbol: str | None
+    identity: NativeOrderIdentity | None
+    target_identity: NativeOrderIdentity | None
     request_summary: Mapping[str, Any]
-    trading_day: Optional[str]
-    session_generation: Optional[int]
+    trading_day: str | None
+    session_generation: int | None
     created_at_utc: str
-    prepared_cancel: Optional["PreparedCancelRequest"] = None
-    prepared_place: Optional["PreparedPlaceRequest"] = None
+    prepared_cancel: PreparedCancelRequest | None = None
+    prepared_place: PreparedPlaceRequest | None = None
 
     def __post_init__(self) -> None:
         if type(self.operation) is not WriteOperation:
@@ -359,14 +366,18 @@ class PreDispatchRecord:
         if type(prepared) is not PreparedCancelRequest:
             raise ValueError("invalid prepared cancel")
         prepared.to_mapping()
-        if (self.operation is not WriteOperation.CANCEL or self.identity is not None
-                or type(self.target_identity) is not NativeOrderIdentity
-                or canonical_gateway_payload(self.target_identity.to_dict())
-                    != canonical_gateway_payload(prepared.target_identity.to_dict())
-                or self.exchange_name != prepared.target_identity.exchange_name
-                or self.symbol != prepared.symbol or self.trading_day != prepared.trading_day
-                or type(self.session_generation) is not int
-                or self.session_generation != prepared.session_generation):
+        if (
+            self.operation is not WriteOperation.CANCEL
+            or self.identity is not None
+            or type(self.target_identity) is not NativeOrderIdentity
+            or canonical_gateway_payload(self.target_identity.to_dict())
+            != canonical_gateway_payload(prepared.target_identity.to_dict())
+            or self.exchange_name != prepared.target_identity.exchange_name
+            or self.symbol != prepared.symbol
+            or self.trading_day != prepared.trading_day
+            or type(self.session_generation) is not int
+            or self.session_generation != prepared.session_generation
+        ):
             raise ValueError("prepared cancel binding mismatch")
 
     def to_dict(self) -> dict[str, Any]:
@@ -402,7 +413,7 @@ class PreDispatchCommitPort(Protocol):
     SDK must not send.
     """
 
-    def commit(self, record: PreDispatchRecord) -> Optional[str]:
+    def commit(self, record: PreDispatchRecord) -> str | None:
         """Persist ``record`` durably and return its marker id."""
 
 
@@ -429,10 +440,10 @@ class DirectExecutionEventKind(str, Enum):
 class DirectSubmitResult:
     """Synchronous outcome of handing one request to the native API."""
 
-    sent: Optional[bool]
-    identity: Optional[NativeOrderIdentity]
-    error_code: Optional[str] = None
-    detail: Optional[str] = None
+    sent: bool | None
+    identity: NativeOrderIdentity | None
+    error_code: str | None = None
+    detail: str | None = None
 
 
 @dataclass(frozen=True)
@@ -446,24 +457,24 @@ class DirectExecutionEvent:
     kind: DirectExecutionEventKind
     exchange_name: str
     symbol: str
-    identity: Optional[NativeOrderIdentity]
-    exchange_order_id: Optional[str] = None
-    status: Optional[DirectOrderStatus] = None
-    side: Optional[str] = None
-    offset: Optional[str] = None
-    order_qty: Optional[float] = None
-    filled_qty: Optional[float] = None
-    remaining_qty: Optional[float] = None
-    limit_price: Optional[float] = None
-    trade_id: Optional[str] = None
-    trade_price: Optional[float] = None
-    trade_qty: Optional[float] = None
-    trade_time: Optional[str] = None
-    trading_day: Optional[str] = None
-    error_code: Optional[str] = None
-    error_message: Optional[str] = None
-    raw_status: Optional[str] = None
-    session_generation: Optional[int] = None
+    identity: NativeOrderIdentity | None
+    exchange_order_id: str | None = None
+    status: DirectOrderStatus | None = None
+    side: str | None = None
+    offset: str | None = None
+    order_qty: float | None = None
+    filled_qty: float | None = None
+    remaining_qty: float | None = None
+    limit_price: float | None = None
+    trade_id: str | None = None
+    trade_price: float | None = None
+    trade_qty: float | None = None
+    trade_time: str | None = None
+    trading_day: str | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+    raw_status: str | None = None
+    session_generation: int | None = None
     sequence: int = 0
 
     def __post_init__(self) -> None:
@@ -516,12 +527,12 @@ class DirectPositionFact:
     """
 
     symbol: str
-    venue: Optional[str]
+    venue: str | None
     side: str
     total: float
-    today: Optional[float] = None
-    yesterday: Optional[float] = None
-    frozen_close: Optional[float] = None
+    today: float | None = None
+    yesterday: float | None = None
+    frozen_close: float | None = None
 
     def __post_init__(self) -> None:
         _text(self.symbol, "symbol")
@@ -533,14 +544,14 @@ class DirectPositionFact:
 class DirectBalanceFact:
     """Venue-reported account funds in the account currency."""
 
-    currency: Optional[str]
-    balance: Optional[float]
-    available: Optional[float]
-    margin: Optional[float] = None
-    frozen: Optional[float] = None
-    close_profit: Optional[float] = None
-    position_profit: Optional[float] = None
-    commission: Optional[float] = None
+    currency: str | None
+    balance: float | None
+    available: float | None
+    margin: float | None = None
+    frozen: float | None = None
+    close_profit: float | None = None
+    position_profit: float | None = None
+    commission: float | None = None
 
 
 @dataclass(frozen=True)
@@ -555,18 +566,18 @@ class DirectAccountFacts:
     """
 
     exchange_name: str
-    trading_day: Optional[str]
-    session_generation: Optional[int]
+    trading_day: str | None
+    session_generation: int | None
     observed_at_utc: str
-    positions: Optional[tuple[DirectPositionFact, ...]]
-    active_orders: Optional[tuple[DirectExecutionEvent, ...]]
-    trades: Optional[tuple[DirectExecutionEvent, ...]]
-    balance: Optional[DirectBalanceFact]
+    positions: tuple[DirectPositionFact, ...] | None
+    active_orders: tuple[DirectExecutionEvent, ...] | None
+    trades: tuple[DirectExecutionEvent, ...] | None
+    balance: DirectBalanceFact | None
     complete: bool
     blockers: tuple[str, ...] = ()
     # Every order of the current trading day (working and terminal) when
     # requested; used to verify pending identities after a restart.
-    orders: Optional[tuple[DirectExecutionEvent, ...]] = None
+    orders: tuple[DirectExecutionEvent, ...] | None = None
 
 
 @runtime_checkable
@@ -582,10 +593,10 @@ class DirectWriteProvider(Protocol):
     direct_write_error_policy: DirectWriteErrorPolicy
     settlement_required: bool
 
-    def session_generation(self) -> Optional[int]:
+    def session_generation(self) -> int | None:
         """Current native trading-session generation, or ``None`` if not logged in."""
 
-    def trading_day(self) -> Optional[str]:
+    def trading_day(self) -> str | None:
         """Venue trading day of the current session (``YYYYMMDD``) if known."""
 
     def reserve_order(self, request: Any) -> DirectOrderReservation:
@@ -626,5 +637,5 @@ class DirectWriteProvider(Protocol):
     ) -> DirectAccountFacts:
         """Read-only account observation for host reconciliation (optional)."""
 
-    def account_reference(self) -> Optional[str]:
+    def account_reference(self) -> str | None:
         """Stable, secret-free reference of the logged-in account (optional)."""

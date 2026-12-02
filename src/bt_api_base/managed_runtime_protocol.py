@@ -9,12 +9,12 @@ provider-native state inside its own package.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite
-from typing import Callable, Literal, Optional, Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
-from bt_api_base.market_protocol import MarketInstrumentKey
 from bt_api_base.provider_configuration_protocol import ProviderConfiguration
 
 ManagedRuntimeAccessMode = Literal["read_only", "managed_execution"]
@@ -72,7 +72,7 @@ class RuntimeThreadConstraint:
     """
 
     affinity: RuntimeThreadAffinity
-    verify_current_thread: Optional[Callable[[], bool]] = field(
+    verify_current_thread: Callable[[], bool] | None = field(
         default=None, repr=False, compare=False
     )
 
@@ -81,18 +81,12 @@ class RuntimeThreadConstraint:
             "any_thread",
             "owner_thread",
         }:
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_THREAD_CONSTRAINT_INVALID"
-            )
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_THREAD_CONSTRAINT_INVALID")
         if self.affinity == "any_thread":
             if self.verify_current_thread is not None:
-                raise ManagedRuntimeContractError(
-                    "MANAGED_RUNTIME_THREAD_CONSTRAINT_INVALID"
-                )
+                raise ManagedRuntimeContractError("MANAGED_RUNTIME_THREAD_CONSTRAINT_INVALID")
         elif not callable(self.verify_current_thread):
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_THREAD_CONSTRAINT_INVALID"
-            )
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_THREAD_CONSTRAINT_INVALID")
 
     def assert_current_thread(self) -> None:
         """Return only for an explicit any-thread contract or exact owner match."""
@@ -101,24 +95,18 @@ class RuntimeThreadConstraint:
             return
         verifier = self.verify_current_thread
         if not callable(verifier):
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_OWNER_THREAD_UNVERIFIED"
-            )
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_OWNER_THREAD_UNVERIFIED")
         try:
             result = verifier()
         except Exception:
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_OWNER_THREAD_UNVERIFIED"
-            ) from None
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_OWNER_THREAD_UNVERIFIED") from None
         if type(result) is not bool:
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_OWNER_THREAD_UNVERIFIED"
-            )
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_OWNER_THREAD_UNVERIFIED")
         if result is not True:
             raise ManagedRuntimeContractError("MANAGED_RUNTIME_WRONG_THREAD")
 
     def __repr__(self) -> str:
-        return "<runtime thread constraint {!r}>".format(self.affinity)
+        return f"<runtime thread constraint {self.affinity!r}>"
 
 
 class ReadOnlyRouteOwnerCloseError(RuntimeError):
@@ -137,12 +125,7 @@ class ReadOnlyRouteOwnerCloseError(RuntimeError):
 
 
 def _require_text(value: object, code: str) -> None:
-    if (
-        type(value) is not str
-        or not value
-        or value != value.strip()
-        or not value.isprintable()
-    ):
+    if type(value) is not str or not value or value != value.strip() or not value.isprintable():
         raise ManagedRuntimeContractError(code)
     try:
         size = len(value.encode("utf-8", errors="strict"))
@@ -174,9 +157,9 @@ class ManagedRuntimeBinding:
 
     def __repr__(self) -> str:
         return (
-            "ManagedRuntimeBinding(exchange_name={!r}, environment={!r}, "
+            f"ManagedRuntimeBinding(exchange_name={self.exchange_name!r}, environment={self.environment!r}, "
             "runtime_owner=<opaque>)"
-        ).format(self.exchange_name, self.environment)
+        )
 
 
 @dataclass(frozen=True, repr=False)
@@ -215,10 +198,8 @@ class OperatorWriteGrant:
         try:
             expiry = datetime.fromisoformat(self.expires_at_utc[:-1] + "+00:00")
         except (ValueError, OverflowError):
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_OPERATOR_GRANT_INVALID"
-            ) from None
-        if expiry.tzinfo is None or expiry.utcoffset() != timezone.utc.utcoffset(expiry):
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_OPERATOR_GRANT_INVALID") from None
+        if expiry.tzinfo is None or expiry.utcoffset() != UTC.utcoffset(expiry):
             raise ManagedRuntimeContractError("MANAGED_RUNTIME_OPERATOR_GRANT_INVALID")
         if type(self.max_order_count) is not int or self.max_order_count <= 0:
             raise ManagedRuntimeContractError("MANAGED_RUNTIME_OPERATOR_GRANT_INVALID")
@@ -236,10 +217,7 @@ class OperatorWriteGrant:
             raise ManagedRuntimeContractError("MANAGED_RUNTIME_OPERATOR_GRANT_INVALID")
 
     def __repr__(self) -> str:
-        return "<operator write grant bounds run_id={!r} mode={!r}>".format(
-            self.run_id,
-            self.mode,
-        )
+        return f"<operator write grant bounds run_id={self.run_id!r} mode={self.mode!r}>"
 
 
 @dataclass(frozen=True, eq=False, repr=False)
@@ -251,10 +229,10 @@ class SelectedManagedRuntimeRoute:
     access_mode: ManagedRuntimeAccessMode
     configuration: ProviderConfiguration = field(repr=False, compare=False)
     runtime_binding: ManagedRuntimeBinding = field(repr=False, compare=False)
-    operator_grant: Optional[OperatorWriteGrant] = field(repr=False, compare=False)
-    authorization_source: Optional[object] = field(repr=False, compare=False)
+    operator_grant: OperatorWriteGrant | None = field(repr=False, compare=False)
+    authorization_source: object | None = field(repr=False, compare=False)
     # Parent SDK supplies its exact class for provider-owned read-only binding.
-    api_factory: Optional[Callable[..., object]] = field(default=None, repr=False, compare=False)
+    api_factory: Callable[..., object] | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.api_factory is not None and type(self.api_factory) is not type:
@@ -290,15 +268,10 @@ class SelectedManagedRuntimeRoute:
             or source is self.operator_grant
             or source is self.runtime_binding
         ):
-            raise ManagedRuntimeContractError(
-                "MANAGED_RUNTIME_AUTHORIZATION_SOURCE_UNAVAILABLE"
-            )
+            raise ManagedRuntimeContractError("MANAGED_RUNTIME_AUTHORIZATION_SOURCE_UNAVAILABLE")
 
     def __repr__(self) -> str:
-        return "<selected managed runtime route {!r} mode={!r}>".format(
-            self.exchange_name,
-            self.access_mode,
-        )
+        return f"<selected managed runtime route {self.exchange_name!r} mode={self.access_mode!r}>"
 
 
 @dataclass(frozen=True, repr=False)
@@ -332,7 +305,7 @@ class ManagedRuntimeProviderProduct:
     operator_grant_verified: bool = False
     route_binding_verified: bool = False
     serve_route: Callable[[], object] | None = field(default=None, repr=False, compare=False)
-    thread_constraint: Optional[RuntimeThreadConstraint] = field(
+    thread_constraint: RuntimeThreadConstraint | None = field(
         default=None, repr=False, compare=False
     )
 
@@ -376,7 +349,7 @@ class SelectedReadOnlyRoute:
             raise ManagedRuntimeContractError("MANAGED_RUNTIME_FACTORY_INVALID")
 
     def __repr__(self) -> str:
-        return "<selected read-only SDK route {!r}>".format(self.exchange_name)
+        return f"<selected read-only SDK route {self.exchange_name!r}>"
 
 
 @dataclass(frozen=True, repr=False)
@@ -395,7 +368,7 @@ class ReadOnlyRouteOwnerProduct:
     api: object = field(repr=False, compare=False)
     close_route: Callable[[], None] = field(repr=False, compare=False)
     route_binding_verified: bool = False
-    thread_constraint: Optional[RuntimeThreadConstraint] = field(
+    thread_constraint: RuntimeThreadConstraint | None = field(
         default=None, repr=False, compare=False
     )
 
@@ -421,16 +394,14 @@ class ManagedRuntimeFactory(Protocol):
         self,
         route: SelectedManagedRuntimeRoute,
         /,
-    ) -> ManagedRuntimeProviderProduct:
-        ...
+    ) -> ManagedRuntimeProviderProduct: ...
 
 
 @runtime_checkable
 class ManagedRuntimeFactoryRegistryPort(Protocol):
     """Neutral registration port consumed by provider packages."""
 
-    def register(self, exchange_name: str, factory: ManagedRuntimeFactory) -> None:
-        ...
+    def register(self, exchange_name: str, factory: ManagedRuntimeFactory) -> None: ...
 
 
 @runtime_checkable
@@ -441,16 +412,14 @@ class ReadOnlyRouteOwnerFactory(Protocol):
         self,
         route: SelectedReadOnlyRoute,
         /,
-    ) -> ReadOnlyRouteOwnerProduct:
-        ...
+    ) -> ReadOnlyRouteOwnerProduct: ...
 
 
 @runtime_checkable
 class ReadOnlyRouteOwnerRegistryPort(Protocol):
     """Registration port implemented by the parent SDK route composer."""
 
-    def register(self, exchange_name: str, factory: ReadOnlyRouteOwnerFactory) -> None:
-        ...
+    def register(self, exchange_name: str, factory: ReadOnlyRouteOwnerFactory) -> None: ...
 
 
 __all__ = [

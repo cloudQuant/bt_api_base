@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from enum import Enum
-from typing import Any, Optional, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from bt_api_base.futures_market_protocol import FuturesProductKey
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -22,7 +22,6 @@ from bt_api_base.market_tick_protocol import (
     MarketTickEvent,
 )
 from bt_api_base.service_protocol import MAX_REFERENCE_BYTES
-
 
 _SHA256_RE = re.compile(r"[0-9a-f]{64}\Z", re.ASCII)
 _MAX_SESSION_WINDOWS = 100_000
@@ -44,7 +43,9 @@ class MarketSessionContractError(ValueError):
     )
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else "MARKET_SESSION_VALUE_INVALID"
+        self.code = (
+            code if type(code) is str and code in self._CODES else "MARKET_SESSION_VALUE_INVALID"
+        )
         super().__init__(self.code)
 
 
@@ -106,24 +107,20 @@ class SelectedMarketSessionRoute:
     exchange_name: str
     client: object = field(repr=False, compare=False)
     instrument: MarketInstrumentKey
-    environment: Optional[str] = None
+    environment: str | None = None
 
     def __post_init__(self) -> None:
         if not _route_text(self.exchange_name, max_bytes=_MAX_ROUTE_NAME_BYTES):
             raise MarketSessionProviderRouteError("MARKET_SESSION_PROVIDER_ROUTE_INVALID")
         if self.client is None:
-            raise MarketSessionProviderRouteError(
-                "MARKET_SESSION_PROVIDER_CLIENT_UNAVAILABLE"
-            )
+            raise MarketSessionProviderRouteError("MARKET_SESSION_PROVIDER_CLIENT_UNAVAILABLE")
         if type(self.instrument) is not MarketInstrumentKey:
             raise MarketSessionProviderRouteError("MARKET_SESSION_PROVIDER_ROUTE_INVALID")
         if self.environment is not None and not _route_text(
             self.environment,
             max_bytes=_MAX_ENVIRONMENT_BYTES,
         ):
-            raise MarketSessionProviderRouteError(
-                "MARKET_SESSION_PROVIDER_ENVIRONMENT_INVALID"
-            )
+            raise MarketSessionProviderRouteError("MARKET_SESSION_PROVIDER_ENVIRONMENT_INVALID")
 
 
 def _text(value: Any) -> bool:
@@ -141,9 +138,7 @@ def _date(value: Any) -> bool:
 
 def _utc_datetime(value: Any) -> bool:
     return (
-        type(value) is datetime
-        and value.tzinfo is not None
-        and value.utcoffset() == timedelta(0)
+        type(value) is datetime and value.tzinfo is not None and value.utcoffset() == timedelta(0)
     )
 
 
@@ -249,14 +244,14 @@ class MarketSessionResolution:
     status: MarketSessionResolutionStatus
     instrument: MarketInstrumentKey
     product: FuturesProductKey
-    trading_date: Optional[date]
-    session_date: Optional[date]
-    event_session_date: Optional[date]
-    event_time_utc: Optional[datetime]
-    session_id: Optional[str]
+    trading_date: date | None
+    session_date: date | None
+    event_session_date: date | None
+    event_time_utc: datetime | None
+    session_id: str | None
     segment_kind: MarketSessionSegmentKind
-    calendar_ref: Optional[str]
-    calendar_digest: Optional[str]
+    calendar_ref: str | None
+    calendar_digest: str | None
     source_clock_quality: MarketClockQuality
     receive_clock_quality: MarketClockQuality
     freshness_status: MarketFreshnessStatus
@@ -303,7 +298,10 @@ class MarketSessionResolution:
                 raise MarketSessionContractError("MARKET_SESSION_RESOLUTION_INVALID")
             if self.segment_kind is MarketSessionSegmentKind.CONTINUOUS and self.session_id is None:
                 raise MarketSessionContractError("MARKET_SESSION_RESOLUTION_INVALID")
-            if self.segment_kind is not MarketSessionSegmentKind.CONTINUOUS and self.session_id is not None:
+            if (
+                self.segment_kind is not MarketSessionSegmentKind.CONTINUOUS
+                and self.session_id is not None
+            ):
                 raise MarketSessionContractError("MARKET_SESSION_RESOLUTION_INVALID")
         else:
             if self.segment_kind is not MarketSessionSegmentKind.UNKNOWN or not blockers:
@@ -350,8 +348,7 @@ class MarketSessionProviderFactory(Protocol):
         self,
         route: SelectedMarketSessionRoute,
         /,
-    ) -> MarketSessionResolver:
-        ...
+    ) -> MarketSessionResolver: ...
 
 
 @runtime_checkable

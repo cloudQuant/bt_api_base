@@ -7,7 +7,7 @@ import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
 from typing import Any, ClassVar
 
@@ -18,7 +18,7 @@ MAX_TELEMETRY_METRICS = 32
 _MAX_I63 = 1 << 63
 _METRIC_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.]{0,63}\Z", re.ASCII)
 _SENSITIVE_METRIC_PARTS = ("secret", "token", "password", "credential", "apikey", "privatekey")
-_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _WIRE_FIELDS = frozenset(
     {
         "schema_version",

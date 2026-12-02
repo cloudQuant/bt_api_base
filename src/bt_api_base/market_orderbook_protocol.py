@@ -14,7 +14,6 @@ from bt_api_base.market_tick_protocol import (
     MarketFreshnessStatus,
 )
 
-
 _CONTINUITY = frozenset(
     {
         "continuous",
@@ -42,9 +41,7 @@ class MarketOrderBookContractError(ValueError):
 
     def __init__(self, code: str) -> None:
         self.code = (
-            code
-            if type(code) is str and code in self._CODES
-            else "MARKET_ORDERBOOK_EVENT_INVALID"
+            code if type(code) is str and code in self._CODES else "MARKET_ORDERBOOK_EVENT_INVALID"
         )
         super().__init__(self.code)
 
@@ -156,10 +153,7 @@ class MarketOrderBookEvent:
             or type(self.recovery_snapshot) is not bool
             or (self.recovery_snapshot and self.snapshot_or_delta != "snapshot")
             or self.complete_state is not True
-            or (
-                self.snapshot_or_delta == "delta"
-                and self.provider_previous_sequence is None
-            )
+            or (self.snapshot_or_delta == "delta" and self.provider_previous_sequence is None)
         ):
             raise MarketOrderBookContractError("MARKET_ORDERBOOK_EVENT_INVALID")
         if (

@@ -9,6 +9,7 @@ that by itself, so writer coverage remains an audited composition contract.
 Persisted intent, recovery and provider identity stay external. The private
 test constructor is synthetic only, never a production enabler.
 """
+
 from __future__ import annotations
 
 import os
@@ -36,7 +37,12 @@ class _ExpectedRefusal(DispatchClaimError):
 
 
 def _text(value: object) -> bool:
-    return type(value) is str and 0 < len(value) <= 512 and value == value.strip() and value.isprintable()
+    return (
+        type(value) is str
+        and 0 < len(value) <= 512
+        and value == value.strip()
+        and value.isprintable()
+    )
 
 
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -53,24 +59,45 @@ class ClaimSchema:
     key_indices: tuple
     pairs: tuple
 
-    def __init__(self, fields: tuple, account_index: int, owner_index: int,
-                 key_indices: tuple, pairs: tuple = ()):
+    def __init__(
+        self,
+        fields: tuple,
+        account_index: int,
+        owner_index: int,
+        key_indices: tuple,
+        pairs: tuple = (),
+    ):
         kinds = ("text", "hex256", "optional_text")
-        if (type(fields) is not tuple or not fields
-                or any(type(v) is not str or v not in kinds for v in fields)
-                or type(account_index) is not int or type(owner_index) is not int
-                or not 0 <= account_index < len(fields) or not 0 <= owner_index < len(fields)
-                or account_index == owner_index
-                or fields[account_index] != "text" or fields[owner_index] != "text"
-                or type(key_indices) is not tuple or not key_indices
-                or any(type(i) is not int or not 0 <= i < len(fields)
-                       or fields[i] != "text" for i in key_indices)
-                or len(set(key_indices)) != len(key_indices)
-                or type(pairs) is not tuple
-                or any(type(pair) is not tuple or len(pair) != 2
-                       or any(type(i) is not int or not 0 <= i < len(fields)
-                              or fields[i] != "optional_text" for i in pair)
-                       or pair[0] == pair[1] for pair in pairs)):
+        if (
+            type(fields) is not tuple
+            or not fields
+            or any(type(v) is not str or v not in kinds for v in fields)
+            or type(account_index) is not int
+            or type(owner_index) is not int
+            or not 0 <= account_index < len(fields)
+            or not 0 <= owner_index < len(fields)
+            or account_index == owner_index
+            or fields[account_index] != "text"
+            or fields[owner_index] != "text"
+            or type(key_indices) is not tuple
+            or not key_indices
+            or any(
+                type(i) is not int or not 0 <= i < len(fields) or fields[i] != "text"
+                for i in key_indices
+            )
+            or len(set(key_indices)) != len(key_indices)
+            or type(pairs) is not tuple
+            or any(
+                type(pair) is not tuple
+                or len(pair) != 2
+                or any(
+                    type(i) is not int or not 0 <= i < len(fields) or fields[i] != "optional_text"
+                    for i in pair
+                )
+                or pair[0] == pair[1]
+                for pair in pairs
+            )
+        ):
             raise DispatchClaimError("INVALID_SCHEMA")
         object.__setattr__(self, "fields", tuple(v for v in fields))
         object.__setattr__(self, "account_index", account_index)
@@ -79,7 +106,11 @@ class ClaimSchema:
         object.__setattr__(self, "pairs", tuple((a, b) for a, b in pairs))
 
     def validate(self, values: object, account: str, owner_generation: str):
-        if type(self) is not ClaimSchema or type(values) is not tuple or len(values) != len(self.fields):
+        if (
+            type(self) is not ClaimSchema
+            or type(values) is not tuple
+            or len(values) != len(self.fields)
+        ):
             raise _ExpectedRefusal("INVALID_CANDIDATE")
         for kind, value in zip(self.fields, values):
             if kind == "text" and not _text(value):
@@ -97,7 +128,7 @@ class ClaimSchema:
 
 @dataclass(frozen=True, eq=False)
 class _Change:
-    __slots__ = ('domain', 'sequence', '_seal')
+    __slots__ = ("domain", "sequence", "_seal")
     domain: str
     sequence: int
     _seal: object
@@ -105,7 +136,7 @@ class _Change:
 
 @dataclass(frozen=True, eq=False)
 class _Snapshot:
-    __slots__ = ('sequence', 'versions', 'captured_ns', '_seal')
+    __slots__ = ("sequence", "versions", "captured_ns", "_seal")
     sequence: int
     versions: tuple[tuple[str, int, str], ...]
     captured_ns: int
@@ -117,7 +148,7 @@ class _Snapshot:
 
 @dataclass(frozen=True, eq=False)
 class _Candidate:
-    __slots__ = ('sequence', 'binding', 'versions', 'deadline_ns', '_seal')
+    __slots__ = ("sequence", "binding", "versions", "deadline_ns", "_seal")
     sequence: int
     binding: tuple
     versions: tuple[tuple[str, int, str], ...]
@@ -127,7 +158,7 @@ class _Candidate:
 
 @dataclass(frozen=True, eq=False)
 class DispatchClaim:
-    __slots__ = ('binding', 'claimed_ns', '_seal')
+    __slots__ = ("binding", "claimed_ns", "_seal")
     """One successful in-process claim; never a venue or durable receipt."""
 
     binding: tuple
@@ -141,57 +172,134 @@ class ClaimFence:
     def __init_subclass__(cls, **kwargs):
         raise TypeError("ClaimFence is a final internal core")
 
-    def __init__(self, account: str, owner_generation: str, *, domains: tuple, schema: ClaimSchema,
-                 optional_domains: tuple = (), max_commands: int = 4096,
-                 max_snapshots: int = 4096, max_validity_ns: int = 2_000_000_000):
-        ClaimFence._initialize(self, account, owner_generation, max_commands, max_snapshots,
-                               max_validity_ns, issuer=None, domains=domains, schema=schema,
-                               optional_domains=optional_domains)
+    def __init__(
+        self,
+        account: str,
+        owner_generation: str,
+        *,
+        domains: tuple,
+        schema: ClaimSchema,
+        optional_domains: tuple = (),
+        max_commands: int = 4096,
+        max_snapshots: int = 4096,
+        max_validity_ns: int = 2_000_000_000,
+    ):
+        ClaimFence._initialize(
+            self,
+            account,
+            owner_generation,
+            max_commands,
+            max_snapshots,
+            max_validity_ns,
+            issuer=None,
+            domains=domains,
+            schema=schema,
+            optional_domains=optional_domains,
+        )
 
     @classmethod
-    def with_sealer(cls, account: str, owner_generation: str, *, domains: tuple,
-                    schema: ClaimSchema, optional_domains: tuple = (), max_commands: int = 4096,
-                    max_snapshots: int = 4096, max_validity_ns: int = 2_000_000_000):
+    def with_sealer(
+        cls,
+        account: str,
+        owner_generation: str,
+        *,
+        domains: tuple,
+        schema: ClaimSchema,
+        optional_domains: tuple = (),
+        max_commands: int = 4096,
+        max_snapshots: int = 4096,
+        max_validity_ns: int = 2_000_000_000,
+    ):
         """Return a production core and its single, private coverage sealer.
 
         Only the composition root that wires every writer should keep the
         sealer; components receive the core alone. Until sealed, the core
         behaves exactly like normal construction (no READY, no claims).
         """
-        instance = cls(account, owner_generation, domains=domains, schema=schema,
-                       optional_domains=optional_domains, max_commands=max_commands,
-                       max_snapshots=max_snapshots, max_validity_ns=max_validity_ns)
+        instance = cls(
+            account,
+            owner_generation,
+            domains=domains,
+            schema=schema,
+            optional_domains=optional_domains,
+            max_commands=max_commands,
+            max_snapshots=max_snapshots,
+            max_validity_ns=max_validity_ns,
+        )
         return instance, CoverageSealer(instance, instance._seal)
 
     @classmethod
-    def _for_test(cls, account: str, owner_generation: str, *, domains: tuple, schema: ClaimSchema,
-                  optional_domains: tuple = (), max_commands: int = 4096,
-                  max_snapshots: int = 4096, max_validity_ns: int = 2_000_000_000):
+    def _for_test(
+        cls,
+        account: str,
+        owner_generation: str,
+        *,
+        domains: tuple,
+        schema: ClaimSchema,
+        optional_domains: tuple = (),
+        max_commands: int = 4096,
+        max_snapshots: int = 4096,
+        max_validity_ns: int = 2_000_000_000,
+    ):
         instance = cls.__new__(cls)
-        ClaimFence._initialize(instance, account, owner_generation, max_commands, max_snapshots,
-                               max_validity_ns, issuer=_TEST_ISSUER, domains=domains, schema=schema,
-                               optional_domains=optional_domains)
+        ClaimFence._initialize(
+            instance,
+            account,
+            owner_generation,
+            max_commands,
+            max_snapshots,
+            max_validity_ns,
+            issuer=_TEST_ISSUER,
+            domains=domains,
+            schema=schema,
+            optional_domains=optional_domains,
+        )
         return instance
 
-    def _initialize(self, account, owner_generation, max_commands, max_snapshots,
-                    max_validity_ns, *, issuer, domains, optional_domains, schema):
-        if (type(self) is not ClaimFence or type(schema) is not ClaimSchema
-                or not _text(account) or not _text(owner_generation)
-                or type(max_commands) is not int or not 1 <= max_commands <= 100_000
-                or type(max_snapshots) is not int or not 2 <= max_snapshots <= 100_000
-                or type(max_validity_ns) is not int or not 1 <= max_validity_ns <= 2_000_000_000
-                or issuer not in (None, _TEST_ISSUER)
-                or type(domains) is not tuple or not domains
-                or any(not _text(name) for name in domains) or len(set(domains)) != len(domains)
-                or type(optional_domains) is not tuple
-                or any(type(name) is not str or name not in domains for name in optional_domains)
-                or len(set(optional_domains)) != len(optional_domains)):
+    def _initialize(
+        self,
+        account,
+        owner_generation,
+        max_commands,
+        max_snapshots,
+        max_validity_ns,
+        *,
+        issuer,
+        domains,
+        optional_domains,
+        schema,
+    ):
+        if (
+            type(self) is not ClaimFence
+            or type(schema) is not ClaimSchema
+            or not _text(account)
+            or not _text(owner_generation)
+            or type(max_commands) is not int
+            or not 1 <= max_commands <= 100_000
+            or type(max_snapshots) is not int
+            or not 2 <= max_snapshots <= 100_000
+            or type(max_validity_ns) is not int
+            or not 1 <= max_validity_ns <= 2_000_000_000
+            or issuer not in (None, _TEST_ISSUER)
+            or type(domains) is not tuple
+            or not domains
+            or any(not _text(name) for name in domains)
+            or len(set(domains)) != len(domains)
+            or type(optional_domains) is not tuple
+            or any(type(name) is not str or name not in domains for name in optional_domains)
+            or len(set(optional_domains)) != len(optional_domains)
+        ):
             raise DispatchClaimError("INVALID_COORDINATOR")
         self._account, self._generation, self._pid = account, owner_generation, os.getpid()
         self._domain_names = tuple(name for name in domains)
         self._optional_domains = tuple(name for name in optional_domains)
-        self._schema = ClaimSchema(schema.fields, schema.account_index, schema.owner_index,
-                                   schema.key_indices, schema.pairs)
+        self._schema = ClaimSchema(
+            schema.fields,
+            schema.account_index,
+            schema.owner_index,
+            schema.key_indices,
+            schema.pairs,
+        )
         self._test_only = issuer is _TEST_ISSUER
         self._max_commands, self._max_snapshots = max_commands, max_snapshots
         self._max_validity_ns = max_validity_ns
@@ -252,8 +360,12 @@ class ClaimFence:
 
     def matches_owner(self, account: object, owner_generation: object) -> bool:
         ClaimFence._process(self)
-        return (type(account) is str and type(owner_generation) is str
-                and account == self._account and owner_generation == self._generation)
+        return (
+            type(account) is str
+            and type(owner_generation) is str
+            and account == self._account
+            and owner_generation == self._generation
+        )
 
     def begin_change(self, domain: str) -> _Change:
         ClaimFence._process(self)
@@ -286,28 +398,36 @@ class ClaimFence:
         if type(token) is not _Change:
             raise DispatchClaimError("INVALID_CHANGE")
         domain, sequence, seal = token.domain, token.sequence, token._seal
-        if (type(domain) is not str or domain not in self._domain_names or type(sequence) is not int
-                or seal is not self._seal or type(status) is not str
-                or status not in (_READY, _UNAVAILABLE, _NOT_SELECTED)
-                or (status == _NOT_SELECTED and domain not in self._optional_domains)):
+        if (
+            type(domain) is not str
+            or domain not in self._domain_names
+            or type(sequence) is not int
+            or seal is not self._seal
+            or type(status) is not str
+            or status not in (_READY, _UNAVAILABLE, _NOT_SELECTED)
+            or (status == _NOT_SELECTED and domain not in self._optional_domains)
+        ):
             raise DispatchClaimError("INVALID_CHANGE")
         with self._lock:
             try:
                 ClaimFence._active(self)
                 state = self._domains[domain]
-                if (state[4] or state[2].get(sequence) is not token
-                        or sequence in self._writer_changes):
+                if (
+                    state[4]
+                    or state[2].get(sequence) is not token
+                    or sequence in self._writer_changes
+                ):
                     raise _ExpectedRefusal("INVALID_CHANGE")
                 del state[2][sequence]
                 # A public status cannot certify source coverage by itself: READY
                 # needs the composition's sealed attestation (or a synthetic test
                 # core).  NOT_SELECTED is fixed by the seal in production.
-                no_coverage = (not self._test_only
-                               and (status == _NOT_SELECTED
-                                    or (status == _READY and not self._sealed)))
+                no_coverage = not self._test_only and (
+                    status == _NOT_SELECTED or (status == _READY and not self._sealed)
+                )
                 result = _UNAVAILABLE if no_coverage else status
-                state[3] = result if state[3] is None else (
-                    result if state[3] == result else _UNAVAILABLE
+                state[3] = (
+                    result if state[3] is None else (result if state[3] == result else _UNAVAILABLE)
                 )
                 if not state[2]:
                     state[1] = state[3]
@@ -326,8 +446,12 @@ class ClaimFence:
         if type(token) is not _Change:
             raise DispatchClaimError("INVALID_CHANGE")
         domain, sequence, seal = token.domain, token.sequence, token._seal
-        if (type(domain) is not str or domain not in self._domain_names
-                or type(sequence) is not int or seal is not self._seal):
+        if (
+            type(domain) is not str
+            or domain not in self._domain_names
+            or type(sequence) is not int
+            or seal is not self._seal
+        ):
             raise DispatchClaimError("INVALID_CHANGE")
         with self._lock:
             try:
@@ -373,8 +497,12 @@ class ClaimFence:
         vector = []
         for name in self._domain_names:
             epoch, status, active, _, poisoned = self._domains[name]
-            if (poisoned or active or status not in (_READY, _NOT_SELECTED)
-                    or (status == _NOT_SELECTED and name not in self._optional_domains)):
+            if (
+                poisoned
+                or active
+                or status not in (_READY, _NOT_SELECTED)
+                or (status == _NOT_SELECTED and name not in self._optional_domains)
+            ):
                 raise _ExpectedRefusal("DOMAIN_UNAVAILABLE")
             vector.append((name, epoch, status))
         return tuple(vector)
@@ -388,7 +516,9 @@ class ClaimFence:
                 versions = ClaimFence._versions_locked(self)
                 if len(self._snapshots) >= self._max_snapshots:
                     raise _ExpectedRefusal("SNAPSHOT_CAPACITY")
-                snapshot = _Snapshot(ClaimFence._next(self), versions, time.monotonic_ns(), self._seal)
+                snapshot = _Snapshot(
+                    ClaimFence._next(self), versions, time.monotonic_ns(), self._seal
+                )
                 self._snapshots[snapshot.sequence] = (snapshot, versions, snapshot.captured_ns)
                 self._snapshot_ids[id(snapshot)] = snapshot.sequence
                 return snapshot
@@ -416,8 +546,10 @@ class ClaimFence:
         # Even a failure after consuming the first ticket invalidates the
         # entire core before the common lock is released.
         try:
-            return (ClaimFence._take_snapshot_locked(self, before),
-                    ClaimFence._take_snapshot_locked(self, after))
+            return (
+                ClaimFence._take_snapshot_locked(self, before),
+                ClaimFence._take_snapshot_locked(self, after),
+            )
         except BaseException:
             self._faulted = True
             raise
@@ -472,13 +604,22 @@ class ClaimFence:
         """
         ClaimFence._process(self)
         try:
-            command_key = ClaimSchema.validate(self._schema, values, self._account, self._generation)
-            if (type(before) is not _Snapshot or type(after) is not _Snapshot
-                    or type(deadline_ns) is not int):
+            command_key = ClaimSchema.validate(
+                self._schema, values, self._account, self._generation
+            )
+            if (
+                type(before) is not _Snapshot
+                or type(after) is not _Snapshot
+                or type(deadline_ns) is not int
+            ):
                 raise _ExpectedRefusal("INVALID_CANDIDATE")
             before_sequence, after_sequence = before.sequence, after.sequence
-            if (type(before_sequence) is not int or type(after_sequence) is not int
-                    or before._seal is not self._seal or after._seal is not self._seal):
+            if (
+                type(before_sequence) is not int
+                or type(after_sequence) is not int
+                or before._seal is not self._seal
+                or after._seal is not self._seal
+            ):
                 raise _ExpectedRefusal("INVALID_CANDIDATE")
         except _ExpectedRefusal as failure:
             original = DispatchClaimError(failure.code)
@@ -497,21 +638,31 @@ class ClaimFence:
             try:
                 ClaimFence._active(self)
                 before_taken, after_taken = ClaimFence._take_pair_locked(self, before, after)
-                if (before_taken is None or after_taken is None
-                        or before_taken[0] != before_sequence or after_taken[0] != after_sequence):
+                if (
+                    before_taken is None
+                    or after_taken is None
+                    or before_taken[0] != before_sequence
+                    or after_taken[0] != after_sequence
+                ):
                     raise _ExpectedRefusal("CANDIDATE_STALE")
                 versions = ClaimFence._versions_locked(self)
                 now = time.monotonic_ns()
                 before_saved, after_saved = before_taken[1], after_taken[1]
-                if (before_sequence >= after_sequence or before_saved[1] != after_saved[1]
-                        or after_saved[1] != versions or deadline_ns <= now
-                        or deadline_ns > before_saved[2] + self._max_validity_ns):
+                if (
+                    before_sequence >= after_sequence
+                    or before_saved[1] != after_saved[1]
+                    or after_saved[1] != versions
+                    or deadline_ns <= now
+                    or deadline_ns > before_saved[2] + self._max_validity_ns
+                ):
                     raise _ExpectedRefusal("CANDIDATE_STALE")
                 if command_key in self._commands:
                     raise _ExpectedRefusal("COMMAND_ALREADY_PREPARED")
                 if len(self._commands) >= self._max_commands:
                     raise _ExpectedRefusal("COMMAND_CAPACITY")
-                candidate = _Candidate(ClaimFence._next(self), values, versions, deadline_ns, self._seal)
+                candidate = _Candidate(
+                    ClaimFence._next(self), values, versions, deadline_ns, self._seal
+                )
                 self._commands[command_key] = [candidate, "PREPARED", values, versions, deadline_ns]
                 self._candidates[candidate.sequence] = (candidate, command_key)
                 return candidate
@@ -525,9 +676,14 @@ class ClaimFence:
     def writer_handle(self, domain: str, *, account: str, owner_generation: str):
         """Atomically invalidate and register a domain-bound writer capability."""
         ClaimFence._process(self)
-        if (type(domain) is not str or domain not in self._domain_names
-                or type(account) is not str or type(owner_generation) is not str
-                or account != self._account or owner_generation != self._generation):
+        if (
+            type(domain) is not str
+            or domain not in self._domain_names
+            or type(account) is not str
+            or type(owner_generation) is not str
+            or account != self._account
+            or owner_generation != self._generation
+        ):
             raise DispatchClaimError("OWNER_MISMATCH")
         with self._lock:
             try:
@@ -560,14 +716,16 @@ class ClaimFence:
         invalidation primitive, not proof of source, authority or coverage.
         """
         ClaimFence._process(self)
-        if (type(domain) is not str or type(account) is not str
-                or type(owner_generation) is not str):
+        if type(domain) is not str or type(account) is not str or type(owner_generation) is not str:
             raise DispatchClaimError("OWNER_MISMATCH")
         with self._lock:
             try:
                 ClaimFence._active(self)
-                if (domain not in self._domain_names or account != self._account
-                        or owner_generation != self._generation):
+                if (
+                    domain not in self._domain_names
+                    or account != self._account
+                    or owner_generation != self._generation
+                ):
                     raise _ExpectedRefusal("OWNER_MISMATCH")
                 state = self._domains[domain]
                 if state[4] or state[2]:
@@ -635,8 +793,12 @@ class ClaimFence:
 
     def _writer_finish(self, handle, wrapper, poison: bool, ready: bool = False):
         ClaimFence._process(self)
-        if (type(wrapper) is not _WriterChange or type(poison) is not bool
-                or type(ready) is not bool or (poison and ready)):
+        if (
+            type(wrapper) is not _WriterChange
+            or type(poison) is not bool
+            or type(ready) is not bool
+            or (poison and ready)
+        ):
             raise DispatchClaimError("INVALID_CHANGE")
         with self._lock:
             try:
@@ -647,9 +809,15 @@ class ClaimFence:
                     raise _ExpectedRefusal("INVALID_CHANGE")
                 entry = self._writer_changes.get(token.sequence)
                 state = self._domains[domain]
-                if (entry is None or entry[0] is not handle or entry[1] is not token
-                        or entry[2] is not wrapper or wrapper.handle is not handle
-                        or state[2].get(token.sequence) is not token or state[4]):
+                if (
+                    entry is None
+                    or entry[0] is not handle
+                    or entry[1] is not token
+                    or entry[2] is not wrapper
+                    or wrapper.handle is not handle
+                    or state[2].get(token.sequence) is not token
+                    or state[4]
+                ):
                     raise _ExpectedRefusal("INVALID_CHANGE")
                 if ready and not (self._sealed or self._test_only):
                     raise _ExpectedRefusal("COVERAGE_UNAVAILABLE")
@@ -672,8 +840,12 @@ class ClaimFence:
 
     def _writer_matches(self, handle, coordinator, domain, account, owner_generation):
         ClaimFence._process(self)
-        if (coordinator is not self or type(domain) is not str or type(account) is not str
-                or type(owner_generation) is not str):
+        if (
+            coordinator is not self
+            or type(domain) is not str
+            or type(account) is not str
+            or type(owner_generation) is not str
+        ):
             return False
         with self._lock:
             try:
@@ -682,8 +854,11 @@ class ClaimFence:
                     bound_domain = ClaimFence._writer_registered_locked(self, handle)
                 except _ExpectedRefusal:
                     return False
-                return (domain == bound_domain and account == self._account
-                        and owner_generation == self._generation)
+                return (
+                    domain == bound_domain
+                    and account == self._account
+                    and owner_generation == self._generation
+                )
 
             except _ExpectedRefusal as failure:
                 raise DispatchClaimError(failure.code) from None
@@ -786,10 +961,14 @@ class ClaimFence:
         ClaimFence._process(self)
         if seal is not self._seal:
             raise DispatchClaimError("INVALID_SEALER")
-        if (type(coverage) is not dict or type(not_selected) is not tuple
-                or len(set(not_selected)) != len(not_selected)
-                or any(type(name) is not str or name not in self._optional_domains
-                       for name in not_selected)):
+        if (
+            type(coverage) is not dict
+            or type(not_selected) is not tuple
+            or len(set(not_selected)) != len(not_selected)
+            or any(
+                type(name) is not str or name not in self._optional_domains for name in not_selected
+            )
+        ):
             raise DispatchClaimError("INVALID_COVERAGE")
         required = tuple(name for name in self._domain_names if name not in not_selected)
         if set(coverage) != set(required):
@@ -797,8 +976,12 @@ class ClaimFence:
         frozen = {}
         for name in required:
             writers = coverage[name]
-            if (type(writers) is not tuple or not writers or len(set(writers)) != len(writers)
-                    or any(not _text(label) for label in writers)):
+            if (
+                type(writers) is not tuple
+                or not writers
+                or len(set(writers)) != len(writers)
+                or any(not _text(label) for label in writers)
+            ):
                 raise DispatchClaimError("INVALID_COVERAGE")
             frozen[name] = tuple(label for label in writers)
         with self._lock:
@@ -808,8 +991,11 @@ class ClaimFence:
                     raise _ExpectedRefusal("COVERAGE_SEALED")
                 for name in not_selected:
                     state = self._domains[name]
-                    if state[4] or state[2] or any(
-                            entry[1] == name for entry in self._writer_handles.values()):
+                    if (
+                        state[4]
+                        or state[2]
+                        or any(entry[1] == name for entry in self._writer_handles.values())
+                    ):
                         raise _ExpectedRefusal("INVALID_COVERAGE")
                 for name in not_selected:
                     state = self._domains[name]
@@ -829,10 +1015,15 @@ class ClaimFence:
         """Report the sealed attestation for diagnostics; it proves nothing alone."""
         ClaimFence._process(self)
         with self._lock:
-            return {"sealed": self._sealed, "not_selected": self._not_selected,
-                    "coverage": self._coverage,
-                    "domains": tuple((name, self._domains[name][1], bool(self._domains[name][4]))
-                                     for name in self._domain_names)}
+            return {
+                "sealed": self._sealed,
+                "not_selected": self._not_selected,
+                "coverage": self._coverage,
+                "domains": tuple(
+                    (name, self._domains[name][1], bool(self._domains[name][4]))
+                    for name in self._domain_names
+                ),
+            }
 
     def capacity_status(self) -> dict[str, int]:
         """Expose counts for monitoring; this neither evicts nor proves safety."""
@@ -840,10 +1031,14 @@ class ClaimFence:
         with self._lock:
             try:
                 ClaimFence._active(self)
-                return {"commands": len(self._commands), "max_commands": self._max_commands,
-                        "snapshots": len(self._snapshots), "max_snapshots": self._max_snapshots,
-                        "writer_handles": len(self._writer_handles),
-                        "max_writer_handles": self._max_snapshots}
+                return {
+                    "commands": len(self._commands),
+                    "max_commands": self._max_commands,
+                    "snapshots": len(self._snapshots),
+                    "max_snapshots": self._max_snapshots,
+                    "writer_handles": len(self._writer_handles),
+                    "max_writer_handles": self._max_snapshots,
+                }
 
             except _ExpectedRefusal as failure:
                 raise DispatchClaimError(failure.code) from None
@@ -867,15 +1062,16 @@ class ClaimFence:
                     state[2].clear()
                     state[3] = None
 
-
             except _ExpectedRefusal as failure:
                 raise DispatchClaimError(failure.code) from None
             except BaseException:
                 self._faulted = True
                 raise
+
+
 @dataclass(frozen=True, eq=False)
 class _WriterChange:
-    __slots__ = ('handle', 'token')
+    __slots__ = ("handle", "token")
     handle: object
     token: _Change
 
@@ -896,9 +1092,14 @@ class ClaimFenceWriter:
     _seal: object
 
     def __init__(self, coordinator, domain, account, generation, seal):
-        if (type(coordinator) is not ClaimFence or seal is not coordinator._seal
-                or type(domain) is not str or domain not in coordinator._domain_names
-                or account != coordinator._account or generation != coordinator._generation):
+        if (
+            type(coordinator) is not ClaimFence
+            or seal is not coordinator._seal
+            or type(domain) is not str
+            or domain not in coordinator._domain_names
+            or account != coordinator._account
+            or generation != coordinator._generation
+        ):
             raise DispatchClaimError("INVALID_HANDLE")
         object.__setattr__(self, "_coordinator", coordinator)
         object.__setattr__(self, "_domain", domain)
@@ -907,8 +1108,9 @@ class ClaimFenceWriter:
         object.__setattr__(self, "_seal", seal)
 
     def matches(self, coordinator, *, domain: str, account: str, owner_generation: str) -> bool:
-        return ClaimFence._writer_matches(self._coordinator, self, coordinator,
-                                          domain, account, owner_generation)
+        return ClaimFence._writer_matches(
+            self._coordinator, self, coordinator, domain, account, owner_generation
+        )
 
     def begin_change(self):
         return ClaimFence._writer_begin(self._coordinator, self)

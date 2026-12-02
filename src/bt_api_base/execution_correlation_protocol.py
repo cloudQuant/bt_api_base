@@ -10,10 +10,11 @@ those separate facts.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Callable, Literal, Optional, Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from bt_api_base.market_protocol import MarketInstrumentKey
 
@@ -372,9 +373,7 @@ class DirectCorrelatedOrderExecutionPort(Protocol):
     ) -> VerifiedOrderAcknowledgement | None: ...
 
 
-DirectOrderProviderFactory = Callable[
-    [SelectedExecutionRoute], DirectCorrelatedOrderExecutionPort
-]
+DirectOrderProviderFactory = Callable[[SelectedExecutionRoute], DirectCorrelatedOrderExecutionPort]
 
 
 @runtime_checkable
@@ -479,7 +478,7 @@ class TypedOrderProvider(Protocol):
 
 
 TypedOrderProviderFactory = Callable[
-    [SelectedExecutionRoute, Optional[OrderCorrelationIssuer]], TypedOrderProvider
+    [SelectedExecutionRoute, OrderCorrelationIssuer | None], TypedOrderProvider
 ]
 
 

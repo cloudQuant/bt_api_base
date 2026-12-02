@@ -378,7 +378,9 @@ class FuturesCatalogRecord:
             "disposition_reason": self.disposition_reason,
             "underlying_instrument_id": self.underlying_instrument_id,
             "option_right": self.option_right,
-            "strike_price": format(self.strike_price, "f") if self.strike_price is not None else None,
+            "strike_price": format(self.strike_price, "f")
+            if self.strike_price is not None
+            else None,
         }
 
     @classmethod
@@ -389,11 +391,11 @@ class FuturesCatalogRecord:
             contract_kind = FuturesContractKind(raw["contract_kind"])
             disposition = FuturesCatalogDisposition(raw["disposition"])
         except (ValueError, TypeError) as exc:
-            raise ValueError("catalog classification contains an unsupported neutral value") from exc
+            raise ValueError(
+                "catalog classification contains an unsupported neutral value"
+            ) from exc
         expiry = (
-            None
-            if raw["expiry_date"] is None
-            else _parse_date(raw["expiry_date"], "expiry_date")
+            None if raw["expiry_date"] is None else _parse_date(raw["expiry_date"], "expiry_date")
         )
         strike = (
             None
@@ -509,7 +511,9 @@ class FuturesQuoteRecord:
             volume_unit = FuturesQuantityUnit(raw["volume_unit"])
             volume_semantics = FuturesVolumeSemantics(raw["volume_semantics"])
         except (TypeError, ValueError) as exc:
-            raise ValueError("quote unit or volume semantics is not a supported neutral value") from exc
+            raise ValueError(
+                "quote unit or volume semantics is not a supported neutral value"
+            ) from exc
         decimals = {
             field_name: (
                 None
@@ -612,9 +616,15 @@ class FuturesDepthRecord:
             if any(type(level) is not FuturesDepthLevel for level in levels):
                 raise TypeError(f"{field_name} must contain FuturesDepthLevel values")
             object.__setattr__(self, field_name, levels)
-        if any(self.bids[index].price <= self.bids[index + 1].price for index in range(len(self.bids) - 1)):
+        if any(
+            self.bids[index].price <= self.bids[index + 1].price
+            for index in range(len(self.bids) - 1)
+        ):
             raise ValueError("bids must be ordered by strictly descending price")
-        if any(self.asks[index].price >= self.asks[index + 1].price for index in range(len(self.asks) - 1)):
+        if any(
+            self.asks[index].price >= self.asks[index + 1].price
+            for index in range(len(self.asks) - 1)
+        ):
             raise ValueError("asks must be ordered by strictly ascending price")
         if type(self.complete_state) is not bool:
             raise TypeError("complete_state must be a bool")
@@ -714,9 +724,7 @@ class FuturesMarketSnapshotRequest:
 
     def __post_init__(self) -> None:
         _check_text(self.request_ref, "request_ref")
-        if len(self.request_ref.encode("utf-8")) > MAX_REFERENCE_BYTES - len(
-            ".product-universe"
-        ):
+        if len(self.request_ref.encode("utf-8")) > MAX_REFERENCE_BYTES - len(".product-universe"):
             raise ValueError("request_ref is too long for family references")
         _check_text(self.environment, "environment")
         _check_optional_date(self.trading_day, "trading_day")
@@ -826,9 +834,7 @@ class FuturesMarketSnapshotRequest:
             filters["require_active_session"] = self.require_active_session
         if family == FUTURES_PRODUCT_UNIVERSE_FAMILY:
             filters["products"] = (
-                [item.to_dict() for item in self.products]
-                if self.products is not None
-                else None
+                [item.to_dict() for item in self.products] if self.products is not None else None
             )
         if family not in (FUTURES_SESSION_FAMILY, FUTURES_PRODUCT_UNIVERSE_FAMILY):
             filters.update(
@@ -854,9 +860,7 @@ class FuturesMarketSnapshotRequest:
                 else None
             )
             filters["required_volume_unit"] = (
-                self.required_volume_unit.value
-                if self.required_volume_unit is not None
-                else None
+                self.required_volume_unit.value if self.required_volume_unit is not None else None
             )
             filters["required_volume_semantics"] = (
                 self.required_volume_semantics.value
@@ -1116,9 +1120,10 @@ class FuturesMarketSnapshotCoverage:
         for field_name in ("session", "catalog", "quotes"):
             if type(getattr(self, field_name)) is not FuturesFamilyCoverage:
                 raise TypeError(f"{field_name} must be a FuturesFamilyCoverage")
-        if self.product_universe is not None and type(
-            self.product_universe
-        ) is not FuturesFamilyCoverage:
+        if (
+            self.product_universe is not None
+            and type(self.product_universe) is not FuturesFamilyCoverage
+        ):
             raise TypeError("product_universe must be a FuturesFamilyCoverage or None")
         if self.depth is not None and type(self.depth) is not FuturesFamilyCoverage:
             raise TypeError("depth must be a FuturesFamilyCoverage or None")
@@ -1171,16 +1176,12 @@ class FuturesMarketSnapshotCoverage:
         ):
             raise ValueError("product keys require a product universe request")
         if self.request.require_product_universe and self.request.products is not None:
-            requested_products = {
-                (item.venue, item.product_id) for item in self.request.products
-            }
+            requested_products = {(item.venue, item.product_id) for item in self.request.products}
             actual_products = {(item.venue, item.product_id) for item in self.product_keys}
             expected_missing = requested_products - actual_products
             expected_unexpected = actual_products - requested_products
             actual_missing = {(item.venue, item.product_id) for item in self.missing_products}
-            actual_unexpected = {
-                (item.venue, item.product_id) for item in self.unexpected_products
-            }
+            actual_unexpected = {(item.venue, item.product_id) for item in self.unexpected_products}
             if actual_missing != expected_missing or actual_unexpected != expected_unexpected:
                 raise ValueError("product keys do not match the requested product scope")
         for field_name in (

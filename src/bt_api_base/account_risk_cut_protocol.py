@@ -160,14 +160,19 @@ class RiskOrderCutClaim:
             _reference(self.cut_domain_ref)
         if self.order_receipt_ref is not None:
             _reference(self.order_receipt_ref)
-        subscription = (self.order_subscription_ref, self.order_subscription_epoch,
-                        self.order_valid_until_ns)
+        subscription = (
+            self.order_subscription_ref,
+            self.order_subscription_epoch,
+            self.order_valid_until_ns,
+        )
         if any(value is not None for value in subscription):
             _reference(self.order_subscription_ref)
             if any(type(value) is not int or value <= 0 for value in subscription[1:]):
                 raise ValueError("invalid order subscription claim")
         _coverage(self.coverage)
-        if type(self.orders) is not tuple or any(type(row) is not RiskCutOrder for row in self.orders):
+        if type(self.orders) is not tuple or any(
+            type(row) is not RiskCutOrder for row in self.orders
+        ):
             raise TypeError("orders must be a tuple of RiskCutOrder")
         if type(self.unresolved) is not tuple or any(
             type(row) is not RiskCutUnresolvedOrder for row in self.unresolved
@@ -180,8 +185,11 @@ class RiskOrderCutClaim:
         if any(row.account_key != self.session.account_key for row in self.unresolved):
             raise ValueError("unresolved order account does not match risk cut")
         identities = tuple(
-            (row.observation.open_order.resource, row.observation.open_order.instrument,
-             row.observation.open_order.order_id)
+            (
+                row.observation.open_order.resource,
+                row.observation.open_order.instrument,
+                row.observation.open_order.order_id,
+            )
             for row in self.orders
         )
         if len(set(identities)) != len(identities):
@@ -262,22 +270,31 @@ class AccountRiskCutClaim:
                 )
             ):
                 raise ValueError("position and order sessions conflict")
-            if snapshot is not None and self.position_cut_domain_ref is not None and orders.cut_domain_ref is not None:
+            if (
+                snapshot is not None
+                and self.position_cut_domain_ref is not None
+                and orders.cut_domain_ref is not None
+            ):
                 if self.position_cut_domain_ref != orders.cut_domain_ref:
                     raise ValueError("position and order cut domains differ")
                 if orders.cut_sequence != snapshot.cut_sequence:
                     raise ValueError("position and order cut sequences differ")
 
-        if type(self.instrument_units) is not tuple or len(self.instrument_units) > MAX_ACCOUNT_ROWS or any(
-            type(row) is not RiskCutInstrumentUnit for row in self.instrument_units
+        if (
+            type(self.instrument_units) is not tuple
+            or len(self.instrument_units) > MAX_ACCOUNT_ROWS
+            or any(type(row) is not RiskCutInstrumentUnit for row in self.instrument_units)
         ):
             raise TypeError("instrument_units must be a bounded tuple of RiskCutInstrumentUnit")
         units = {}
         for row in self.instrument_units:
             key = row.instrument
             account = self.session.account_key
-            if (key.provider != account.provider or key.environment != account.environment
-                    or not account_venue_contains_instrument_venue(account, key.venue)):
+            if (
+                key.provider != account.provider
+                or key.environment != account.environment
+                or not account_venue_contains_instrument_venue(account, key.venue)
+            ):
                 raise ValueError("instrument unit does not match risk cut account")
             if key in units:
                 raise ValueError("duplicate instrument unit")
@@ -288,8 +305,10 @@ class AccountRiskCutClaim:
                 AccountPositionObservation(self.session.account_key, row)
                 key = (row.resource, row.instrument)
                 sides = position_sides.setdefault(key, set())
-                if row.side in sides or (row.side == "net" and sides) or (
-                    row.side != "net" and "net" in sides
+                if (
+                    row.side in sides
+                    or (row.side == "net" and sides)
+                    or (row.side != "net" and "net" in sides)
                 ):
                     raise ValueError("duplicate or conflicting position side")
                 sides.add(row.side)
@@ -304,4 +323,11 @@ class AccountRiskCutClaim:
                 units[row.instrument] = row.qty_unit
 
 
-__all__ = ("AccountRiskCutClaim", "RiskAccountSessionClaim", "RiskCutInstrumentUnit", "RiskCutOrder", "RiskCutUnresolvedOrder", "RiskOrderCutClaim")
+__all__ = (
+    "AccountRiskCutClaim",
+    "RiskAccountSessionClaim",
+    "RiskCutInstrumentUnit",
+    "RiskCutOrder",
+    "RiskCutUnresolvedOrder",
+    "RiskOrderCutClaim",
+)

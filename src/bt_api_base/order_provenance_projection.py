@@ -3,6 +3,7 @@
 Projection and hashing do not establish that the original source is trusted.
 The SDK composer selects fields and remains responsible for source binding.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -28,8 +29,16 @@ def _provenance_scalar(value):
 
 
 def project_order_source_provenance(
-    raw, operation, row=None, *, source_value_fields, envelope_value_fields,
-    v2_source_fields, v2_envelope_fields, schema_v1, schema_v2,
+    raw,
+    operation,
+    row=None,
+    *,
+    source_value_fields,
+    envelope_value_fields,
+    v2_source_fields,
+    v2_envelope_fields,
+    schema_v1,
+    schema_v2,
 ):
     """Bind explicit raw order/fill fields without retaining arbitrary values."""
     envelope = raw if isinstance(raw, dict) else {}
@@ -68,7 +77,11 @@ def project_order_source_provenance(
     }
     digest = hashlib.sha256(
         json.dumps(
-            projection, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False,
+            projection,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
         ).encode("utf-8", errors="strict")
     ).hexdigest()
     return NormalizationProvenance(
@@ -82,7 +95,9 @@ def project_order_source_provenance(
     )
 
 
-def provenance_snapshot_matches(value: object, *, operation: str, schema: str, canonical_json, sha256_text) -> bool:
+def provenance_snapshot_matches(
+    value: object, *, operation: str, schema: str, canonical_json, sha256_text
+) -> bool:
     if type(value) is not dict or set(value) != {
         "schema",
         "operation",
@@ -111,8 +126,14 @@ def provenance_snapshot_matches(value: object, *, operation: str, schema: str, c
         or envelope_fields != sorted(set(envelope_fields))
         or set(source_values) - set(source_fields)
         or set(envelope_values) - set(envelope_fields)
-        or any(type(key) is not str or type(item) not in (str, int, bool) for key, item in source_values.items())
-        or any(type(key) is not str or type(item) not in (str, int, bool) for key, item in envelope_values.items())
+        or any(
+            type(key) is not str or type(item) not in (str, int, bool)
+            for key, item in source_values.items()
+        )
+        or any(
+            type(key) is not str or type(item) not in (str, int, bool)
+            for key, item in envelope_values.items()
+        )
     ):
         return False
     expected = sha256_text(

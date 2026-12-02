@@ -7,9 +7,9 @@ provider authentication, execution authorization, or proof by construction.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-import math
 from types import MappingProxyType
 from typing import Any
 
@@ -59,12 +59,7 @@ _BINDING_CODES = frozenset(
 
 
 def _require_text(value: object, name: str, *, maximum: int = 256) -> None:
-    if (
-        type(value) is not str
-        or not value
-        or value != value.strip()
-        or not value.isprintable()
-    ):
+    if type(value) is not str or not value or value != value.strip() or not value.isprintable():
         raise ValueError(f"{name} must be non-empty printable text")
     try:
         if len(value.encode("utf-8", errors="strict")) > maximum:
@@ -136,9 +131,8 @@ class ExecutionIdentityVectorBinding:
 
     def __post_init__(self) -> None:
         _require_text(self.identity_binding_sha256, "identity_binding_sha256", maximum=64)
-        if (
-            len(self.identity_binding_sha256) != 64
-            or any(ch not in "0123456789abcdef" for ch in self.identity_binding_sha256)
+        if len(self.identity_binding_sha256) != 64 or any(
+            ch not in "0123456789abcdef" for ch in self.identity_binding_sha256
         ):
             raise ValueError("identity_binding_sha256 must be lowercase SHA-256 text")
         if type(self.exchange_names) is not tuple or not self.exchange_names:
@@ -149,19 +143,17 @@ class ExecutionIdentityVectorBinding:
             raise ValueError("exchange_names must be unique")
         for name in self.exchange_names:
             _require_text(name, "exchange_name")
-        if type(self.identity_scope_refs) is not tuple or len(
-            self.identity_scope_refs
-        ) != len(self.exchange_names):
+        if type(self.identity_scope_refs) is not tuple or len(self.identity_scope_refs) != len(
+            self.exchange_names
+        ):
             raise TypeError("identity_scope_refs must match exchange_names")
         if any(type(ref) is not ExecutionIdentityScopeRef for ref in self.identity_scope_refs):
             raise TypeError("identity_scope_refs must be exact SDK opaque references")
-        if len({id(ref) for ref in self.identity_scope_refs}) != len(
-            self.identity_scope_refs
-        ):
+        if len({id(ref) for ref in self.identity_scope_refs}) != len(self.identity_scope_refs):
             raise ValueError("identity_scope_refs must be unique per route")
-        if type(self.session_generations) is not tuple or len(
-            self.session_generations
-        ) != len(self.exchange_names):
+        if type(self.session_generations) is not tuple or len(self.session_generations) != len(
+            self.exchange_names
+        ):
             raise TypeError("session_generations must match exchange_names")
         for generation in self.session_generations:
             _require_text(generation, "session_generation")
@@ -276,7 +268,11 @@ class AccountRiskSnapshotUnavailable(RuntimeError):
     _CODES = _BINDING_CODES
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else "account_risk_snapshot_unavailable"
+        self.code = (
+            code
+            if type(code) is str and code in self._CODES
+            else "account_risk_snapshot_unavailable"
+        )
         super().__init__(self.code)
 
 

@@ -9,8 +9,7 @@ authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Protocol, runtime_checkable
-
+from typing import Protocol, runtime_checkable
 
 ORDER_CAPACITY_SCHEMA = "bt_api_base.execution_capacity.v1"
 
@@ -45,17 +44,17 @@ class OrderCapacitySnapshot:
     a separate bound.
     """
 
-    exchange_name: Optional[str]
+    exchange_name: str | None
     status: str
-    active_order_count: Optional[int] = None
-    unknown_order_count: Optional[int] = None
-    terminal_order_count: Optional[int] = None
-    dispatching_order_count: Optional[int] = None
-    terminal_order_limit: Optional[int] = None
-    terminal_limit_respected: Optional[bool] = None
-    active_unknown_limit: Optional[int] = None
-    active_unknown_bounded: Optional[bool] = None
-    reason_code: Optional[str] = None
+    active_order_count: int | None = None
+    unknown_order_count: int | None = None
+    terminal_order_count: int | None = None
+    dispatching_order_count: int | None = None
+    terminal_order_limit: int | None = None
+    terminal_limit_respected: bool | None = None
+    active_unknown_limit: int | None = None
+    active_unknown_bounded: bool | None = None
+    reason_code: str | None = None
 
     @property
     def schema(self) -> str:
@@ -111,6 +110,7 @@ class OrderCapacitySnapshot:
         ):
             raise ValueError("order_capacity_over_capacity_projection_invalid")
 
+
 @runtime_checkable
 class OrderCapacityProviderPort(Protocol):
     """SDK-internal provider capability for one explicitly selected route."""
@@ -120,7 +120,7 @@ class OrderCapacityProviderPort(Protocol):
 
 
 def unavailable_order_capacity_snapshot(
-    exchange_name: Optional[str],
+    exchange_name: str | None,
     reason_code: str = "order_capacity_capability_unavailable",
 ) -> OrderCapacitySnapshot:
     """Build a typed no-observation result using a finite SDK reason code."""

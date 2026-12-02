@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from bt_api_base.market_protocol import (
     MarketInstrumentKey,
@@ -41,7 +41,9 @@ class MarketStreamContractError(ValueError):
     )
 
     def __init__(self, code: str) -> None:
-        self.code = code if type(code) is str and code in self._CODES else "MARKET_STREAM_REQUEST_INVALID"
+        self.code = (
+            code if type(code) is str and code in self._CODES else "MARKET_STREAM_REQUEST_INVALID"
+        )
         super().__init__(self.code)
 
 
@@ -64,18 +66,21 @@ class MarketStreamIdentityReceipt:
 
     status: MarketStreamIdentityStatus
     start_receipt: object | None
-    source_descriptor: Optional[MarketSourceDescriptor]
-    cursor: Optional[MarketEventCursor]
+    source_descriptor: MarketSourceDescriptor | None
+    cursor: MarketEventCursor | None
     projector_state: MarketStreamState
-    resync_required: Optional[bool]
-    unavailable_code: Optional[str]
+    resync_required: bool | None
+    unavailable_code: str | None
 
     def __post_init__(self) -> None:
         if (
             type(self.status) is not MarketStreamIdentityStatus
             or type(self.projector_state) is not MarketStreamState
             or (self.cursor is not None and type(self.cursor) is not MarketEventCursor)
-            or (self.source_descriptor is not None and type(self.source_descriptor) is not MarketSourceDescriptor)
+            or (
+                self.source_descriptor is not None
+                and type(self.source_descriptor) is not MarketSourceDescriptor
+            )
             or (self.resync_required is not None and type(self.resync_required) is not bool)
         ):
             raise MarketStreamContractError("MARKET_STREAM_SUBSCRIPTION_INVALID")
@@ -99,7 +104,8 @@ class MarketStreamIdentityReceipt:
             or self.source_descriptor is not None
             or self.cursor is not None
             or type(self.unavailable_code) is not str
-            or self.unavailable_code not in {
+            or self.unavailable_code
+            not in {
                 "ROUTE_CHANGED",
                 "START_RECEIPT_UNAVAILABLE",
                 "SOURCE_DESCRIPTOR_UNAVAILABLE",
@@ -109,7 +115,7 @@ class MarketStreamIdentityReceipt:
             raise MarketStreamContractError("MARKET_STREAM_SUBSCRIPTION_INVALID")
 
     @property
-    def key(self) -> Optional[MarketSubscriptionKey]:
+    def key(self) -> MarketSubscriptionKey | None:
         source = self.source_descriptor
         return source.key if source is not None else None
 
@@ -134,16 +140,16 @@ class MarketStreamIdentity(Protocol):
 
     status: object
     start_receipt: object
-    cursor: Optional[MarketEventCursor]
+    cursor: MarketEventCursor | None
     projector_state: object
-    resync_required: Optional[bool]
-    unavailable_code: Optional[str]
+    resync_required: bool | None
+    unavailable_code: str | None
 
     @property
-    def source_descriptor(self) -> Optional[MarketSourceDescriptor]: ...
+    def source_descriptor(self) -> MarketSourceDescriptor | None: ...
 
     @property
-    def key(self) -> Optional[MarketSubscriptionKey]: ...
+    def key(self) -> MarketSubscriptionKey | None: ...
 
 
 @dataclass(frozen=True)
@@ -161,7 +167,7 @@ class MarketStreamRequest:
     exchange_name: str
     instrument: MarketInstrumentKey
     channel: str = "tick"
-    depth: Optional[int] = None
+    depth: int | None = None
     queue_capacity: int = DEFAULT_MARKET_STREAM_QUEUE_CAPACITY
 
     def __post_init__(self) -> None:
@@ -171,9 +177,7 @@ class MarketStreamRequest:
             raise MarketStreamContractError("MARKET_STREAM_REQUEST_INVALID")
         if not _valid_text(self.channel, 64):
             raise MarketStreamContractError("MARKET_STREAM_REQUEST_INVALID")
-        if self.depth is not None and (
-            type(self.depth) is not int or not 1 <= self.depth <= 1000
-        ):
+        if self.depth is not None and (type(self.depth) is not int or not 1 <= self.depth <= 1000):
             raise MarketStreamContractError("MARKET_STREAM_REQUEST_INVALID")
         if self.channel == "tick" and self.depth is not None:
             raise MarketStreamContractError("MARKET_STREAM_REQUEST_INVALID")
@@ -198,7 +202,7 @@ class MarketStreamSubscription:
     request: MarketStreamRequest
     key: MarketSubscriptionKey
     initial_source: MarketSourceDescriptor
-    initial_cursor: Optional[MarketEventCursor] = None
+    initial_cursor: MarketEventCursor | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -206,7 +210,10 @@ class MarketStreamSubscription:
             or type(self.request) is not MarketStreamRequest
             or type(self.key) is not MarketSubscriptionKey
             or type(self.initial_source) is not MarketSourceDescriptor
-            or (self.initial_cursor is not None and type(self.initial_cursor) is not MarketEventCursor)
+            or (
+                self.initial_cursor is not None
+                and type(self.initial_cursor) is not MarketEventCursor
+            )
             or self.key.instrument != self.request.instrument
             or self.key.channel != self.request.channel
             or self.key.depth != self.request.depth
@@ -232,12 +239,12 @@ class MarketStreamPollResult:
 
     subscription: MarketStreamSubscription
     source: MarketSourceDescriptor
-    cursor: Optional[MarketEventCursor]
+    cursor: MarketEventCursor | None
     events: tuple[MarketStreamEvent, ...]
     state: MarketStreamState
     queue_depth: int
     dropped_events: int
-    recovery_code: Optional[str] = None
+    recovery_code: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -252,15 +259,11 @@ class MarketStreamPollResult:
             or self.queue_depth < 0
             or type(self.dropped_events) is not int
             or self.dropped_events < 0
-            or (
-                self.recovery_code is not None
-                and self.recovery_code not in _RECOVERY_CODES
-            )
+            or (self.recovery_code is not None and self.recovery_code not in _RECOVERY_CODES)
         ):
             raise MarketStreamContractError("MARKET_STREAM_RESULT_INVALID")
         if self.cursor is not None and (
-            self.cursor.stream_id != self.source.stream_id
-            or self.cursor.epoch != self.source.epoch
+            self.cursor.stream_id != self.source.stream_id or self.cursor.epoch != self.source.epoch
         ):
             raise MarketStreamContractError("MARKET_STREAM_RESULT_INVALID")
         previous_sequence = None
@@ -274,17 +277,14 @@ class MarketStreamPollResult:
                 or event.cursor.stream_id != self.source.stream_id
                 or event.cursor.epoch != self.source.epoch
                 or (
-                    previous_sequence is not None
-                    and event.cursor.sequence != previous_sequence + 1
+                    previous_sequence is not None and event.cursor.sequence != previous_sequence + 1
                 )
             ):
                 raise MarketStreamContractError("MARKET_STREAM_RESULT_INVALID")
             previous_sequence = event.cursor.sequence
         if (self.events[-1].cursor if self.events else None) != self.cursor:
             raise MarketStreamContractError("MARKET_STREAM_RESULT_INVALID")
-        if (self.state is MarketStreamState.RECOVERY_REQUIRED) != (
-            self.recovery_code is not None
-        ):
+        if (self.state is MarketStreamState.RECOVERY_REQUIRED) != (self.recovery_code is not None):
             raise MarketStreamContractError("MARKET_STREAM_RESULT_INVALID")
 
 
@@ -327,9 +327,7 @@ class MarketStreamPort(Protocol):
         """Read source events into the SDK queue without consuming that queue."""
         ...
 
-    def stream_identity(
-        self, subscription: MarketStreamSubscription
-    ) -> MarketStreamIdentity: ...
+    def stream_identity(self, subscription: MarketStreamSubscription) -> MarketStreamIdentity: ...
 
     def queue_depth(self, subscription: MarketStreamSubscription) -> int:
         """Return this SDK queue's current depth without polling or consuming."""

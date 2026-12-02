@@ -6,8 +6,8 @@ source attestation, a Risk permit, or an authorization to dispatch an order.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 
 @dataclass(frozen=True)
@@ -40,19 +40,29 @@ class RiskDispatchEvidenceProfile:
         ):
             raise ValueError("invalid target order evidence contract")
         for name in (
-            "provider", "binding_field", "terminal_evidence_field",
-            "terminal_proof_schema", "terminal_ack_schema",
+            "provider",
+            "binding_field",
+            "terminal_evidence_field",
+            "terminal_proof_schema",
+            "terminal_ack_schema",
         ):
             value = getattr(self, name)
             if type(value) is not str or not value or value != value.strip() or not value.isascii():
                 raise ValueError("invalid risk dispatch evidence profile field")
         if self.binding_field in {
-            "dispatch_attempt_count", "permit_id", "risk_intent_id", "updated_at_ns"
+            "dispatch_attempt_count",
+            "permit_id",
+            "risk_intent_id",
+            "updated_at_ns",
         }:
             raise ValueError("risk dispatch binding field collides with journal fields")
         for name in (
-            "validate_claim", "validate_zero_fill", "validate_terminal_binding",
-            "validate_terminal_evidence", "validate_terminal_observations", "terminal_state",
+            "validate_claim",
+            "validate_zero_fill",
+            "validate_terminal_binding",
+            "validate_terminal_evidence",
+            "validate_terminal_observations",
+            "terminal_state",
         ):
             if not callable(getattr(self, name)):
                 raise TypeError("risk dispatch evidence profile callback is required")

@@ -26,4 +26,8 @@ def legacy_ledger_policy():
     return ExecutionLedgerIdentityPolicy(credential_bound=False)
 
 
-__all__ = ("ExecutionLedgerIdentityPolicy", "credential_bound_ledger_policy", "legacy_ledger_policy")
+__all__ = (
+    "ExecutionLedgerIdentityPolicy",
+    "credential_bound_ledger_policy",
+    "legacy_ledger_policy",
+)

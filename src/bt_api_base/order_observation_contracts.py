@@ -2,12 +2,12 @@
 
 These data shapes do not authenticate a source or grant execution authority.
 """
+
 from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
 from typing import Any
-
 
 _DATACLASS_SLOT_OPTIONS = {"slots": True} if sys.version_info >= (3, 10) else {}
 

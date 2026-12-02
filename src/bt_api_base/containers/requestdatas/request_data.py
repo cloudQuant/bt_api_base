@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
-NormalizeResult = tuple[Any, Optional[bool]]
+NormalizeResult = tuple[Any, bool | None]
 NormalizeFunction = Callable[[Any, dict[str, Any]], NormalizeResult]
 
 

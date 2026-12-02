@@ -12,10 +12,11 @@ not belong in this module.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Optional, Protocol, Sequence, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from bt_api_base.execution_correlation_protocol import SelectedExecutionRoute
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -40,12 +41,7 @@ def _check_text(value: object, field_name: str) -> str:
         size = len(value.encode("utf-8", errors="strict"))
     except UnicodeEncodeError as exc:
         raise ValueError(f"{field_name} must be valid UTF-8") from exc
-    if (
-        not value
-        or value != value.strip()
-        or not value.isprintable()
-        or size > MAX_REFERENCE_BYTES
-    ):
+    if not value or value != value.strip() or not value.isprintable() or size > MAX_REFERENCE_BYTES:
         raise ValueError(f"{field_name} must be non-empty trimmed printable UTF-8")
     return value
 
@@ -69,7 +65,7 @@ def _check_decimal(value: object, field_name: str, *, signed: bool) -> Decimal:
     return number
 
 
-def _check_optional_decimal(value: object, field_name: str) -> Optional[Decimal]:
+def _check_optional_decimal(value: object, field_name: str) -> Decimal | None:
     if value is None:
         return None
     return _check_decimal(value, field_name, signed=False)
@@ -107,10 +103,10 @@ class OrderPositionQuantities:
     net_position_size: str
     long_position_size: str
     short_position_size: str
-    long_close_today_size: Optional[str] = None
-    long_close_yesterday_size: Optional[str] = None
-    short_close_today_size: Optional[str] = None
-    short_close_yesterday_size: Optional[str] = None
+    long_close_today_size: str | None = None
+    long_close_yesterday_size: str | None = None
+    short_close_today_size: str | None = None
+    short_close_yesterday_size: str | None = None
 
     def __post_init__(self) -> None:
         if type(self.instrument) is not MarketInstrumentKey:
@@ -200,7 +196,9 @@ class OrderPositionEvidence:
             type(self.empty_result_proven) is not bool
             or self.empty_result_proven is not expected_empty
         ):
-            raise ValueError("empty_result_proven must exactly match the complete instrument result")
+            raise ValueError(
+                "empty_result_proven must exactly match the complete instrument result"
+            )
         if expected_empty and any(
             _check_decimal(value, "empty_position_quantity", signed=True) != 0
             for value in (
@@ -280,11 +278,9 @@ class ProviderQueryFacadePort(Protocol):
         requests: Sequence[QueryRequest],
         *,
         deadline: datetime,
-    ) -> QueryBatchReceipt:
-        ...
+    ) -> QueryBatchReceipt: ...
 
-    def snapshot(self, receipt: QueryBatchReceipt, request_ref: str) -> QuerySnapshot | None:
-        ...
+    def snapshot(self, receipt: QueryBatchReceipt, request_ref: str) -> QuerySnapshot | None: ...
 
     def acquire_snapshot_lease(
         self,
@@ -292,8 +288,7 @@ class ProviderQueryFacadePort(Protocol):
         *,
         purpose: str,
         expires_at: datetime,
-    ) -> QuerySnapshotLease:
-        ...
+    ) -> QuerySnapshotLease: ...
 
     def validate_lease(
         self,
@@ -301,8 +296,7 @@ class ProviderQueryFacadePort(Protocol):
         receipt: QueryBatchReceipt,
         *,
         now: datetime,
-    ) -> bool:
-        ...
+    ) -> bool: ...
 
 
 class OrderPositionEvidenceProviderFactory(Protocol):
@@ -313,8 +307,7 @@ class OrderPositionEvidenceProviderFactory(Protocol):
         route: SelectedExecutionRoute,
         query_facade: ProviderQueryFacadePort,
         /,
-    ) -> OrderPositionEvidenceProviderPort:
-        ...
+    ) -> OrderPositionEvidenceProviderPort: ...
 
 
 @runtime_checkable
@@ -326,8 +319,7 @@ class OrderPositionEvidenceProviderRegistryPort(Protocol):
         exchange_name: str,
         factory: OrderPositionEvidenceProviderFactory,
         /,
-    ) -> None:
-        ...
+    ) -> None: ...
 
 
 __all__ = [

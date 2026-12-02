@@ -1,4 +1,5 @@
 """Canonical frozen algorithm plan identity; no execution authority."""
+
 from __future__ import annotations
 
 import hashlib
@@ -21,13 +22,18 @@ class FrozenAlgorithmPlanError(ValueError):
 
 
 def _invalid():
-    raise FrozenAlgorithmPlanError('invalid algorithm plan')
+    raise FrozenAlgorithmPlanError("invalid algorithm plan")
 
 
 def _text(value, field):
-    if (type(value) is not str or not value or value != value.strip() or not value.isprintable()
-            or len(value.encode('utf-8', 'strict')) > 256):
-        raise FrozenAlgorithmPlanError('invalid ' + field)
+    if (
+        type(value) is not str
+        or not value
+        or value != value.strip()
+        or not value.isprintable()
+        or len(value.encode("utf-8", "strict")) > 256
+    ):
+        raise FrozenAlgorithmPlanError("invalid " + field)
     return value
 
 
@@ -66,7 +72,9 @@ def _json_value(value: object) -> None:
                 _invalid()
             charge(len(json.dumps(item, ensure_ascii=True)))
         elif type(item) in (list, dict):
-            if (type(item) is list and len(item) > _MAX_SLOTS) or (type(item) is dict and len(item) > 64):
+            if (type(item) is list and len(item) > _MAX_SLOTS) or (
+                type(item) is dict and len(item) > 64
+            ):
                 _invalid()
             identity = id(item)
             if identity in active:
@@ -101,17 +109,21 @@ def _encode(value: dict[str, object]) -> str:
 
 def algorithm_plan_digest(plan):
     """Hash a bounded v1 envelope as sorted, ASCII, compact JSON bytes."""
-    if (type(plan) is not dict or set(plan) != {'schema_version', 'plan_version', 'build_id', 'schedule'}
-            or type(plan['schema_version']) is not int or plan['schema_version'] != 1):
-        raise FrozenAlgorithmPlanError('invalid algorithm plan')
-    _text(plan['plan_version'], 'plan_version')
-    _text(plan['build_id'], 'build_id')
-    if type(plan['schedule']) is not dict:
-        raise FrozenAlgorithmPlanError('invalid algorithm plan')
+    if (
+        type(plan) is not dict
+        or set(plan) != {"schema_version", "plan_version", "build_id", "schedule"}
+        or type(plan["schema_version"]) is not int
+        or plan["schema_version"] != 1
+    ):
+        raise FrozenAlgorithmPlanError("invalid algorithm plan")
+    _text(plan["plan_version"], "plan_version")
+    _text(plan["build_id"], "build_id")
+    if type(plan["schedule"]) is not dict:
+        raise FrozenAlgorithmPlanError("invalid algorithm plan")
     try:
-        encoded = _encode(plan).encode('ascii')
+        encoded = _encode(plan).encode("ascii")
     except (FrozenAlgorithmPlanError, TypeError, ValueError, UnicodeError) as error:
-        raise FrozenAlgorithmPlanError('invalid algorithm plan') from error
+        raise FrozenAlgorithmPlanError("invalid algorithm plan") from error
     return hashlib.sha256(encoded).hexdigest()
 
 
@@ -126,61 +138,75 @@ def check_frozen_algorithm_plan(plan, spec):
     """
     try:
         digest = algorithm_plan_digest(plan)
-        schedule = plan['schedule']
-        if (set(schedule) != {'class', 'version', 'binding', 'params'}
-                or type(schedule['class']) is not str or not schedule['class']
-                or type(schedule['version']) is not int or schedule['version'] < 1
-                or type(schedule['params']) is not dict or type(schedule['binding']) is not dict
-                or set(schedule['binding']) != {'deadline_ns', 'quantity_step', 'parent_limit',
-                                                'price_step', 'retry_limit'}
-                or type(schedule['binding']['deadline_ns']) is not int
-                or schedule['binding']['deadline_ns'] != spec['expires_at_ns']
-                or plan['plan_version'] != spec['plan_version'] or digest != spec['plan_digest']):
+        schedule = plan["schedule"]
+        if (
+            set(schedule) != {"class", "version", "binding", "params"}
+            or type(schedule["class"]) is not str
+            or not schedule["class"]
+            or type(schedule["version"]) is not int
+            or schedule["version"] < 1
+            or type(schedule["params"]) is not dict
+            or type(schedule["binding"]) is not dict
+            or set(schedule["binding"])
+            != {"deadline_ns", "quantity_step", "parent_limit", "price_step", "retry_limit"}
+            or type(schedule["binding"]["deadline_ns"]) is not int
+            or schedule["binding"]["deadline_ns"] != spec["expires_at_ns"]
+            or plan["plan_version"] != spec["plan_version"]
+            or digest != spec["plan_digest"]
+        ):
             raise ValueError
 
-        schedule_class = schedule['class']
-        schedule_version = schedule['version']
-        parent_limit = schedule['binding']['parent_limit']
-        spec_order_type = spec.get('order_type')
+        schedule_class = schedule["class"]
+        schedule_version = schedule["version"]
+        parent_limit = schedule["binding"]["parent_limit"]
+        spec_order_type = spec.get("order_type")
 
-        if schedule_class in LIMIT_ONLY_ALGORITHM_CLASSES and spec_order_type not in (None, 'limit'):
+        if schedule_class in LIMIT_ONLY_ALGORITHM_CLASSES and spec_order_type not in (
+            None,
+            "limit",
+        ):
             raise ValueError
 
-        if schedule_class == 'PASS' and schedule_version == 2:
-            order_type = schedule['params'].get('order_type')
+        if schedule_class == "PASS" and schedule_version == 2:
+            order_type = schedule["params"].get("order_type")
             if type(order_type) is not str or order_type not in PASS_SUPPORTED_ORDER_TYPES:
                 raise ValueError
             if spec_order_type is not None and spec_order_type != order_type:
                 raise ValueError
             if order_type in PASS_LIMIT_REQUIRED_ORDER_TYPES:
-                if (type(parent_limit) is not str
-                        or type(spec.get('limit_price')) is not str
-                        or Decimal(parent_limit) != Decimal(spec['limit_price'])):
+                if (
+                    type(parent_limit) is not str
+                    or type(spec.get("limit_price")) is not str
+                    or Decimal(parent_limit) != Decimal(spec["limit_price"])
+                ):
                     raise ValueError
             else:
-                spec_limit = spec.get('limit_price')
+                spec_limit = spec.get("limit_price")
                 if parent_limit is None:
                     if spec_limit is not None:
                         raise ValueError
-                elif (type(parent_limit) is not str
-                        or type(spec_limit) is not str
-                        or Decimal(parent_limit) != Decimal(spec_limit)):
+                elif (
+                    type(parent_limit) is not str
+                    or type(spec_limit) is not str
+                    or Decimal(parent_limit) != Decimal(spec_limit)
+                ):
                     raise ValueError
             if order_type in PASS_TRIGGER_REQUIRED_ORDER_TYPES:
-                trigger_price = schedule['params'].get('trigger_price')
+                trigger_price = schedule["params"].get("trigger_price")
                 if type(trigger_price) is not str or Decimal(trigger_price) <= 0:
                     raise ValueError
-                if 'trigger_price' in spec and (
-                    type(spec['trigger_price']) is not str
-                    or Decimal(trigger_price) != Decimal(spec['trigger_price'])
+                if "trigger_price" in spec and (
+                    type(spec["trigger_price"]) is not str
+                    or Decimal(trigger_price) != Decimal(spec["trigger_price"])
                 ):
                     raise ValueError
         else:
-            if (spec_order_type not in (None, 'limit')
-                    or type(parent_limit) is not str
-                    or Decimal(parent_limit) != Decimal(spec['limit_price'])):
+            if (
+                spec_order_type not in (None, "limit")
+                or type(parent_limit) is not str
+                or Decimal(parent_limit) != Decimal(spec["limit_price"])
+            ):
                 raise ValueError
     except (KeyError, TypeError, ValueError, ArithmeticError, FrozenAlgorithmPlanError) as error:
-        raise FrozenAlgorithmPlanError('invalid frozen algorithm plan') from error
+        raise FrozenAlgorithmPlanError("invalid frozen algorithm plan") from error
     return json.loads(_encode(plan))
-

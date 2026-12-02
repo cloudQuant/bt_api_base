@@ -18,12 +18,7 @@ from bt_api_base.account_session_protocol import (
 
 
 def _require_route_text(value: object, *, maximum: int) -> None:
-    if (
-        type(value) is not str
-        or not value
-        or value != value.strip()
-        or not value.isprintable()
-    ):
+    if type(value) is not str or not value or value != value.strip() or not value.isprintable():
         raise ValueError("account_session_route_invalid")
     try:
         if len(value.encode("utf-8", errors="strict")) > maximum:
@@ -50,9 +45,7 @@ class SelectedAccountSessionRoute:
 
 
 AccountSessionFactory = Callable[[SelectedAccountSessionRoute], AccountSessionPort]
-SettlementConfirmationFactory = Callable[
-    [SelectedAccountSessionRoute], SettlementConfirmationPort
-]
+SettlementConfirmationFactory = Callable[[SelectedAccountSessionRoute], SettlementConfirmationPort]
 
 
 @runtime_checkable

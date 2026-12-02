@@ -349,7 +349,10 @@ class UnresolvedPositionObservation:
     def __post_init__(self) -> None:
         for name in ("scope_ref", "instrument_ref", "symbol", "quantity_unit"):
             _text(getattr(self, name), name)
-        if type(self.reported_position_side) is not str or self.reported_position_side not in _POSITION_SIDES:
+        if (
+            type(self.reported_position_side) is not str
+            or self.reported_position_side not in _POSITION_SIDES
+        ):
             raise ValueError("reported_position_side must be net, long, or short")
         _decimal(self.quantity, "quantity", minimum=Decimal("0"))
         _utc(self.observed_at, "observed_at")
@@ -528,9 +531,10 @@ class ReconciliationEvidence:
             object.__setattr__(self, name, tuple(values))
         if self.lease is not None and type(self.lease) is not ReconciliationLease:
             raise TypeError("lease must be an exact ReconciliationLease or None")
-        if self.position_receipt is not None and type(
-            self.position_receipt
-        ) is not PositionReconciliationReceipt:
+        if (
+            self.position_receipt is not None
+            and type(self.position_receipt) is not PositionReconciliationReceipt
+        ):
             raise TypeError(
                 "position_receipt must be an exact PositionReconciliationReceipt or None"
             )
@@ -571,8 +575,6 @@ class ProviderReconciliationAuthority(Protocol):
     ) -> bool: ...
 
     def verify_position_consistency(self, evidence: ReconciliationEvidence) -> bool: ...
-
-
 
 
 __all__ = [

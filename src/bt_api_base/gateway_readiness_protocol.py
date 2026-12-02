@@ -458,8 +458,7 @@ def validate_gateway_readiness_proof(
     if (
         (expected_account_scope is not None and parsed.account_scope != expected_account_scope)
         or (
-            expected_strategy_scope is not None
-            and parsed.strategy_scope != expected_strategy_scope
+            expected_strategy_scope is not None and parsed.strategy_scope != expected_strategy_scope
         )
         or (expected_route is not None and parsed.route != expected_route)
     ):

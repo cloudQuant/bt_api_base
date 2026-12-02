@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from types import MappingProxyType
 from typing import Any, Protocol, runtime_checkable
 
 from bt_api_base.market_protocol import MarketInstrumentKey
-
 
 _CONFIGURATION_ERROR_CODES = frozenset(
     {
@@ -73,9 +72,7 @@ class ProviderConfigurationSelection:
     environment: str
     instrument: MarketInstrumentKey
     profile_ref: str
-    provider_profile_handle: ProviderConfigurationHandle | None = field(
-        default=None, repr=False
-    )
+    provider_profile_handle: ProviderConfigurationHandle | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         _require_route(self.exchange_name)
@@ -122,15 +119,16 @@ class ProviderConfigurationRequest:
         # implementations while rejecting arbitrary path-like proxies.
         if self.config_path is not None and not isinstance(self.config_path, Path):
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_REQUEST_INVALID")
-        if self.selection is not None and type(self.selection) is not ProviderConfigurationSelection:
+        if (
+            self.selection is not None
+            and type(self.selection) is not ProviderConfigurationSelection
+        ):
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_REQUEST_INVALID")
         if self.selection is not None and self.selection.exchange_name != self.exchange_name:
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_REQUEST_INVALID")
         if self.config_path is None and self.selection is None:
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_INPUT_UNAVAILABLE")
-        if self.credential_env_file is not None and not isinstance(
-            self.credential_env_file, Path
-        ):
+        if self.credential_env_file is not None and not isinstance(self.credential_env_file, Path):
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_REQUEST_INVALID")
         for name in ("credential_values", "credential_names"):
             value = getattr(self, name)
@@ -156,9 +154,7 @@ class ProviderConfigurationRequest:
         object.__setattr__(
             self, "credential_values", MappingProxyType(dict(self.credential_values))
         )
-        object.__setattr__(
-            self, "credential_names", MappingProxyType(dict(self.credential_names))
-        )
+        object.__setattr__(self, "credential_names", MappingProxyType(dict(self.credential_names)))
 
     def __repr__(self) -> str:
         return (
@@ -183,9 +179,7 @@ class ProviderConfiguration:
     profile_ref: str
     instrument: MarketInstrumentKey
     selection_receipt: Mapping[str, Any]
-    provider_configuration_handle: ProviderConfigurationHandle = field(
-        repr=False, compare=False
-    )
+    provider_configuration_handle: ProviderConfigurationHandle = field(repr=False, compare=False)
 
     def __post_init__(self) -> None:
         _require_route(self.exchange_name)
@@ -199,7 +193,9 @@ class ProviderConfiguration:
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_RESULT_INVALID")
         if not isinstance(self.selection_receipt, Mapping):
             raise ProviderConfigurationError("PROVIDER_CONFIGURATION_RESULT_INVALID")
-        object.__setattr__(self, "selection_receipt", _freeze_public_mapping(self.selection_receipt))
+        object.__setattr__(
+            self, "selection_receipt", _freeze_public_mapping(self.selection_receipt)
+        )
 
     def to_public_dict(self) -> dict[str, Any]:
         """Return route/profile facts without secrets or provider options."""
@@ -214,18 +210,16 @@ class ProviderConfiguration:
 
     def __repr__(self) -> str:
         return (
-            "ProviderConfiguration(exchange_name={!r}, environment={!r}, "
-            "profile_ref={!r}, instrument={!r}, provider_configuration=<opaque>)"
-        ).format(self.exchange_name, self.environment, self.profile_ref, self.instrument)
+            f"ProviderConfiguration(exchange_name={self.exchange_name!r}, environment={self.environment!r}, "
+            f"profile_ref={self.profile_ref!r}, instrument={self.instrument!r}, provider_configuration=<opaque>)"
+        )
 
 
 @runtime_checkable
 class ProviderConfigurationFactory(Protocol):
     """Provider-owned exact-route configuration normalizer."""
 
-    def __call__(
-        self, request: ProviderConfigurationRequest
-    ) -> ProviderConfiguration: ...
+    def __call__(self, request: ProviderConfigurationRequest) -> ProviderConfiguration: ...
 
 
 @runtime_checkable

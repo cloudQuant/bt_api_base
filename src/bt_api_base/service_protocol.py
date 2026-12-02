@@ -986,7 +986,6 @@ class EventSubscriber(Protocol):
         """Release resources owned by this subscriber."""
 
 
-
 _CONTRACT_DIGEST_CACHE: list[str] = []
 
 
