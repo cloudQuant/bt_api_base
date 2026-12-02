@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:56:15.810482+00:00",
+  "generated_at": "2026-12-02T10:02:55.131007+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -14,131 +14,11 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/_wire_v1/account.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"AccountPositionObservation\"",
-      "symbol": "decode_position",
-      "line": 161,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/_wire_v1/account.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"AccountOpenOrderObservation\"",
-      "symbol": "decode_open_order",
-      "line": 169,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/_wire_v1/execution.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"AccountExecutionOrderObservation\"",
-      "symbol": "decode_execution_order",
-      "line": 65,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/_wire_v1/execution.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"AccountExecutionTradeObservation\"",
-      "symbol": "decode_execution_trade",
-      "line": 80,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/_wire_v1/execution.py",
       "code": "no-any-return",
       "message": "Returning Any from function declared to return \"dict[str, Any]\"",
       "symbol": "encode_strategy_command",
-      "line": 98,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/_wire_v1/execution.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"StrategySubmitCommand\"",
-      "symbol": "decode_strategy_submit",
-      "line": 131,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/_wire_v1/execution.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"StrategyCancelCommand\"",
-      "symbol": "decode_strategy_cancel",
-      "line": 135,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/_wire_v1/execution.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"StrategyCommandResult\"",
-      "symbol": "decode_strategy_result",
-      "line": 139,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"position_sides\" (hint: \"position_sides: dict[<type>, <type>] = ...\")",
-      "symbol": "__post_init__",
-      "line": 302,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"AccountPosition\", variable has type \"RiskCutInstrumentUnit\")",
-      "symbol": "__post_init__",
-      "line": 304,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 2 to \"AccountPositionObservation\" has incompatible type \"RiskCutInstrumentUnit\"; expected \"AccountPosition\"",
-      "symbol": "__post_init__",
-      "line": 305,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[Any, MarketInstrumentKey]\", variable has type \"MarketInstrumentKey\")",
-      "symbol": "__post_init__",
-      "line": 306,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "attr-defined",
-      "message": "\"RiskCutInstrumentUnit\" has no attribute \"resource\"",
-      "symbol": "__post_init__",
-      "line": 306,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "attr-defined",
-      "message": "\"RiskCutInstrumentUnit\" has no attribute \"side\"",
-      "symbol": "__post_init__",
-      "line": 309,
-      "occurrences": 4
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "attr-defined",
-      "message": "\"RiskCutInstrumentUnit\" has no attribute \"qty_unit\"; maybe \"quantity_unit\"?",
-      "symbol": "__post_init__",
-      "line": 315,
-      "occurrences": 4
-    },
-    {
-      "path": "src/bt_api_base/account_risk_cut_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"AccountOpenOrder\", variable has type \"RiskCutInstrumentUnit\")",
-      "symbol": "__post_init__",
-      "line": 320,
+      "line": 108,
       "occurrences": 1
     },
     {
@@ -276,14 +156,6 @@
       "symbol": "from_mapping",
       "line": 741,
       "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/market_history_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"Decimal\" has incompatible type \"str | None\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
-      "symbol": "__post_init__",
-      "line": 97,
-      "occurrences": 6
     },
     {
       "path": "src/bt_api_base/market_recovery_observation.py",

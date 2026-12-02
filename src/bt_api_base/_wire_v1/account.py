@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Mapping
-from typing import Any, cast
+from typing import Any, Protocol, TypeVar, cast
 
 from bt_api_base._wire_v1.common import canonical_decimal, parse_decimal
 from bt_api_base._wire_v1.errors import WireCodecError
@@ -139,14 +139,26 @@ def encode_account_row(payload: Any, field: str, decimal_group: str) -> dict[str
     return data
 
 
-def decode_account_row(data: Mapping[str, Any], field: str, decimal_group: str, cls: Any) -> Any:
+class _FromDict(Protocol):
+    """Minimal contract of the DTOs rebuilt by the row decoders."""
+
+    @classmethod
+    def from_dict(cls, mapping: Mapping[str, Any]) -> Any: ...
+
+
+_RowT = TypeVar("_RowT", bound=_FromDict)
+
+
+def decode_account_row(
+    data: Mapping[str, Any], field: str, decimal_group: str, cls: type[_RowT]
+) -> _RowT:
 
     try:
         row = data[field]
         for name in ACCOUNT_DECIMALS[decimal_group]:
             if row[name] is not None:
                 parse_decimal(row[name])
-        return cls.from_dict(data)
+        return cast("_RowT", cls.from_dict(data))
     except WireCodecError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):

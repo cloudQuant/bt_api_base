@@ -10,6 +10,7 @@ A missing batch, unknown coverage, or an unresolved order is not zero exposure.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from bt_api_base.account_protocol import (
     MAX_ACCOUNT_ROWS,
@@ -299,28 +300,31 @@ class AccountRiskCutClaim:
             if key in units:
                 raise ValueError("duplicate instrument unit")
             units[key] = row.quantity_unit
-        position_sides = {}
+        position_sides: dict[tuple[Any, MarketInstrumentKey], set[str]] = {}
         if snapshot is not None:
-            for row in snapshot.positions:
-                AccountPositionObservation(self.session.account_key, row)
-                key = (row.resource, row.instrument)
-                sides = position_sides.setdefault(key, set())
+            for position in snapshot.positions:
+                AccountPositionObservation(self.session.account_key, position)
+                position_key = (position.resource, position.instrument)
+                sides = position_sides.setdefault(position_key, set())
                 if (
-                    row.side in sides
-                    or (row.side == "net" and sides)
-                    or (row.side != "net" and "net" in sides)
+                    position.side in sides
+                    or (position.side == "net" and sides)
+                    or (position.side != "net" and "net" in sides)
                 ):
                     raise ValueError("duplicate or conflicting position side")
-                sides.add(row.side)
-                if row.instrument in units and units[row.instrument] != row.qty_unit:
+                sides.add(position.side)
+                if position.instrument in units and units[position.instrument] != position.qty_unit:
                     raise ValueError("inconsistent quantity unit")
-                units[row.instrument] = row.qty_unit
+                units[position.instrument] = position.qty_unit
         if orders is not None:
             for entry in orders.orders:
-                row = entry.observation.open_order
-                if row.instrument in units and units[row.instrument] != row.qty_unit:
+                open_order = entry.observation.open_order
+                if (
+                    open_order.instrument in units
+                    and units[open_order.instrument] != open_order.qty_unit
+                ):
                     raise ValueError("inconsistent quantity unit")
-                units[row.instrument] = row.qty_unit
+                units[open_order.instrument] = open_order.qty_unit
 
 
 __all__ = (

@@ -55,7 +55,7 @@ jobs:
         # Lower it in the same commit that shrinks tests/quality/mypy-baseline.json.
         # 69 = diagnostics under true cross-module analysis (package mode); the
         # earlier 49 were measured with cross-module types degraded to Any.
-        run: python tools/quality/mypy_baseline.py --baseline tests/quality/mypy-baseline.json --max-occurrences 69 --report build/quality/mypy-report.json
+        run: python tools/quality/mypy_baseline.py --baseline tests/quality/mypy-baseline.json --max-occurrences 42 --report build/quality/mypy-report.json
       - name: API inventory must not drift silently
         run: |
           python tools/quality/api_inventory.py --output build/quality/api-inventory.json --baseline-commit "${{ github.sha }}"

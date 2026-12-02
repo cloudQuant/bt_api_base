@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, cast
+from typing import Any, Protocol, TypeVar, cast
 
 from bt_api_base._wire_v1.common import canonical_decimal, parse_decimal
 from bt_api_base._wire_v1.errors import WireCodecError
@@ -43,14 +43,24 @@ def encode_execution_row(payload: Any, field: str) -> dict[str, Any]:
         raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
 
 
-def decode_execution_row(data: Mapping[str, Any], field: str, cls: Any) -> Any:
+class _FromDict(Protocol):
+    """Minimal contract of the DTOs rebuilt by the command decoders."""
+
+    @classmethod
+    def from_dict(cls, mapping: Mapping[str, Any]) -> Any: ...
+
+
+_CmdT = TypeVar("_CmdT", bound=_FromDict)
+
+
+def decode_execution_row(data: Mapping[str, Any], field: str, cls: type[_CmdT]) -> _CmdT:
 
     try:
         row = data[field]
         for name in EXECUTION_ROW_DECIMALS[field]:
             if row[name] is not None:
                 parse_decimal(row[name])
-        return cls.from_dict(data)
+        return cast("_CmdT", cls.from_dict(data))
     except WireCodecError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
@@ -102,7 +112,7 @@ def encode_strategy_command(payload: Any) -> dict[str, Any]:
         raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
 
 
-def decode_strategy_command(data: Mapping[str, Any], cls: Any) -> Any:
+def decode_strategy_command(data: Mapping[str, Any], cls: type[_CmdT]) -> _CmdT:
 
     try:
         body = dict(data)
@@ -116,11 +126,11 @@ def decode_strategy_command(data: Mapping[str, Any], cls: Any) -> Any:
                 if body[name] is not None:
                     parse_decimal(body[name])
         command = cls.from_dict(body)
-        if claimed is not None and command.semantic_fingerprint != claimed:
+        if claimed is not None and cast("Any", command).semantic_fingerprint != claimed:
             # The sender's content identity differs from the decoded content:
             # never attach it to this idempotency key.
             raise WireCodecError("WIRE_COMMAND_FINGERPRINT_MISMATCH")
-        return command
+        return cast("_CmdT", command)
     except WireCodecError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):

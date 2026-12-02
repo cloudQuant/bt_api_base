@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal, overload
 
 from bt_api_base.market_protocol import MarketInstrumentKey
 from bt_api_base.service_protocol import MAX_REFERENCE_BYTES
@@ -53,6 +53,14 @@ def _check_optional_text(value: Any, field: str) -> str | None:
     if value is None:
         return None
     return _check_text(value, field)
+
+
+@overload
+def _check_decimal(value: Any, field: str, *, optional: Literal[False] = False) -> str: ...
+
+
+@overload
+def _check_decimal(value: Any, field: str, *, optional: Literal[True]) -> str | None: ...
 
 
 def _check_decimal(value: Any, field: str, *, optional: bool = False) -> str | None:
