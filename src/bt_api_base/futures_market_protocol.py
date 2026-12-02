@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from types import MappingProxyType
@@ -960,7 +960,7 @@ class FuturesFamilyCoverage:
             if value is not None:
                 if type(value) is not datetime or value.tzinfo is None or value.utcoffset() is None:
                     raise ValueError(f"{field_name} must be timezone-aware UTC or None")
-                if value.utcoffset().total_seconds() != 0:
+                if cast("timedelta", value.utcoffset()).total_seconds() != 0:
                     raise ValueError(f"{field_name} must be timezone-aware UTC or None")
         if self.started_at is not None and self.completed_at is not None:
             if self.started_at > self.completed_at:

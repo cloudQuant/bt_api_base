@@ -228,9 +228,16 @@ def execution_observation_fact_id(observation: ExecutionObservation) -> str:
     fee = None if trade.fee is None else _normal_decimal(trade.fee)
     return (
         "xt-"
-        + _digest(["trade", account, instrument, row["trade_id"], fee, observation.fee_currency])[
-            :48
-        ]
+        + _digest(
+            [
+                "trade",
+                account,
+                instrument,
+                row["trade_id"],
+                fee,
+                cast("AccountExecutionTradeObservation", observation).fee_currency,
+            ]
+        )[:48]
     )
 
 

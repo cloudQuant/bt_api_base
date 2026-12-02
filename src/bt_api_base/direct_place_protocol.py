@@ -163,7 +163,7 @@ class PreparedPlaceRequest:
             == canonical_gateway_payload(other.to_mapping()),
         )
 
-    __hash__ = None
+    __hash__ = None  # type: ignore[assignment]
 
     @classmethod
     def from_mapping(cls, raw: object) -> PreparedPlaceRequest:

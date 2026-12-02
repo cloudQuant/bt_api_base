@@ -427,7 +427,7 @@ class AsyncTaskGroup:
         if self._shutdown:
             raise RuntimeError("TaskGroup is shutting down")
 
-        task = asyncio.create_task(coro)
+        task: asyncio.Task[Any] = asyncio.create_task(coro)  # type: ignore[arg-type]
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return task

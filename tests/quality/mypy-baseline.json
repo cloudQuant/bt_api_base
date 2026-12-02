@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:26:00.265221+00:00",
+  "generated_at": "2026-12-02T09:29:13.877789+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -118,51 +118,11 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/core/async_context.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"create_task\" has incompatible type \"Awaitable[T]\"; expected \"Generator[Any, None, Never] | Coroutine[Any, Any, Never]\"",
-      "symbol": "create_task",
-      "line": 430,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/core/async_context.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"task\"",
-      "symbol": "create_task",
-      "line": 430,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/direct_cancel_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"None\", base class \"object\" defined the type as \"Callable[[], int]\")",
-      "symbol": "__eq__",
-      "line": 165,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/direct_place_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"None\", base class \"object\" defined the type as \"Callable[[], int]\")",
-      "symbol": "__eq__",
-      "line": 166,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/email_sender.py",
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"SMTP\", variable has type \"SMTP_SSL\")",
       "symbol": "send_email",
       "line": 117,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/execution_row_observation_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"AccountExecutionOrderObservation\" of \"AccountExecutionOrderObservation | AccountExecutionTradeObservation\" has no attribute \"fee_currency\"",
-      "symbol": "execution_observation_fact_id",
-      "line": 231,
       "occurrences": 1
     },
     {
@@ -187,14 +147,6 @@
       "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
       "symbol": "visit",
       "line": 83,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/futures_market_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
-      "symbol": "__post_init__",
-      "line": 963,
       "occurrences": 1
     },
     {
