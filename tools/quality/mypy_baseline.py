@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -84,8 +85,21 @@ def run_mypy(targets: list[str], repo_root: Path) -> tuple[int, str, str]:
     # ``--no-incremental``: the incremental cache may suppress duplicate
     # diagnostics on warm runs, which would make the occurrence counts (and
     # therefore the baseline) non-reproducible.
-    cmd = [sys.executable, "-m", "mypy", "--no-incremental", *targets]
-    proc = subprocess.run(cmd, cwd=repo_root, capture_output=True, text=True)
+    #
+    # Package mode: ``mypy src/`` treats each file as module ``src.bt_api_base.x``
+    # while the code imports ``bt_api_base.x``; every cross-module reference then
+    # degrades to ``Any`` and whole categories of findings vanish. Passing the
+    # package name with ``MYPYPATH=src`` keeps module identities consistent so
+    # types are actually followed across modules.
+    env = dict(os.environ, MYPYPATH=str(repo_root / "src"))
+    package = (
+        targets[0].rstrip("/").split("/")[-1] if targets and targets[0].endswith("/") else None
+    )
+    if package and (repo_root / "src" / package).is_dir() and len(targets) == 1:
+        cmd = [sys.executable, "-m", "mypy", "--no-incremental", "-p", package]
+    else:
+        cmd = [sys.executable, "-m", "mypy", "--no-incremental", *targets]
+    proc = subprocess.run(cmd, cwd=repo_root, capture_output=True, text=True, env=env)
     return proc.returncode, proc.stdout, proc.stderr
 
 

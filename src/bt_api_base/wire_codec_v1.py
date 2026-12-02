@@ -53,10 +53,10 @@ import enum
 import hashlib
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from types import MappingProxyType
-from typing import Any, cast
+from typing import Any, TypeAlias, cast
 
 from bt_api_base._wire_v1 import account as _account_codec
 from bt_api_base._wire_v1 import book as _book_codec
@@ -400,7 +400,12 @@ def _check_account_wire_bounds(root: Any) -> None:
                 raise WireCodecError("WIRE_VALUE_INVALID")
 
 
-_KINDS = {
+# Each entry is (payload type or marker, encoder, decoder); spelled out so the
+# facade's ``entry[1](payload)``/``entry[2](body)`` calls stay typed.
+_KindEncoder: TypeAlias = Callable[[Any], dict[str, Any]]
+_KindDecoder: TypeAlias = Callable[[Mapping[str, Any]], Any]
+_KindEntry: TypeAlias = tuple[type[Any], _KindEncoder, _KindDecoder]
+_KINDS: dict[str, _KindEntry] = {
     "tick": (MarketTickPayload, _encode_tick, _decode_tick),
     "bar": (MarketBar, _encode_bar, _decode_bar),
     "fill": (_FillFact, _encode_fill, _decode_fill),

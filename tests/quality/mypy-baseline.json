@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:29:13.877789+00:00",
+  "generated_at": "2026-12-02T09:56:15.810482+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -14,6 +14,38 @@
       "occurrences": 1
     },
     {
+      "path": "src/bt_api_base/_wire_v1/account.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"AccountPositionObservation\"",
+      "symbol": "decode_position",
+      "line": 161,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/account.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"AccountOpenOrderObservation\"",
+      "symbol": "decode_open_order",
+      "line": 169,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/execution.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"AccountExecutionOrderObservation\"",
+      "symbol": "decode_execution_order",
+      "line": 65,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/execution.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"AccountExecutionTradeObservation\"",
+      "symbol": "decode_execution_trade",
+      "line": 80,
+      "occurrences": 1
+    },
+    {
       "path": "src/bt_api_base/_wire_v1/execution.py",
       "code": "no-any-return",
       "message": "Returning Any from function declared to return \"dict[str, Any]\"",
@@ -22,36 +54,28 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/account_balance_snapshot_protocol.py",
+      "path": "src/bt_api_base/_wire_v1/execution.py",
       "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"str\"",
-      "symbol": "valuation_request_ref",
-      "line": 343,
+      "message": "Returning Any from function declared to return \"StrategySubmitCommand\"",
+      "symbol": "decode_strategy_submit",
+      "line": 131,
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/account_balance_snapshot_protocol.py",
+      "path": "src/bt_api_base/_wire_v1/execution.py",
       "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"str | None\"",
-      "symbol": "generation",
-      "line": 364,
+      "message": "Returning Any from function declared to return \"StrategyCancelCommand\"",
+      "symbol": "decode_strategy_cancel",
+      "line": 135,
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/account_balance_snapshot_protocol.py",
+      "path": "src/bt_api_base/_wire_v1/execution.py",
       "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"datetime | None\"",
-      "symbol": "completed_at",
-      "line": 388,
+      "message": "Returning Any from function declared to return \"StrategyCommandResult\"",
+      "symbol": "decode_strategy_result",
+      "line": 139,
       "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_execution_snapshot_protocol.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"str | None\"",
-      "symbol": "generation",
-      "line": 66,
-      "occurrences": 2
     },
     {
       "path": "src/bt_api_base/account_risk_cut_protocol.py",
@@ -59,6 +83,62 @@
       "message": "Need type annotation for \"position_sides\" (hint: \"position_sides: dict[<type>, <type>] = ...\")",
       "symbol": "__post_init__",
       "line": 302,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"AccountPosition\", variable has type \"RiskCutInstrumentUnit\")",
+      "symbol": "__post_init__",
+      "line": 304,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"AccountPositionObservation\" has incompatible type \"RiskCutInstrumentUnit\"; expected \"AccountPosition\"",
+      "symbol": "__post_init__",
+      "line": 305,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[Any, MarketInstrumentKey]\", variable has type \"MarketInstrumentKey\")",
+      "symbol": "__post_init__",
+      "line": 306,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "attr-defined",
+      "message": "\"RiskCutInstrumentUnit\" has no attribute \"resource\"",
+      "symbol": "__post_init__",
+      "line": 306,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "attr-defined",
+      "message": "\"RiskCutInstrumentUnit\" has no attribute \"side\"",
+      "symbol": "__post_init__",
+      "line": 309,
+      "occurrences": 4
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "attr-defined",
+      "message": "\"RiskCutInstrumentUnit\" has no attribute \"qty_unit\"; maybe \"quantity_unit\"?",
+      "symbol": "__post_init__",
+      "line": 315,
+      "occurrences": 4
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"AccountOpenOrder\", variable has type \"RiskCutInstrumentUnit\")",
+      "symbol": "__post_init__",
+      "line": 320,
       "occurrences": 1
     },
     {
@@ -126,19 +206,11 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/feeds/http_client.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"Exception\"",
-      "symbol": "_handle_error",
-      "line": 272,
-      "occurrences": 3
-    },
-    {
-      "path": "src/bt_api_base/feeds/my_websocket_app.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"str\"",
-      "symbol": "_safe_traceback",
-      "line": 263,
+      "path": "src/bt_api_base/feeds/feed.py",
+      "code": "arg-type",
+      "message": "Argument \"headers\" to \"request\" of \"HttpClient\" has incompatible type \"Mapping[str, str]\"; expected \"dict[str, str] | None\"",
+      "symbol": "http_request",
+      "line": 204,
       "occurrences": 1
     },
     {
@@ -206,6 +278,14 @@
       "occurrences": 1
     },
     {
+      "path": "src/bt_api_base/market_history_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Decimal\" has incompatible type \"str | None\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
+      "symbol": "__post_init__",
+      "line": 97,
+      "occurrences": 6
+    },
+    {
       "path": "src/bt_api_base/market_recovery_observation.py",
       "code": "operator",
       "message": "Unsupported operand types for <= (\"int\" and \"None\")",
@@ -230,19 +310,19 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/market_stream_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"stream_id\"",
-      "symbol": "__post_init__",
-      "line": 96,
+      "path": "src/bt_api_base/market_stream_provider_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
+      "symbol": "supports",
+      "line": 113,
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/market_stream_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"epoch\"",
-      "symbol": "__post_init__",
-      "line": 97,
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"MappingProxyType[str, tuple[str, ...]]\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 392,
       "occurrences": 1
     },
     {
@@ -259,6 +339,14 @@
       "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"tuple[str]\"; expected \"tuple[str, str]\"",
       "symbol": "_discover_entry_points_from_distributions",
       "line": 93,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/query_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"to_dict\"",
+      "symbol": "_validate_family_records",
+      "line": 325,
       "occurrences": 1
     },
     {
@@ -331,6 +419,14 @@
       "message": "\"object\" has no attribute \"append\"",
       "symbol": "get_pool_stats",
       "line": 614,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/wire_codec_v1.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"m\"",
+      "symbol": "schema_digest",
+      "line": 599,
       "occurrences": 1
     }
   ]
