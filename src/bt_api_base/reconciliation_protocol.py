@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Literal, Protocol, runtime_checkable
+from typing import Literal, Protocol, cast, runtime_checkable
 
 from bt_api_base.execution_correlation_protocol import OrderCorrelation
 
@@ -65,7 +65,9 @@ def _utc(value: object, field_name: str) -> datetime:
 def _texts(values: object, field_name: str) -> tuple[str, ...]:
     if type(values) not in (tuple, list):
         raise TypeError(f"{field_name} must be a tuple or list")
-    result = tuple(_text(value, field_name) for value in values)
+    result = tuple(
+        _text(value, field_name) for value in cast("tuple[str, ...] | list[str]", values)
+    )
     if len(set(result)) != len(result):
         raise ValueError(f"{field_name} must not contain duplicates")
     return result

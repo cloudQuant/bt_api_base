@@ -267,7 +267,7 @@ class CalendarQueryResult:
         ):
             if any(type(item) is not expected for item in getattr(self, name)):
                 raise ValueError(f"{name} contains invalid items")
-        reasons = {
+        reasons: dict[CalendarCoverageStatus, set[str | None]] = {
             CalendarCoverageStatus.COMPLETE: {None},
             CalendarCoverageStatus.PARTIAL: {
                 CalendarResultReason.PARTIAL_COVERAGE,

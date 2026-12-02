@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Literal, Protocol, runtime_checkable
+from typing import Literal, Protocol, cast, runtime_checkable
 
 from bt_api_base.query_protocol import QueryBatchReceipt, QuerySnapshotLease
 
@@ -49,7 +49,9 @@ def _require_utc(value: object, field_name: str, *, optional: bool = False) -> d
 def _check_blockers(value: object, field_name: str) -> tuple[str, ...]:
     if type(value) not in (tuple, list):
         raise TypeError(f"{field_name} must be a tuple or list")
-    result = tuple(_require_text(item, field_name) for item in value)
+    result = tuple(
+        _require_text(item, field_name) for item in cast("tuple[str, ...] | list[str]", value)
+    )
     if len(set(result)) != len(result):
         raise ValueError(f"{field_name} must not contain duplicates")
     return result
@@ -228,7 +230,7 @@ def _account_preflight_query_scope_matches(
 
     if request.operation != "submit" or type(receipt) is not QueryBatchReceipt:
         return False
-    expected = (
+    expected: tuple[tuple[str, dict[str, str]], ...] = (
         ("account", {}),
         ("positions", {}),
         ("open_orders", {"symbol": request.symbol}),

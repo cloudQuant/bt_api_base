@@ -1229,11 +1229,13 @@ class FuturesMarketSnapshotCoverage:
 
     @property
     def scope_complete(self) -> bool:
-        families = (self.session, self.catalog, self.quotes)
+        present: list[FuturesFamilyCoverage] = [
+            family for family in (self.session, self.catalog, self.quotes) if family is not None
+        ]
         if self.product_universe is not None:
-            families += (self.product_universe,)
+            present.append(self.product_universe)
         if self.depth is not None:
-            families += (self.depth,)
+            present.append(self.depth)
         if self.source_ref is None or self.generation is None:
             return False
         return all(
@@ -1241,7 +1243,7 @@ class FuturesMarketSnapshotCoverage:
             and item.batch_ref == self.batch_ref
             and item.source_ref == self.source_ref
             and item.generation == self.generation
-            for item in families
+            for item in present
         )
 
     @property

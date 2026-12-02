@@ -212,7 +212,7 @@ class WebSocketConnection:
         """Send subscription message."""
         # Exchange-specific subscription format
         if self.config.exchange_name.startswith("BINANCE"):
-            message = {
+            message: dict[str, Any] = {
                 "method": "SUBSCRIBE",
                 "params": [f"{subscription.symbol.lower()}@{subscription.topic}"],
                 "id": subscription.id,
@@ -228,7 +228,7 @@ class WebSocketConnection:
                 "action": "subscribe",
                 "topic": subscription.topic,
                 "symbol": subscription.symbol,
-                "params": dict(subscription.params),
+                "params": subscription.params,
             }
 
         await self._send_message(message)

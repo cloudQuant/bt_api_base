@@ -11,7 +11,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 from .execution_identity_protocol import ExecutionIdentityScopeRef
 
@@ -72,7 +72,7 @@ def _require_code(value: object, name: str, *, maximum: int = 160) -> None:
     _require_text(value, name, maximum=maximum)
     if any(
         not (character.isascii() and (character.isalnum() or character in "_.:-"))
-        for character in value
+        for character in cast("str", value)
     ):
         raise ValueError(f"{name} must be a finite public code")
 

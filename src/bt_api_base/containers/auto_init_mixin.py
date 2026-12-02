@@ -109,7 +109,8 @@ class AutoInitMixin:
         """Complete initialization and publish the container read-only."""
         self._ensure_init()
         cls = type(self)
-        if _FROZEN_VARIANTS.get(cls.__dict__.get("_frozen_variant_of")) is cls:
+        variant_of = cls.__dict__.get("_frozen_variant_of")
+        if variant_of is not None and _FROZEN_VARIANTS.get(variant_of) is cls:
             return self
         with _INIT_LOCK:
             if type(self) is not cls:  # frozen concurrently
@@ -222,7 +223,7 @@ def _plain(value: Any) -> Any:
 
 
 def _restore_frozen(cls: type, state: dict) -> Any:
-    instance = cls.__new__(cls)
+    instance = cast("Any", cls).__new__(cls)
     _instance_state(instance).update(
         {key: _read_only(value, allow_opaque=key.startswith("_")) for key, value in state.items()}
     )

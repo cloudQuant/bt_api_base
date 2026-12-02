@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T10:11:05.069095+00:00",
+  "generated_at": "2026-12-02T10:15:58.456929+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -22,51 +22,11 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/account_risk_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
-      "symbol": "_require_code",
-      "line": 75,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_session_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
-      "symbol": "_check_blockers",
-      "line": 52,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_session_protocol.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"expected\"",
-      "symbol": "_account_preflight_query_scope_matches",
-      "line": 231,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/claim_fence.py",
       "code": "arg-type",
       "message": "Argument 1 to \"_writer_matches\" has incompatible type \"object\"; expected \"ClaimFence\"",
       "symbol": "matches",
       "line": 1115,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/containers/auto_init_mixin.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"get\" of \"dict\" has incompatible type \"Any | None\"; expected \"type\"",
-      "symbol": "freeze",
-      "line": 112,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/containers/auto_init_mixin.py",
-      "code": "call-overload",
-      "message": "No overload variant of \"__new__\" of \"type\" matches argument type \"type\"",
-      "symbol": "_restore_frozen",
-      "line": 225,
       "occurrences": 1
     },
     {
@@ -78,27 +38,11 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/futures_market_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage]\", variable has type \"tuple[FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage]\")",
-      "symbol": "scope_complete",
-      "line": 1234,
-      "occurrences": 2
-    },
-    {
       "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
       "code": "index",
       "message": "Value of type \"object\" is not indexable",
       "symbol": "from_mapping",
       "line": 744,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/reconciliation_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
-      "symbol": "_texts",
-      "line": 68,
       "occurrences": 1
     },
     {
@@ -131,22 +75,6 @@
       "message": "Returning Any from function declared to return \"bytes\"",
       "symbol": "encode_envelope",
       "line": 799,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/trading_calendar_protocol.py",
-      "code": "operator",
-      "message": "Unsupported right operand type for in (\"object\")",
-      "symbol": "__post_init__",
-      "line": 293,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/websocket_manager.py",
-      "code": "dict-item",
-      "message": "Dict entry 3 has incompatible type \"str\": \"dict[str, Any]\"; expected \"str\": \"Sequence[str]\"",
-      "symbol": "_send_subscription",
-      "line": 231,
       "occurrences": 1
     },
     {

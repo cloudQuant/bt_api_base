@@ -596,7 +596,7 @@ def schema_digest() -> str:
                 "fields": list(_TICK_FIELDS),
                 "instrument": list(_INSTRUMENT_FIELDS),
                 "decimals": sorted(_TICK_FLOATS),
-                "enums": {k: [m.value for m in v] for k, v in sorted(_TICK_ENUMS.items())},
+                "enums": {k: [m.value for m in v] for k, v in sorted(_TICK_ENUMS.items())},  # type: ignore[misc]
             },
             "bar": {"fields": list(_BAR_FIELDS)},
             "fill": {
