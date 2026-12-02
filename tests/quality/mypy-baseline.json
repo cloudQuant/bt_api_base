@@ -2,40 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T10:22:22.639578+00:00",
+  "generated_at": "2026-12-02T10:33:28.902198+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
-  "diagnostics": [
-    {
-      "path": "src/bt_api_base/service_protocol.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"_MAPPING_PROXY_TYPE\"",
-      "symbol": null,
-      "line": 49,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/service_protocol.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"bool | int | float | str | None | tuple[JsonValue, ...] | Mapping[str, JsonValue]\"",
-      "symbol": "_freeze_json_value",
-      "line": 392,
-      "occurrences": 5
-    },
-    {
-      "path": "src/bt_api_base/service_protocol.py",
-      "code": "arg-type",
-      "message": "Argument \"account_refs\" to \"WireScope\" has incompatible type \"list[Any]\"; expected \"tuple[str, ...]\"",
-      "symbol": "_parse_scope",
-      "line": 553,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/service_protocol.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"bytes\"",
-      "symbol": "encode_envelope",
-      "line": 799,
-      "occurrences": 1
-    }
-  ]
+  "diagnostics": []
 }

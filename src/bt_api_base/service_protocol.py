@@ -46,7 +46,7 @@ MAX_REFERENCE_BYTES = 256
 JsonScalar = Union[None, bool, int, float, str]
 JsonValue = Union[JsonScalar, tuple["JsonValue", ...], Mapping[str, "JsonValue"]]
 
-_MAPPING_PROXY_TYPE = type(MappingProxyType({}))
+_MAPPING_PROXY_TYPE: type = type(MappingProxyType({}))
 _TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$")
 
 
@@ -374,7 +374,7 @@ def _freeze_payload(value: Any) -> Mapping[str, JsonValue]:
         _fail(WireErrorCode.INVALID_VALUE, WireField.PAYLOAD)
     if type(frozen) is not _MAPPING_PROXY_TYPE:
         _fail(WireErrorCode.INVALID_TYPE, WireField.PAYLOAD)
-    return frozen
+    return cast("Mapping[str, JsonValue]", frozen)
 
 
 def _freeze_json_value(value: Any, *, depth: int) -> JsonValue:
@@ -382,14 +382,11 @@ def _freeze_json_value(value: Any, *, depth: int) -> JsonValue:
         _fail(WireErrorCode.INVALID_VALUE, WireField.PAYLOAD)
     kind = type(value)
     if value is None or kind is bool or kind is int:
-        return cast(
-            "bool | int | float | str | None | tuple[JsonValue, ...] | Mapping[str, JsonValue]",
-            value,
-        )
+        return cast("bool | int | None", value)
     if kind is float:
         if not math.isfinite(value):
             _fail(WireErrorCode.NON_FINITE_NUMBER, WireField.PAYLOAD)
-        return value
+        return cast("float", value)
     if kind is str:
         # ASCII is a strict subset of valid UTF-8; avoid encoding the many
         # ordinary wire identifiers while still checking every non-ASCII
@@ -399,7 +396,7 @@ def _freeze_json_value(value: Any, *, depth: int) -> JsonValue:
                 value.encode("utf-8", errors="strict")
             except UnicodeEncodeError:
                 _fail(WireErrorCode.INVALID_VALUE, WireField.PAYLOAD)
-        return value
+        return cast("str", value)
     if kind is dict or kind is _MAPPING_PROXY_TYPE:
         child_depth = depth + 1
         too_deep = child_depth > MAX_JSON_DEPTH
@@ -454,18 +451,18 @@ def _freeze_json_leaf(item: Any, depth: int) -> JsonValue:
                 item.encode("utf-8", errors="strict")
             except UnicodeEncodeError:
                 _fail(WireErrorCode.INVALID_VALUE, WireField.PAYLOAD)
-        return item
+        return cast("str", item)
     if item is None or kind is bool or kind is int:
-        return item
+        return cast("bool | int | None", item)
     if kind is float:
         if not math.isfinite(item):
             _fail(WireErrorCode.NON_FINITE_NUMBER, WireField.PAYLOAD)
-        return item
+        return cast("float", item)
     return _freeze_json_value(item, depth=depth)
 
 
 def _thaw_json_value(value: JsonValue) -> Any:
-    if type(value) is _MAPPING_PROXY_TYPE:
+    if isinstance(value, Mapping):
         return {key: _thaw_json_value(item) for key, item in value.items()}
     if type(value) is tuple:
         return [_thaw_json_value(item) for item in value]
@@ -547,10 +544,11 @@ def _parse_scope(value: Any) -> WireScope:
     account_refs = scope["account_refs"]
     if type(account_refs) is not list:
         _fail(WireErrorCode.INVALID_TYPE, WireField.ACCOUNT_REFS)
+    account_refs = cast("list[str]", account_refs)
     return WireScope(
         execution_domain_ref=scope["execution_domain_ref"],
         account_ref=scope["account_ref"],
-        account_refs=account_refs,
+        account_refs=tuple(account_refs),
         strategy_ref=scope["strategy_ref"],
         run_id=scope["run_id"],
         manual_book_ref=scope["manual_book_ref"],
@@ -691,7 +689,7 @@ def _canonical(value: Any) -> Any:
 def _canonical_frozen(value: JsonValue) -> Any:
     """Thaw a frozen payload directly into canonical key order."""
 
-    if type(value) is _MAPPING_PROXY_TYPE:
+    if isinstance(value, Mapping):
         return {key: _canonical_frozen(value[key]) for key in sorted(value)}
     if type(value) is tuple:
         return [_canonical_frozen(item) for item in value]
@@ -768,7 +766,8 @@ def envelope_from_wire_mapping(value: Any) -> WireEnvelope:
     """Validate a nested ``header``/``payload`` mapping back into an envelope."""
 
     wire_object = _expect_object(
-        _thaw_json_value(value) if type(value) is _MAPPING_PROXY_TYPE else value, WireField.MESSAGE
+        _thaw_json_value(cast("JsonValue", value)) if type(value) is _MAPPING_PROXY_TYPE else value,
+        WireField.MESSAGE,
     )
     _check_object_keys(wire_object, frozenset({"header", "payload"}), WireField.MESSAGE)
     header = _parse_header(wire_object["header"])
@@ -796,7 +795,7 @@ def encode_envelope(envelope: WireEnvelope, *, max_bytes: int = MAX_WIRE_MESSAGE
         _fail(WireErrorCode.INVALID_VALUE, WireField.MESSAGE)
     if len(encoded) > max_bytes:
         _fail(WireErrorCode.MESSAGE_TOO_LARGE, WireField.MESSAGE)
-    return encoded
+    return cast("bytes", encoded)
 
 
 class _DuplicateKeyError(ValueError):
