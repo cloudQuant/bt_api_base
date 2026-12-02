@@ -222,9 +222,22 @@ class ExchangeConfig(BaseModel):
 
 
 def get_exchange_config_path(filename: str) -> Path:
-    """Return Path to a config file in bt_api_base/configs/.
+    """Return the path a caller should read an exchange YAML config from.
 
-    Use pathlib for cross-platform path handling and cleaner code.
+    Resolution order (unchanged since the function was introduced):
+
+    1. If ``filename`` is ``binance.yaml`` and the installed ``bt_api_binance``
+       plugin ships ``configs/binance.yaml``, that plugin resource is returned
+       (with a ``DeprecationWarning``): the Binance config is owned by the
+       plugin, not by this base package.
+    2. Otherwise a path under ``<package>/configs/<filename>`` is returned
+       **without checking that it exists**. This package does not bundle an
+       ``configs/`` directory; callers that need a bundled file must handle
+       ``FileNotFoundError`` themselves or pass an explicit path to
+       :func:`load_exchange_config`.
+
+    The function never raises for a missing file and never falls back to the
+    plugin for any name other than ``binance.yaml``.
     """
     binance_filename = "binance.yaml"
     if filename == binance_filename:

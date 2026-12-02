@@ -1,31 +1,17 @@
-"""Module documentation"""
+"""Compatibility shims for the supported Python range.
+
+The package requires Python >= 3.11 (``pyproject.toml``), so every name here is
+provided by the standard library. The module and its five public names are
+kept because sibling SDK/plugin packages import them directly
+(``from bt_api_base._compat import Self`` etc.); only the unreachable
+``typing_extensions`` / ``StrEnum`` fallbacks for older interpreters were
+removed (CL-01, 2026-12-02).
+"""
 
 from __future__ import annotations
 
-from datetime import timezone
-from enum import Enum
-
-try:
-    from typing import Never as _Never
-    from typing import ParamSpec as _ParamSpec
-    from typing import Self as _Self
-except ImportError:
-    from typing_extensions import Never as _Never
-    from typing_extensions import ParamSpec as _ParamSpec
-    from typing_extensions import Self as _Self
-
-try:
-    from enum import StrEnum as _StrEnum
-except ImportError:
-
-    class _StrEnum(str, Enum):
-        """Backport for Python < 3.11."""
-
-
-Never = _Never
-ParamSpec = _ParamSpec
-Self = _Self
-StrEnum = _StrEnum
-UTC = timezone.utc
+from datetime import UTC
+from enum import StrEnum
+from typing import Never, ParamSpec, Self
 
 __all__ = ["Never", "ParamSpec", "Self", "StrEnum", "UTC"]

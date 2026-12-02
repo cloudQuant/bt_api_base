@@ -5,7 +5,6 @@ Async context manager utilities for modern bt_api_py.
 from __future__ import annotations
 
 import asyncio
-import sys
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -19,7 +18,10 @@ from bt_api_base._compat import ParamSpec
 T = TypeVar("T")
 P = ParamSpec("P")
 
-HAS_ASYNCIO_TIMEOUT = sys.version_info >= (3, 11)
+# Kept as a module attribute because downstream code may probe it. The package
+# requires Python >= 3.11, so ``asyncio.timeout`` is always available and the
+# legacy ``_TimeoutContext`` fallback was removed (CL-01, 2026-12-02).
+HAS_ASYNCIO_TIMEOUT = True
 
 
 def _validate_positive_number(name: str, value: float) -> None:
@@ -65,47 +67,6 @@ class _CircuitState:
     state: str = "CLOSED"
 
 
-class _TimeoutContext:
-    """Timeout context wrapper for Python 3.10 compatibility."""
-
-    __slots__ = ("_timeout_seconds", "_task", "_cancelled", "_cancel_handler")
-
-    def __init__(self, timeout_seconds: float) -> None:
-        """__init__ method"""
-        _validate_positive_number("timeout_seconds", timeout_seconds)
-        self._timeout_seconds = timeout_seconds
-        self._task: asyncio.Task[None] | None = None
-        self._cancelled = False
-        self._cancel_handler: asyncio.TimerHandle | None = None
-
-    def _cancel_task(self) -> None:
-        if self._task is not None and not self._task.done():
-            self._cancelled = True
-            self._task.cancel()
-
-    async def __aenter__(self) -> _TimeoutContext:
-        self._task = asyncio.current_task()
-        loop = asyncio.get_running_loop()
-        self._cancel_handler = loop.call_later(self._timeout_seconds, self._cancel_task)
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_val: BaseException | None,
-        exc_tb: TracebackType | None,
-    ) -> bool:
-        if self._cancel_handler is not None:
-            self._cancel_handler.cancel()
-
-        if exc_type is asyncio.CancelledError and self._cancelled:
-            raise TimeoutError(
-                f"Operation timed out after {self._timeout_seconds} seconds"
-            ) from None
-
-        return False
-
-
 class AsyncContextManager:
     """Utilities for async context management."""
 
@@ -114,16 +75,13 @@ class AsyncContextManager:
     async def timeout(timeout_seconds: float) -> AsyncGenerator[None, None]:
         """Async context manager with timeout.
 
-        Uses asyncio.timeout() on Python 3.11+ for optimal performance,
-        or a custom implementation for Python 3.10 compatibility.
+        Uses :func:`asyncio.timeout` (Python 3.11+, which the package
+        requires). On expiry the body's ``CancelledError`` is converted to
+        ``TimeoutError``; an external cancellation propagates unchanged.
         """
         _validate_positive_number("timeout_seconds", timeout_seconds)
-        if HAS_ASYNCIO_TIMEOUT:
-            async with asyncio.timeout(timeout_seconds):
-                yield
-        else:
-            async with _TimeoutContext(timeout_seconds):
-                yield
+        async with asyncio.timeout(timeout_seconds):
+            yield
 
     @staticmethod
     @asynccontextmanager
@@ -249,7 +207,7 @@ def async_timeout(
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             try:
                 return await asyncio.wait_for(func(*args, **kwargs), timeout=timeout_seconds)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise TimeoutError(f"Operation timed out after {timeout_seconds} seconds") from None
 
         return wrapper
@@ -361,7 +319,7 @@ class AsyncSemaphore:
         if timeout is not None:
             try:
                 await asyncio.wait_for(self._semaphore.acquire(), timeout=timeout)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise TimeoutError(
                     f"Failed to acquire semaphore within {timeout} seconds"
                 ) from None
@@ -400,7 +358,7 @@ class AsyncQueue:
         if timeout is not None:
             try:
                 await asyncio.wait_for(self._queue.put(item), timeout=timeout)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise TimeoutError(f"Failed to put item within {timeout} seconds") from None
         else:
             await self._queue.put(item)
@@ -411,7 +369,7 @@ class AsyncQueue:
         if timeout is not None:
             try:
                 return await asyncio.wait_for(self._queue.get(), timeout=timeout)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise TimeoutError(f"Failed to get item within {timeout} seconds") from None
         return await self._queue.get()
 

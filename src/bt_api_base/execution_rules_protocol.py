@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from typing import Literal, Protocol, runtime_checkable
 
 from bt_api_base.execution_correlation_protocol import SelectedExecutionRoute
@@ -84,7 +84,12 @@ def _check_decimal(
         return None
     if type(value) is not str:
         raise TypeError(f"{field} must be a decimal string" + (" or None" if optional else ""))
-    if not value or len(value) > 128 or value != value.strip() or not _DECIMAL_PATTERN.fullmatch(value):
+    if (
+        not value
+        or len(value) > 128
+        or value != value.strip()
+        or not _DECIMAL_PATTERN.fullmatch(value)
+    ):
         raise ValueError(f"{field} must be a bounded finite decimal string")
     try:
         number = Decimal(value)
@@ -144,9 +149,7 @@ class CommissionRuleFacts:
         _check_text(self.source_ref, "source_ref", optional=True)
         _check_text(self.currency_source_ref, "currency_source_ref", optional=True)
         _check_text(self.session_generation, "session_generation", optional=True)
-        _check_text(
-            self.currency_session_generation, "currency_session_generation", optional=True
-        )
+        _check_text(self.currency_session_generation, "currency_session_generation", optional=True)
         if self.currency_status == "verified":
             if (
                 self.currency is None
@@ -159,7 +162,9 @@ class CommissionRuleFacts:
                 or self.by_money_rate is None
                 or self.by_volume_amount is None
             ):
-                raise ValueError("verified fee facts require both dimensions and currency provenance")
+                raise ValueError(
+                    "verified fee facts require both dimensions and currency provenance"
+                )
         elif (
             self.currency is not None
             or self.currency_source_ref is not None
@@ -219,7 +224,9 @@ class InstrumentExecutionFacts:
         if type(self.asset_kind) is not str or self.asset_kind not in _ASSET_KINDS:
             raise ValueError("asset_kind must be future, option, or unknown")
         _check_decimal(self.price_tick, "price_tick", optional=True, positive=True)
-        _check_decimal(self.contract_multiplier, "contract_multiplier", optional=True, positive=True)
+        _check_decimal(
+            self.contract_multiplier, "contract_multiplier", optional=True, positive=True
+        )
         _check_currency(self.price_currency, "price_currency", optional=True)
         _check_text(self.price_currency_source_ref, "price_currency_source_ref", optional=True)
         _check_text(
@@ -404,8 +411,7 @@ class ExecutionRulesSnapshotProviderFactory(Protocol):
         self,
         route: SelectedExecutionRoute,
         /,
-    ) -> ExecutionRulesSnapshotPort:
-        ...
+    ) -> ExecutionRulesSnapshotPort: ...
 
 
 @runtime_checkable
@@ -417,8 +423,7 @@ class ExecutionRulesSnapshotProviderRegistryPort(Protocol):
         exchange_name: str,
         factory: ExecutionRulesSnapshotProviderFactory,
         /,
-    ) -> None:
-        ...
+    ) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -480,7 +485,7 @@ class ExecutionRuleRequest:
             if self.offset not in _OFFSETS:
                 raise ValueError("offset is invalid")
         _check_decimal(self.net_position_size, "net_position_size", optional=True, signed=True)
-        for field in (
+        for name in (
             "long_position_size",
             "short_position_size",
             "long_close_today_size",
@@ -488,10 +493,14 @@ class ExecutionRuleRequest:
             "short_close_today_size",
             "short_close_yesterday_size",
         ):
-            _check_decimal(getattr(self, field), field, optional=True, nonnegative=True)
+            _check_decimal(getattr(self, name), name, optional=True, nonnegative=True)
         _check_text(self.position_evidence_ref, "position_evidence_ref", optional=True)
-        _check_text(self.position_evidence_generation, "position_evidence_generation", optional=True)
-        _check_optional_utc(self.position_observed_at_utc, "position_observed_at_utc", optional=True)
+        _check_text(
+            self.position_evidence_generation, "position_evidence_generation", optional=True
+        )
+        _check_optional_utc(
+            self.position_observed_at_utc, "position_observed_at_utc", optional=True
+        )
         _check_optional_utc(self.position_expires_at_utc, "position_expires_at_utc", optional=True)
         position_evidence_values = (
             self.position_evidence_ref,
@@ -572,7 +581,9 @@ class ExecutionRuleDecision:
             and self.normalized_position_side != self.request.position_side
         ):
             raise ValueError("decision position side must preserve an explicit request side")
-        _check_decimal(self.commission_estimate, "commission_estimate", optional=True, nonnegative=True)
+        _check_decimal(
+            self.commission_estimate, "commission_estimate", optional=True, nonnegative=True
+        )
         _check_currency(self.commission_currency, "commission_currency", optional=True)
         _check_text(self.commission_charge_unit, "commission_charge_unit", optional=True)
         if type(self.position_evidence_validated) is not bool:
@@ -681,8 +692,7 @@ class ExecutionRulesProviderFactory(Protocol):
         self,
         route: SelectedExecutionRoute,
         /,
-    ) -> ExecutionRulesPort:
-        ...
+    ) -> ExecutionRulesPort: ...
 
 
 @runtime_checkable
@@ -694,8 +704,7 @@ class ExecutionRulesProviderRegistryPort(Protocol):
         exchange_name: str,
         factory: ExecutionRulesProviderFactory,
         /,
-    ) -> None:
-        ...
+    ) -> None: ...
 
 
 __all__ = [

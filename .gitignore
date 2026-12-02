@@ -3,6 +3,10 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+# Operating system artifacts (CL-06)
+.DS_Store
+Thumbs.db
+
 # C extensions
 *.so
 
