@@ -31,6 +31,10 @@ class PluginLoader:
         self.loaded: dict[str, PluginInfo] = {}
         self.failed: dict[str, Exception] = {}
         self.skipped: dict[str, Exception] = {}
+        # QA-08: identity of entry points that were loaded successfully. The
+        # skip decision must use the *entry point* identity, not the plugin's
+        # metadata name, which may legitimately differ from the entry name.
+        self._loaded_entries: set[tuple[str, str]] = set()
 
     @staticmethod
     def _failure_key(entry_name: str, info: Any) -> str:
@@ -96,9 +100,21 @@ class PluginLoader:
                 )
         return entry_points
 
+    @staticmethod
+    def _entry_identity(entry_point: Any) -> tuple[str, str]:
+        """Stable identity of an entry point: ``(name, value)`` (QA-08)."""
+
+        return (
+            str(getattr(entry_point, "name", "<unknown>")),
+            str(getattr(entry_point, "value", "")),
+        )
+
     def _load_one(self, entry_point: Any) -> None:
         entry_name = str(getattr(entry_point, "name", "<unknown>"))
         entry_module = self._entry_point_module(entry_point)
+        identity = self._entry_identity(entry_point)
+        if identity in self._loaded_entries:
+            return  # already registered by this exact entry point (idempotent)
         if entry_name in self.failed or entry_name in self.loaded:
             return
         logger.info(
@@ -141,6 +157,13 @@ class PluginLoader:
             self._check_core_compatibility(info)
             self._check_registry_contract(info, isolated_registry)
             self._check_duplicate_registration(info)
+            # QA-08: a plugin whose metadata name is already loaded must be
+            # refused *before* anything is committed to the shared registry,
+            # otherwise it leaves registered-but-untracked exchanges behind.
+            if info.name in self.loaded:
+                raise PluginRegistrationError(
+                    f"duplicate registration skipped: plugin name {info.name!r} is already loaded"
+                )
             self._commit_registry(isolated_registry)
         except PluginOptionalDependencyError as exc:
             failure_key = self._failure_key(entry_name, info)
@@ -169,6 +192,7 @@ class PluginLoader:
         if info.name in self.loaded:
             return
         self.loaded[info.name] = info
+        self._loaded_entries.add(identity)
         logger.info(
             "%s registered plugin %s v%s (exchanges=%s)",
             LOG_PREFIX,
