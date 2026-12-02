@@ -104,6 +104,29 @@
 | ST-07 (P2) | 保留：两套 WebSocket 栈不合并；记录语义矩阵 | `docs/quality/STRUCTURE_DECISIONS.md` | — | 未提交（工作树，待用户审阅） | AC-13、AC-15 |
 | ST-08 (P2) | 保留：EventBus/EventService、cache/CacheService 不合并；记录对照 | `docs/quality/STRUCTURE_DECISIONS.md` | — | 未提交（工作树，待用户审阅） | AC-13、AC-15 |
 
+## 2.1 MyPy 基线治理（2026-12-02，用户要求"修复一下 210/210"）
+
+**目标变更**：从"基线比较、新增为零"升级为"实际修复历史诊断"。
+
+| 阶段 | 提交 | 诊断总数 | 修复内容 |
+| --- | --- | ---: | --- |
+| 起点 | `2e15cf9` | 309 | 全部以基线承载 |
+| 1 | `3aa2fb7` | 260 | 4 个必抛辅助函数 `-> NoReturn`（连带消除 30 条下游不可达诊断）；`ParamSpec` 改从 `typing` 导入（mypy 不识别经 `_compat` 重导出的 ParamSpec）；Decimal 指数 `isinstance` 守卫 |
+| 2 | `e378bac` | 165 | `gateway_risk_order_values` 解码 payload 显式类型（40→0）；36 处 `return <Any>` 用 `cast` 收窄 |
+| 3 | `c34641c` | 110 | `LegacyNormalizationPolicy` 13 个可覆盖属性加 `ClassVar`；5 个模块 `StrEnum` 改从 `enum` 导入（mypy 不识别重导出的枚举基，`error.py` 12→0）；`deployment_evidence` 解码映射收窄（21→0） |
+| 4 | `528c8bc` | 83 | 显式逐值 None 检查替代 `None in (...)`；已验证的计数/限值绑定类型化局部变量 |
+| 5 | `a79ba23` | 81 | DI 容器接受工厂；DTO kwargs 显式规范化；行键注解 |
+| 6 | `392dc89` | 81 | 消息队列类型；trade-only 路径收窄；ttl 校验拆分 |
+| 7 | `d0a5b4b` | 58 | 循环变量重名；login 前置条件；异常动态属性 `setattr`；`utcoffset()` 绑定一次 |
+| 8 | `7287d54` | 49 | 协议边界 `object` 入参在 `type()` 检查后绑定类型化局部变量 |
+
+**剩余 49 条（41 记录）的性质**：
+- 4 条 `service_protocol` JSON 值返回保持 `Any` 是**有意决策**：cast 为 `JsonValue` union 只会把错误推到每个 `.items()`/索引处（实测净增 3 条）。
+- 45 条为零散长尾（每文件 ≤3 条）：`object` 入参的 `in`/`len`/`float`、`Optional` 比较（已验证非 None 但类型未表达）、`__new__` 重载、`auto_init_mixin` 的动态类构造。它们需要逐条人工判断是否隐藏真实边界，**不适合批量 cast**（最后一轮尝试净增 3 条，已回退）。
+- 验证：每个阶段全量测试 3,127 通过、wire golden 52/52 字节一致；无运行时行为变更（`cast` 零开销、`NoReturn`/`ClassVar` 仅注解、`isinstance` 守卫在 `is_finite()` 后不可达）。
+
+**复查条件**：下次触及剩余 45 条所在文件时顺带处理；或 mypy 升级后重新评估。
+
 ## 3. 验收汇总
 
 见 `docs/quality/ACCEPTANCE_RECORD_20261202.md`（AC-01～AC-16 逐项）。
