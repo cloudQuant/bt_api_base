@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 _MAX_INT = 2**63 - 1
 _MAX_SLOTS = 4096
@@ -127,6 +127,28 @@ def algorithm_plan_digest(plan):
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _finite_positive(text):
+    """True for a finite, positive decimal lexeme (QA-01: ``Infinity``/``NaN`` are not prices)."""
+    if type(text) is not str:
+        return False
+    try:
+        value = Decimal(text)
+    except (InvalidOperation, ValueError):
+        return False
+    return value.is_finite() and value > 0
+
+
+def _same_finite_decimal(left, right):
+    """Finite decimals that compare equal; non-finite or malformed input is False."""
+    if type(left) is not str or type(right) is not str:
+        return False
+    try:
+        a, b = Decimal(left), Decimal(right)
+    except (InvalidOperation, ValueError):
+        return False
+    return a.is_finite() and b.is_finite() and a == b
+
+
 def check_frozen_algorithm_plan(plan, spec):
     """Check persisted self-consistency without loading a current algorithm.
 
@@ -173,38 +195,31 @@ def check_frozen_algorithm_plan(plan, spec):
                 raise ValueError
             if spec_order_type is not None and spec_order_type != order_type:
                 raise ValueError
+            # QA-01: a legacy spec that omits ``order_type`` can only vouch for a
+            # limit order; every other PASS v2 type needs the spec to declare it.
+            if spec_order_type is None and order_type != "limit":
+                raise ValueError
             if order_type in PASS_LIMIT_REQUIRED_ORDER_TYPES:
-                if (
-                    type(parent_limit) is not str
-                    or type(spec.get("limit_price")) is not str
-                    or Decimal(parent_limit) != Decimal(spec["limit_price"])
-                ):
+                if not _same_finite_decimal(parent_limit, spec.get("limit_price")):
                     raise ValueError
             else:
                 spec_limit = spec.get("limit_price")
                 if parent_limit is None:
                     if spec_limit is not None:
                         raise ValueError
-                elif (
-                    type(parent_limit) is not str
-                    or type(spec_limit) is not str
-                    or Decimal(parent_limit) != Decimal(spec_limit)
-                ):
+                elif not _same_finite_decimal(parent_limit, spec_limit):
                     raise ValueError
             if order_type in PASS_TRIGGER_REQUIRED_ORDER_TYPES:
                 trigger_price = schedule["params"].get("trigger_price")
-                if type(trigger_price) is not str or Decimal(trigger_price) <= 0:
+                if not _finite_positive(trigger_price):
                     raise ValueError
-                if "trigger_price" in spec and (
-                    type(spec["trigger_price"]) is not str
-                    or Decimal(trigger_price) != Decimal(spec["trigger_price"])
+                if "trigger_price" in spec and not _same_finite_decimal(
+                    trigger_price, spec["trigger_price"]
                 ):
                     raise ValueError
         else:
-            if (
-                spec_order_type not in (None, "limit")
-                or type(parent_limit) is not str
-                or Decimal(parent_limit) != Decimal(spec["limit_price"])
+            if spec_order_type not in (None, "limit") or not _same_finite_decimal(
+                parent_limit, spec.get("limit_price")
             ):
                 raise ValueError
     except (KeyError, TypeError, ValueError, ArithmeticError, FrozenAlgorithmPlanError) as error:
