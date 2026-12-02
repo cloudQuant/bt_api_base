@@ -165,12 +165,21 @@ class WebSocketConnection:
                 detail=f"Subscription limit exceeded for {subscription.topic}",
             )
 
+        # QA-03: register intent first, but roll the bookkeeping back if the
+        # send fails or is cancelled so quota and state stay consistent.
         self._subscriptions[subscription.id] = subscription
         self._subscription_count[subscription.topic] += 1
         self._stats["subscriptions_added"] += 1
 
-        # Send subscription message
-        await self._send_subscription(subscription)
+        try:
+            await self._send_subscription(subscription)
+        except BaseException:
+            self._subscriptions.pop(subscription.id, None)
+            self._subscription_count[subscription.topic] = max(
+                0, self._subscription_count[subscription.topic] - 1
+            )
+            self._stats["subscriptions_added"] -= 1
+            raise
 
         self.logger.debug(f"Subscribed: {subscription.id}")
 
@@ -183,8 +192,17 @@ class WebSocketConnection:
         self._subscription_count[subscription.topic] -= 1
         self._stats["subscriptions_removed"] += 1
 
-        # Send unsubscription message
-        await self._send_unsubscription(subscription)
+        # Send unsubscription message using the *actual* subscription
+        # parameters (topic/symbol the remote knows), not a re-derived form.
+        try:
+            await self._send_unsubscription(subscription)
+        except WebSocketError:
+            # The local entry is already gone; the connection is unhealthy and
+            # a reconnect will reconcile remote subscriptions.
+            self.logger.warning(
+                f"Unsubscribe send failed for {subscription_id}; "
+                "remote subscription will be reconciled on reconnect"
+            )
 
         self.logger.debug(f"Unsubscribed: {subscription_id}")
 
@@ -303,8 +321,9 @@ class WebSocketConnection:
         topic, symbol = self._extract_topic_symbol(message)
 
         if topic and symbol:
-            # Find relevant subscriptions
-            for subscription in self._subscriptions.values():
+            # QA-03: iterate over a stable snapshot so a callback that
+            # unsubscribes does not mutate the dict being iterated.
+            for subscription in tuple(self._subscriptions.values()):
                 if (
                     subscription.topic == topic
                     and subscription.symbol == symbol
@@ -519,7 +538,12 @@ class WebSocketManager(IConnectionManager):
         """Subscribe to WebSocket topic."""
         connection = await self.get_connection(exchange_name)
 
-        subscription_id = f"{exchange_name}_{topic}_{symbol}_{int(time.time())}"
+        # QA-03: a monotonic sequence keeps ids unique for same-second
+        # subscriptions of the same topic/symbol (two entries, two ids).
+        self._subscription_seq = getattr(self, "_subscription_seq", 0) + 1
+        subscription_id = (
+            f"{exchange_name}_{topic}_{symbol}_{self._subscription_seq}_{int(time.time())}"
+        )
         subscription = Subscription(
             id=subscription_id, topic=topic, symbol=symbol, params=params or {}, callback=callback
         )

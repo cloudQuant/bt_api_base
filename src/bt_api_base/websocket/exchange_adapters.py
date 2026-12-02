@@ -257,10 +257,22 @@ class OKXWebSocketAdapter(ExchangeWebSocketAdapter):
         return {"op": "subscribe", "args": [{"channel": channel, "instId": inst_id}]}
 
     def format_unsubscription_message(
-        self, subscription_id: str, topic: str, symbol: str
+        self,
+        subscription_id: str,
+        topic: str,
+        symbol: str,
+        params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Format OKX unsubscription message."""
-        return {"op": "unsubscribe", "args": [{"channel": topic, "instId": symbol}]}
+        """Format OKX unsubscription message.
+
+        QA-03: must target the *same* channel the subscription used, so the
+        generic topic goes through the identical mapping (``ticker`` ->
+        ``tickers``, ``kline`` -> ``candle<interval>``). ``params`` is optional
+        for backward compatibility; without it a ``kline`` topic falls back to
+        the default interval exactly like the subscription default.
+        """
+        channel = self._get_okx_channel(topic, params or {})
+        return {"op": "unsubscribe", "args": [{"channel": channel, "instId": symbol}]}
 
     def _get_okx_channel(self, topic: str, params: dict[str, Any]) -> str:
         """Convert generic topic to OKX channel."""
