@@ -125,7 +125,10 @@ class DIContainer:
         if not isinstance(annotation, str):
             return annotation
         try:
-            hints = typing.get_type_hints(owner.__init__ if isinstance(owner, type) else owner)
+            # ``inspect.isclass`` narrows for mypy where ``isinstance(x, type)``
+            # does not; the constructor is the unbound function for classes.
+            constructor: Any = owner.__init__ if inspect.isclass(owner) else owner
+            hints = typing.get_type_hints(constructor)
         except Exception:
             return annotation
         return hints.get(param_name, annotation)
