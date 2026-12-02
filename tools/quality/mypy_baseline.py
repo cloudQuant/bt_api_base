@@ -32,7 +32,14 @@ Behaviour
 * mypy's own failures (crash, bad config, ``error:`` lines without a ``[code]``)
   exit 2 and never pass silently.
 
-Exit codes: 0 pass (no new diagnostics), 1 new diagnostics, 2 mypy/tool error.
+* Diagnostic budget (``--max-occurrences N``, used by CI): the total number of
+  observed diagnostics may not exceed ``N`` *even if every one is baselined*.
+  The budget lives in the workflow, not in the JSON, so widening the baseline
+  with ``--update`` can never make CI pass on its own. Lower the budget in the
+  same commit that shrinks the baseline.
+* ``--update`` refuses to write a baseline that exceeds the budget.
+
+Exit codes: 0 pass, 1 new diagnostics / budget exceeded, 2 mypy/tool error.
 """
 
 from __future__ import annotations
@@ -208,7 +215,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--baseline", required=True, type=Path)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument(
-        "--update", action="store_true", help="rewrite the baseline from the observed diagnostics"
+        "--update",
+        action="store_true",
+        help="rewrite the baseline from the observed diagnostics (local tooling only; never in CI)",
+    )
+    parser.add_argument(
+        "--max-occurrences",
+        type=int,
+        default=None,
+        help="fail (exit 1) when the total number of observed diagnostics exceeds this budget, "
+        "even if every one of them is baselined; keep the budget in CI so a widened baseline "
+        "cannot silently pass",
     )
     parser.add_argument(
         "--move-map", action="append", default=[], help="OLD=NEW path re-key, repeatable"
@@ -267,6 +284,14 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     if args.update:
+        total = sum(r["occurrences"] for r in observed.values())
+        if args.max_occurrences is not None and total > args.max_occurrences:
+            print(
+                f"refusing to write baseline: {total} diagnostics exceed the budget "
+                f"{args.max_occurrences}; fix the new diagnostics first",
+                file=sys.stderr,
+            )
+            return 1
         _write_baseline(args.baseline, records, meta)
         print(f"baseline rewritten: {len(observed)} unique diagnostics -> {args.baseline}")
         return 0
@@ -276,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     baseline = _load_baseline(args.baseline)
     new, fixed, matched = compare(baseline, observed)
+    total = sum(r["occurrences"] for r in observed.values())
+    over_budget = args.max_occurrences is not None and total > args.max_occurrences
 
     report = {
         "tool": mypy_version,
@@ -286,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         "matched": len(matched),
         "new": new,
         "fixed": fixed,
+        "budget": args.max_occurrences,
+        "over_budget": over_budget,
     }
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
@@ -303,12 +332,25 @@ def main(argv: list[str] | None = None) -> int:
         f"mypy baseline: matched={len(matched)} new={len(new)} fixed={len(fixed)} "
         f"({report['observed_total']} diagnostics in {report['observed_unique']} unique records)"
     )
+    if over_budget:
+        print(
+            f"mypy diagnostic budget exceeded: {total} > {args.max_occurrences}; "
+            "the baseline may only shrink -- fix diagnostics instead of widening it",
+            file=sys.stderr,
+        )
+        return 1
     if new:
         print(
             "new mypy diagnostics are not allowed; fix them or review a baseline update in the same commit",
             file=sys.stderr,
         )
         return 1
+    if fixed:
+        print(
+            f"note: {sum(r['occurrences'] for r in fixed)} baseline diagnostic(s) no longer occur; "
+            "run tools/quality/mypy_baseline.py --update locally and commit the smaller baseline",
+            file=sys.stderr,
+        )
     return 0
 
 

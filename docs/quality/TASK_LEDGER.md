@@ -125,6 +125,8 @@
 - 45 条为零散长尾（每文件 ≤3 条）：`object` 入参的 `in`/`len`/`float`、`Optional` 比较（已验证非 None 但类型未表达）、`__new__` 重载、`auto_init_mixin` 的动态类构造。它们需要逐条人工判断是否隐藏真实边界，**不适合批量 cast**（最后一轮尝试净增 3 条，已回退）。
 - 验证：每个阶段全量测试 3,127 通过、wire golden 52/52 字节一致；无运行时行为变更（`cast` 零开销、`NoReturn`/`ClassVar` 仅注解、`isinstance` 守卫在 `is_finite()` 后不可达）。
 
+**CI 守护（2026-12-02 加固）**：`ci.yml` 的 mypy 步骤固定传入 `--max-occurrences 49`。预算放在 workflow 而非基线 JSON 里，因此用 `--update` 扩大基线无法让 CI 通过；`--update` 本身在超预算时拒绝写入。修复诊断后应在同一提交里 `--update` 基线**并**调低预算。三向验证：当前 exit 0；注入新诊断 exit 1；50 条 + 预算 49 时 `--update` 拒绝写入。
+
 **复查条件**：下次触及剩余 45 条所在文件时顺带处理；或 mypy 升级后重新评估。
 
 ## 3. 验收汇总

@@ -51,7 +51,9 @@ jobs:
       - name: Ruff format check
         run: ruff format --check src/ tools/
       - name: MyPy against reviewed baseline (new diagnostics fail)
-        run: python tools/quality/mypy_baseline.py --baseline tests/quality/mypy-baseline.json --report build/quality/mypy-report.json
+        # The budget is pinned here on purpose: a widened baseline cannot pass CI.
+        # Lower it in the same commit that shrinks tests/quality/mypy-baseline.json.
+        run: python tools/quality/mypy_baseline.py --baseline tests/quality/mypy-baseline.json --max-occurrences 49 --report build/quality/mypy-report.json
       - name: API inventory must not drift silently
         run: |
           python tools/quality/api_inventory.py --output build/quality/api-inventory.json --baseline-commit "${{ github.sha }}"
