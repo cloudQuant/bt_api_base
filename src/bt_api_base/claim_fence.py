@@ -17,7 +17,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 
 _READY = "READY"
 _UNAVAILABLE = "UNAVAILABLE"
@@ -759,13 +759,13 @@ class ClaimFence:
                 self._faulted = True
                 raise
 
-    def _writer_registered_locked(self, handle):
+    def _writer_registered_locked(self, handle: object) -> str:
         if type(handle) is not ClaimFenceWriter:
             raise _ExpectedRefusal("INVALID_HANDLE")
         entry = self._writer_handles.get(id(handle))
         if entry is None or entry[0] is not handle:
             raise _ExpectedRefusal("INVALID_HANDLE")
-        return entry[1]
+        return cast("str", entry[1])
 
     def _writer_begin(self, handle):
         ClaimFence._process(self)
@@ -839,7 +839,9 @@ class ClaimFence:
                 self._faulted = True
                 raise
 
-    def _writer_matches(self, handle, coordinator, domain, account, owner_generation):
+    def _writer_matches(
+        self, handle: object, coordinator: object, domain: str, account: str, owner_generation: str
+    ) -> bool:
         ClaimFence._process(self)
         if (
             coordinator is not self
@@ -1112,8 +1114,8 @@ class ClaimFenceWriter:
         return cast(
             "bool",
             ClaimFence._writer_matches(
-                self._coordinator,
-                self,
+                cast("Any", self._coordinator),
+                cast("ClaimFence", self),
                 cast("ClaimFence", coordinator),
                 domain,
                 account,

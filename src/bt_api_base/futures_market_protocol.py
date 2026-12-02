@@ -1196,7 +1196,7 @@ class FuturesMarketSnapshotCoverage:
                 field_name,
             )
             identities = cast(
-                "tuple[tuple[str, ...], ...]",
+                "tuple[Any, ...]",
                 tuple(_instrument_identity(item) for item in checked),
             )
             if len(set(identities)) != len(identities):

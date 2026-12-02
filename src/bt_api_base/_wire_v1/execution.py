@@ -105,7 +105,7 @@ def encode_strategy_command(payload: Any) -> dict[str, Any]:
                     data[name] = canonical_decimal(data[name])
         if type(payload) in (StrategySubmitCommand, StrategyCancelCommand):
             data["semantic_fingerprint"] = payload.semantic_fingerprint
-        return data
+        return cast("dict[str, Any]", data)
     except WireCodecError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):

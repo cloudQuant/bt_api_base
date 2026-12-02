@@ -53,7 +53,7 @@ import enum
 import hashlib
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from types import MappingProxyType
 from typing import Any, TypeAlias, cast
@@ -596,7 +596,10 @@ def schema_digest() -> str:
                 "fields": list(_TICK_FIELDS),
                 "instrument": list(_INSTRUMENT_FIELDS),
                 "decimals": sorted(_TICK_FLOATS),
-                "enums": {k: [m.value for m in v] for k, v in sorted(_TICK_ENUMS.items())},  # type: ignore[misc]
+                "enums": {
+                    k: [member.value for member in cast("Sequence[Any]", v)]
+                    for k, v in sorted(_TICK_ENUMS.items())
+                },
             },
             "bar": {"fields": list(_BAR_FIELDS)},
             "fill": {

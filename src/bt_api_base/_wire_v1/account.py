@@ -136,7 +136,7 @@ def encode_account_row(payload: Any, field: str, decimal_group: str) -> dict[str
     for name in ACCOUNT_DECIMALS[decimal_group]:
         if row[name] is not None:
             row[name] = canonical_decimal(row[name])
-    return data
+    return cast("dict[str, Any]", data)
 
 
 class _FromDict(Protocol):

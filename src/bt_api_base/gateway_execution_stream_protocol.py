@@ -741,7 +741,7 @@ class GatewayExecutionStreamPage:
             _fail()
         data["events"] = tuple(
             GatewayExecutionStreamEvent.from_mapping(
-                event, schema_version=cast("int", raw["schema_version"])
+                event, schema_version=cast("int", cast("dict[str, Any]", raw)["schema_version"])
             )
             for event in data["events"]
         )
