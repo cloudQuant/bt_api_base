@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import inspect
 import threading
+import typing
 from collections.abc import Callable
 from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import wraps
 from typing import Any, TypeVar, cast
 
@@ -24,6 +26,8 @@ __all__ = [
     "scoped",
     "inject",
     "inject_method",
+    "Deferred",
+    "is_deferred",
 ]
 
 
@@ -37,7 +41,18 @@ class DIContainer:
         self._singletons: dict[type, Any] = {}
         self._scoped_services: dict[type, Callable[[], Any]] = {}
         self._lock = threading.RLock()
-        self._current_scope: dict[type, Any] | None = None
+        # QA-05: the active scope lives per execution context (asyncio task or
+        # thread), not on the shared container, so overlapping tasks/threads
+        # never see each other's scoped instances.
+        self._scope_var: ContextVar[dict[type, Any] | None] = ContextVar(
+            "bt_api_base_di_scope", default=None
+        )
+
+    @property
+    def _current_scope(self) -> dict[type, Any] | None:
+        """Active scope of the *current* context (compatibility accessor)."""
+
+        return self._scope_var.get()
 
     def register_singleton(self, interface: type[T], implementation: type[T]) -> DIContainer:
         """Register a singleton service."""
@@ -99,30 +114,55 @@ class DIContainer:
 
             raise ValueError(f"Service {interface} not registered")
 
+    def _resolve_annotation(self, owner: Any, param_name: str, annotation: Any) -> Any:
+        """Resolve a possibly string (deferred) annotation to an actual type.
+
+        With ``from __future__ import annotations`` constructor annotations are
+        strings; ``typing.get_type_hints`` evaluates them in the owner's module
+        namespace (QA-07). Unresolvable annotations are returned unchanged.
+        """
+
+        if not isinstance(annotation, str):
+            return annotation
+        try:
+            hints = typing.get_type_hints(owner.__init__ if isinstance(owner, type) else owner)
+        except Exception:
+            return annotation
+        return hints.get(param_name, annotation)
+
     def _create_instance(self, implementation: type[T]) -> T:
-        """Create instance with dependency injection."""
-        # Get constructor signature
+        """Create instance, resolving constructor parameters from the container.
+
+        A parameter keeps its declared default when the dependency cannot be
+        resolved; only a required (no-default) parameter raises.
+        """
         sig = inspect.signature(implementation.__init__)
 
-        # Resolve constructor parameters
         kwargs = {}
         for param_name, param in sig.parameters.items():
-            if param_name == "self":
+            if param_name == "self" or param.kind in (
+                inspect.Parameter.VAR_POSITIONAL,
+                inspect.Parameter.VAR_KEYWORD,
+            ):
                 continue
 
-            # Try to resolve parameter from container
-            if param.annotation != inspect.Parameter.empty:
+            annotation = self._resolve_annotation(implementation, param_name, param.annotation)
+            if annotation is not inspect.Parameter.empty:
                 try:
-                    kwargs[param_name] = self.resolve(param.annotation)
+                    kwargs[param_name] = self.resolve(annotation)
+                    continue
                 except ValueError as exc:
-                    # Use default value if available
                     if param.default != inspect.Parameter.empty:
-                        kwargs[param_name] = param.default
-                    else:
-                        raise ValueError(
-                            f"Unable to resolve required dependency '{param_name}' "
-                            f"for {implementation.__name__}"
-                        ) from exc
+                        continue  # keep the declared default
+                    raise ValueError(
+                        f"Unable to resolve required dependency '{param_name}' "
+                        f"for {implementation.__name__}"
+                    ) from exc
+            if param.default == inspect.Parameter.empty:
+                raise ValueError(
+                    f"Unable to resolve required dependency '{param_name}' "
+                    f"for {implementation.__name__}: missing annotation"
+                )
 
         return implementation(**kwargs)
 
@@ -137,13 +177,16 @@ class DIContainer:
 
     @contextmanager
     def create_scope(self) -> Any:
-        """Create a new dependency scope."""
-        old_scope = self._current_scope
-        self._current_scope = {}
+        """Create a new dependency scope bound to the current context.
+
+        Nesting restores the previous scope on exit; sibling tasks or threads
+        entering their own scope get an independent instance table.
+        """
+        token = self._scope_var.set({})
         try:
             yield self
         finally:
-            self._current_scope = old_scope
+            self._scope_var.reset(token)
 
     def clear(self) -> None:
         """Clear all registered services."""
@@ -152,7 +195,7 @@ class DIContainer:
             self._factories.clear()
             self._singletons.clear()
             self._scoped_services.clear()
-            self._current_scope = None
+            self._scope_var.set(None)
 
 
 # Global container instance
@@ -194,28 +237,85 @@ def inject(interface: type[T]) -> T:
     return _global_container.resolve(interface)
 
 
+class _Deferred:
+    """Sentinel default for ``inject()``-style parameters (QA-07).
+
+    ``param: I = inject(I)`` resolves at *definition* time and captures the
+    instance current then, so re-registering the dependency never reaches
+    services created later. ``param: I = Deferred(I)`` keeps the call-site
+    ergonomics but resolves on construction: explicit arguments always win and
+    re-registration takes effect for every new instance.
+    """
+
+    __slots__ = ("interface",)
+
+    def __init__(self, interface: type[Any]) -> None:
+        self.interface = interface
+
+    def resolve(self) -> Any:
+        return _global_container.resolve(self.interface)
+
+
+def Deferred(interface: type[T]) -> Any:
+    """Return a lazily resolved default for ``interface`` (QA-07)."""
+
+    return _Deferred(interface)
+
+
+def is_deferred(value: Any) -> bool:
+    """Whether ``value`` is a :func:`Deferred` sentinel."""
+
+    return isinstance(value, _Deferred)
+
+
+def resolve_deferred(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Replace :func:`Deferred` sentinels in ``kwargs`` with resolved instances."""
+
+    return {k: (v.resolve() if isinstance(v, _Deferred) else v) for k, v in kwargs.items()}
+
+
 def inject_method(func: Callable[P, T]) -> Callable[P, T]:
     """Decorator to inject dependencies into method parameters."""
     sig = inspect.signature(func)
 
     @wraps(func)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
-        # Resolve parameters from container
+        # Bind what the caller supplied (positional *and* keyword); only the
+        # remaining parameters are resolved from the container (QA-07).
+        try:
+            bound = sig.bind_partial(*args, **kwargs)
+            supplied = set(bound.arguments)
+        except TypeError:
+            supplied = set(kwargs)
+            bound = None
+        if bound is not None:
+            for name, param in sig.parameters.items():
+                if param.kind is inspect.Parameter.VAR_KEYWORD and name in supplied:
+                    supplied.update(bound.arguments.get(name, {}))
+
         for param_name, param in sig.parameters.items():
-            if param_name in kwargs:
+            if param_name in supplied or param.kind in (
+                inspect.Parameter.VAR_POSITIONAL,
+                inspect.Parameter.VAR_KEYWORD,
+            ):
                 continue
 
-            if param.annotation != inspect.Parameter.empty:
+            annotation = _global_container._resolve_annotation(func, param_name, param.annotation)
+            if annotation is not inspect.Parameter.empty:
                 try:
-                    kwargs[param_name] = _global_container.resolve(param.annotation)
+                    kwargs[param_name] = _global_container.resolve(annotation)
+                    continue
                 except ValueError as exc:
                     if param.default != inspect.Parameter.empty:
-                        kwargs[param_name] = param.default
-                    else:
-                        raise ValueError(
-                            f"Unable to resolve required dependency '{param_name}' "
-                            f"for {func.__name__}"
-                        ) from exc
+                        continue  # keep the declared default
+                    raise ValueError(
+                        f"Unable to resolve required dependency '{param_name}' for {func.__name__}"
+                    ) from exc
+            if param.default == inspect.Parameter.empty:
+                raise ValueError(
+                    f"Unable to resolve required dependency '{param_name}' "
+                    f"for {func.__name__}: missing annotation"
+                )
 
         return func(*args, **kwargs)
 

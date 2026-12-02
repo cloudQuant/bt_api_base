@@ -23,7 +23,7 @@ from .async_context import (
     async_retry,
     async_timeout,
 )
-from .dependency_injection import inject, singleton
+from .dependency_injection import Deferred, resolve_deferred, singleton
 from .interfaces import (
     ICache,
     IConnectionManager,
@@ -443,12 +443,29 @@ class MarketDataService:
 
     def __init__(
         self,
-        connection_manager: IConnectionManager = inject(IConnectionManager),  # type: ignore[type-abstract]
-        cache_service: ICache = inject(ICache),  # type: ignore[type-abstract]
-        rate_limiter: IRateLimiter = inject(IRateLimiter),  # type: ignore[type-abstract]
-        event_bus: IEventBus = inject(IEventBus),  # type: ignore[type-abstract]
+        connection_manager: IConnectionManager = Deferred(IConnectionManager),  # type: ignore[type-abstract]
+        cache_service: ICache = Deferred(ICache),  # type: ignore[type-abstract]
+        rate_limiter: IRateLimiter = Deferred(IRateLimiter),  # type: ignore[type-abstract]
+        event_bus: IEventBus = Deferred(IEventBus),  # type: ignore[type-abstract]
     ) -> None:
         """__init__ method"""
+        _resolved = resolve_deferred(
+            {
+                "connection_manager": connection_manager,
+                "cache_service": cache_service,
+                "rate_limiter": rate_limiter,
+                "event_bus": event_bus,
+            }
+        )
+        connection_manager, cache_service, rate_limiter, event_bus = (
+            _resolved[k]
+            for k in (
+                "connection_manager",
+                "cache_service",
+                "rate_limiter",
+                "event_bus",
+            )
+        )
         self.connection_manager = connection_manager
         self.cache_service = cache_service
         self.rate_limiter = rate_limiter
@@ -532,11 +549,26 @@ class TradingService:
 
     def __init__(
         self,
-        connection_manager: IConnectionManager = inject(IConnectionManager),  # type: ignore[type-abstract]
-        event_bus: IEventBus = inject(IEventBus),  # type: ignore[type-abstract]
-        rate_limiter: IRateLimiter = inject(IRateLimiter),  # type: ignore[type-abstract]
+        connection_manager: IConnectionManager = Deferred(IConnectionManager),  # type: ignore[type-abstract]
+        event_bus: IEventBus = Deferred(IEventBus),  # type: ignore[type-abstract]
+        rate_limiter: IRateLimiter = Deferred(IRateLimiter),  # type: ignore[type-abstract]
     ) -> None:
         """__init__ method"""
+        _resolved = resolve_deferred(
+            {
+                "connection_manager": connection_manager,
+                "event_bus": event_bus,
+                "rate_limiter": rate_limiter,
+            }
+        )
+        connection_manager, event_bus, rate_limiter = (
+            _resolved[k]
+            for k in (
+                "connection_manager",
+                "event_bus",
+                "rate_limiter",
+            )
+        )
         self.connection_manager = connection_manager
         self.event_bus = event_bus
         self.rate_limiter = rate_limiter
@@ -590,11 +622,26 @@ class AccountService:
 
     def __init__(
         self,
-        connection_manager: IConnectionManager = inject(IConnectionManager),  # type: ignore[type-abstract]
-        cache_service: ICache = inject(ICache),  # type: ignore[type-abstract]
-        event_bus: IEventBus = inject(IEventBus),  # type: ignore[type-abstract]
+        connection_manager: IConnectionManager = Deferred(IConnectionManager),  # type: ignore[type-abstract]
+        cache_service: ICache = Deferred(ICache),  # type: ignore[type-abstract]
+        event_bus: IEventBus = Deferred(IEventBus),  # type: ignore[type-abstract]
     ) -> None:
         """__init__ method"""
+        _resolved = resolve_deferred(
+            {
+                "connection_manager": connection_manager,
+                "cache_service": cache_service,
+                "event_bus": event_bus,
+            }
+        )
+        connection_manager, cache_service, event_bus = (
+            _resolved[k]
+            for k in (
+                "connection_manager",
+                "cache_service",
+                "event_bus",
+            )
+        )
         self.connection_manager = connection_manager
         self.cache_service = cache_service
         self.event_bus = event_bus
