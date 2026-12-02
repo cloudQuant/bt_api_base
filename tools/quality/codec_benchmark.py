@@ -95,11 +95,13 @@ def main(argv: list[str] | None = None) -> int:
             "min_seconds": min(rounds),
             "us_per_round_trip": statistics.median(rounds) / args.iterations * 1e6,
         }
-        print(f"{kind:16s} median {results[kind]['us_per_round_trip']:7.2f} us/round-trip  rounds={[round(r, 5) for r in rounds]}")
+        print(
+            f"{kind:16s} median {results[kind]['us_per_round_trip']:7.2f} us/round-trip  rounds={[round(r, 5) for r in rounds]}"
+        )
 
     report = {
         "tool": "codec_benchmark.py",
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "generated_at": dt.datetime.now(dt.UTC).isoformat(),
         "environment": _env(),
         "warmup": args.warmup,
         "rounds": args.rounds,

@@ -3,14 +3,17 @@
 - 基线 commit：`2e15cf9`；候选：本轮工作树。日期：2026-12-02。
 - 原则：本轮是结构治理迭代，**不改交易语义、不合并语义未统一的两套实现**。每条决策附证据与复查条件；"保留"是可接受结论，但不是"测试已运行"。
 
-## ST-05 `core/services.py`（P2）— 阻塞，仅交付登记表
+## ST-05 `core/services.py`（P2）— 已拆分为私有包 + 门面
 
 | 项 | 结论 |
 | --- | --- |
-| 状态 | 阻塞**已解除**：QA-05/07 已修复（`2faa1bf`、`cf9ce93`，2026-12-02 第二轮）。本轮仍不拆分 `core/services.py`：按设计须先建立注册路径 / DI scope / 实例生命周期 / 关闭责任基线测试，再评估拆分。 |
-| 决策 | 不拆分 `core/services.py`。任何按基础设施/业务拆模块的改动都会触及 DI 注册与默认实例生命周期，在 QA-05/07 修复前无法证明等价。 |
-| 登记表（现状） | `ConnectionService`（L48，`async get_connection`）、`EventService`（L142：`publish`/`publish_async`/`subscribe`/`unsubscribe`，按 handler 是否协程函数分派）、`CacheService`（L286：全异步 `get/set/delete/clear`）、`RateLimitService`（L376），以及行情/交易/账户业务方法（`get_ticker` L465、`get_balance` L603 等）同文件混排。 |
-| 复查条件 | QA-05/07 修复并有独立提交后，先建立"注册路径 / DI scope / 实例生命周期 / 异常与关闭责任"基线测试，再评估拆分。 |
+| 前置 | QA-05/07 已修复（`2faa1bf`、`cf9ce93`）；本轮先建立 `tests/test_core_services_baseline.py`（19 用例）冻结注册路径、DI scope、实例生命周期与关闭责任。 |
+| 实施 | 7 个类按职责移入 `core/_services/{connection,events,cache,business}.py`；`core/services.py` 变为门面：re-export 全部类与历史隐式名（`asyncio`、`time`、`get_logger`、`Deferred`…），并把 `__module__` 固定为 `bt_api_base.core.services`，使 repr/pickle/`core/__init__` 重导出/`isinstance` 均不变。`@singleton` 注册仍在导入期发生。 |
+| 依赖方向 | 基础设施（connection/events/cache）不依赖业务；业务（business）只依赖接口 `I*` 并经 `Deferred` 解析；私有包不导入门面。 |
+| 下游 | 26 个同级 checkout **无一**直接导入 `core.services`（grep 命中均为 `ReadOnlyEventService` 等子串误匹配）；仅 `core/__init__` 重导出与本仓测试引用。 |
+| 证据 | 基线 19/19；既有 `test_services*`/`test_stage0_infrastructure` 通过；全量 3,127 通过；mypy 基线 210/210（修正了拆分后新位置上的 2 条 `no-any-return`，代码语义不变）；golden 52/52。 |
+| 保留的既有事实 | `ConnectionService` 与 `WebSocketManager` 都注册 `IConnectionManager`（后导入者覆盖）——冻结为测试，不在本轮改变；`CacheService`/`RateLimitService` 无关闭责任。 |
+| 复查条件 | 若后续要让 `WebSocketManager` 独占 `IConnectionManager`，需先与 SDK 的注入路径联测。 |
 
 ## ST-06 `containers/`（P3）— 保留，不扁平化
 

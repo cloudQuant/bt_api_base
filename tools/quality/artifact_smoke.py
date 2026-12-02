@@ -49,7 +49,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WIRE_MIN_MSGPACK = "1.1"
 
-SMOKE_SCRIPT = r'''
+SMOKE_SCRIPT = r"""
 import importlib, importlib.metadata as md, json, subprocess, sys, os, traceback
 
 REPORT = {"checks": [], "python": sys.version.split()[0], "executable": sys.executable,
@@ -171,7 +171,7 @@ except Exception:
     REPORT["fatal"] = traceback.format_exc()
     print("SMOKE_JSON=" + json.dumps(REPORT))
     sys.exit(1)
-'''
+"""
 
 
 def _sha256(path: Path) -> str:
@@ -185,7 +185,9 @@ def _run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
 def _build_wheel_from_sdist(sdist: Path, py: str, workdir: Path) -> Path:
     out = workdir / "sdist_wheel"
     out.mkdir(parents=True, exist_ok=True)
-    proc = _run([py, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "-w", str(out), str(sdist)])
+    proc = _run(
+        [py, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "-w", str(out), str(sdist)]
+    )
     if proc.returncode != 0 or not list(out.glob("*.whl")):
         # Fall back to build isolation (needs network for setuptools; usually cached).
         proc = _run([py, "-m", "pip", "wheel", "--no-deps", "-w", str(out), str(sdist)])
@@ -211,10 +213,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact", required=True, type=Path, help="wheel or sdist to install")
     parser.add_argument("--profile", choices=("core", "wire"), required=True)
     parser.add_argument("--report", required=True, type=Path)
-    parser.add_argument("--plugin-wheel", type=Path, default=None, help="prebuilt fixture plugin wheel")
-    parser.add_argument("--build-plugin-wheel", action="store_true", help="build the fixture plugin wheel from tests/fixtures/test_plugin")
-    parser.add_argument("--keep-env", action="store_true", help="do not delete the temporary environment")
-    parser.add_argument("--extra", action="append", default=[], help="additional extras to install (e.g. spdlog)")
+    parser.add_argument(
+        "--plugin-wheel", type=Path, default=None, help="prebuilt fixture plugin wheel"
+    )
+    parser.add_argument(
+        "--build-plugin-wheel",
+        action="store_true",
+        help="build the fixture plugin wheel from tests/fixtures/test_plugin",
+    )
+    parser.add_argument(
+        "--keep-env", action="store_true", help="do not delete the temporary environment"
+    )
+    parser.add_argument(
+        "--extra", action="append", default=[], help="additional extras to install (e.g. spdlog)"
+    )
     args = parser.parse_args(argv)
 
     artifact = args.artifact.resolve()
@@ -224,13 +236,15 @@ def main(argv: list[str] | None = None) -> int:
 
     report: dict[str, Any] = {
         "tool": "artifact_smoke.py",
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "generated_at": dt.datetime.now(dt.UTC).isoformat(),
         "driver_python": sys.version.split()[0],
         "driver_executable": sys.executable,
         "platform": platform.platform(),
         "machine": platform.machine(),
         "artifact": str(artifact),
-        "artifact_kind": "sdist" if artifact.suffixes[-1] == ".gz" or artifact.name.endswith(".tar.gz") else "wheel",
+        "artifact_kind": "sdist"
+        if artifact.suffixes[-1] == ".gz" or artifact.name.endswith(".tar.gz")
+        else "wheel",
         "artifact_sha256": _sha256(artifact),
         "profile": args.profile,
         "steps": [],
@@ -240,12 +254,17 @@ def main(argv: list[str] | None = None) -> int:
     env_dir = workdir / "venv"
     outside_cwd = workdir / "outside"
     outside_cwd.mkdir()
-    env_path_file = workdir / "env_path.txt"
     try:
         venv.create(env_dir, with_pip=True, system_site_packages=False)
-        py = str(env_dir / "bin" / "python") if os.name != "nt" else str(env_dir / "Scripts" / "python.exe")
+        py = (
+            str(env_dir / "bin" / "python")
+            if os.name != "nt"
+            else str(env_dir / "Scripts" / "python.exe")
+        )
         report["venv_python"] = py
-        report["steps"].append({"name": "create_venv", "ok": True, "detail": {"system_site_packages": False}})
+        report["steps"].append(
+            {"name": "create_venv", "ok": True, "detail": {"system_site_packages": False}}
+        )
 
         install_target: Path
         if report["artifact_kind"] == "sdist":
@@ -266,16 +285,43 @@ def main(argv: list[str] | None = None) -> int:
         pins = [f"msgpack>={WIRE_MIN_MSGPACK}"] if args.profile == "wire" else []
         cmd = [py, "-m", "pip", "install", "--disable-pip-version-check", spec, *pins]
         proc = _run(cmd)
-        report["steps"].append({"name": "install_artifact", "ok": proc.returncode == 0, "command": cmd, "output": (proc.stdout + proc.stderr)[-4000:]})
+        report["steps"].append(
+            {
+                "name": "install_artifact",
+                "ok": proc.returncode == 0,
+                "command": cmd,
+                "output": (proc.stdout + proc.stderr)[-4000:],
+            }
+        )
         if proc.returncode != 0:
             report["ok"] = False
             return 1
 
         if args.build_plugin_wheel or args.plugin_wheel:
-            plugin_wheel = args.plugin_wheel.resolve() if args.plugin_wheel else _build_plugin_wheel(py, workdir)
+            plugin_wheel = (
+                args.plugin_wheel.resolve()
+                if args.plugin_wheel
+                else _build_plugin_wheel(py, workdir)
+            )
             report["plugin_wheel"] = {"path": str(plugin_wheel), "sha256": _sha256(plugin_wheel)}
-            proc = _run([py, "-m", "pip", "install", "--disable-pip-version-check", "--no-deps", str(plugin_wheel)])
-            report["steps"].append({"name": "install_plugin", "ok": proc.returncode == 0, "output": (proc.stdout + proc.stderr)[-2000:]})
+            proc = _run(
+                [
+                    py,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--disable-pip-version-check",
+                    "--no-deps",
+                    str(plugin_wheel),
+                ]
+            )
+            report["steps"].append(
+                {
+                    "name": "install_plugin",
+                    "ok": proc.returncode == 0,
+                    "output": (proc.stdout + proc.stderr)[-2000:],
+                }
+            )
             if proc.returncode != 0:
                 report["ok"] = False
                 return 1
@@ -291,22 +337,37 @@ def main(argv: list[str] | None = None) -> int:
         for line in proc.stdout.splitlines():
             if line.startswith("SMOKE_JSON="):
                 smoke = json.loads(line[len("SMOKE_JSON=") :])
-        report["steps"].append({"name": "smoke", "ok": proc.returncode == 0, "exit": proc.returncode, "stderr": proc.stderr[-4000:]})
+        report["steps"].append(
+            {
+                "name": "smoke",
+                "ok": proc.returncode == 0,
+                "exit": proc.returncode,
+                "stderr": proc.stderr[-4000:],
+            }
+        )
         report["smoke"] = smoke
         checks = smoke["checks"] if smoke else []
         failed = [c for c in checks if not c["ok"]]
         report["checks"] = checks
         report["ok"] = bool(smoke) and smoke.get("ok", False) and proc.returncode == 0
         for c in checks:
-            print(("PASS " if c["ok"] else "FAIL ") + c["name"] + (f"  {c['detail']}" if not c["ok"] and c.get("detail") is not None else ""))
+            print(
+                ("PASS " if c["ok"] else "FAIL ")
+                + c["name"]
+                + (f"  {c['detail']}" if not c["ok"] and c.get("detail") is not None else "")
+            )
         if not smoke:
             print(proc.stdout[-2000:])
             print(proc.stderr[-2000:], file=sys.stderr)
-        print(f"artifact smoke: {'OK' if report['ok'] else 'FAILED'} ({len(checks) - len(failed)}/{len(checks)} checks)")
+        print(
+            f"artifact smoke: {'OK' if report['ok'] else 'FAILED'} ({len(checks) - len(failed)}/{len(checks)} checks)"
+        )
         return 0 if report["ok"] else 1
     finally:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.report.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         if not args.keep_env:
             import shutil
 

@@ -209,7 +209,7 @@ def render(modules: dict[str, dict], cycles: list[list[str]], package: str) -> s
         "| --- | --- | ---: |",
     ]
     edges: dict[tuple[str, str], int] = defaultdict(int)
-    for name, info in modules.items():
+    for info in modules.values():
         for dep in info["imports"]:
             if dep in modules:
                 edges[(info["domain"], modules[dep]["domain"])] += 1
@@ -257,7 +257,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="domain map / import graph")
     parser.add_argument("--src", type=Path, default=Path("src/bt_api_base"))
     parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument("--cycles", action="store_true", help="exit 1 when an import-time cycle exists")
+    parser.add_argument(
+        "--cycles", action="store_true", help="exit 1 when an import-time cycle exists"
+    )
     args = parser.parse_args(argv)
     modules = build(args.src, args.src.name)
     cycles = find_cycles(modules)

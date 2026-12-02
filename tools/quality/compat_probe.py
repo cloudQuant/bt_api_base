@@ -97,7 +97,9 @@ def _account_observation(*, canonical_decimals: bool = False):
     account = AccountKey("alpha", "venue-a", "paper", "account-a", None)
     resource = AccountResourceKey("future", "pool")
     instrument = MarketInstrumentKey("alpha", "venue-a", "paper", "future", "x", "X")
-    position = AccountPosition(resource, instrument, "net", quantity, "contracts", None, None, _TIME)
+    position = AccountPosition(
+        resource, instrument, "net", quantity, "contracts", None, None, _TIME
+    )
     balance = AccountBalance(resource, "USD", total, None, locked, _TIME)
     order = AccountOpenOrder(
         resource,
@@ -348,7 +350,9 @@ def _book():
         StrategyFinancialWatermark(kind, "acct-1", "gen-1", 5, 1_800_000_000_000_000_000)
         for kind in ("execution_outbox", "account_facts", "account_activity")
     )
-    cut = StrategyFinancialLedgerCut("acct-1", "strategy-ledger.v2", 1_800_000_000_000_000_001, marks)
+    cut = StrategyFinancialLedgerCut(
+        "acct-1", "strategy-ledger.v2", 1_800_000_000_000_000_001, marks
+    )
     return StrategyAccountBookSnapshot(
         strategy_ref="A",
         account_ref="acct-1",
@@ -439,7 +443,7 @@ def _buildable_kinds() -> list[str]:
     for kind in sorted(codec._KINDS):
         try:
             build_sample(kind)
-        except Exception:  # noqa: BLE001 - ImportError/AttributeError on old artifacts
+        except Exception:
             continue
         kinds.append(kind)
     return kinds
@@ -455,33 +459,220 @@ def _buildable_kinds() -> list[str]:
 REJECTIONS: tuple[dict[str, Any], ...] = (
     {"id": "tick-truncated", "kind": "tick", "op": "truncate", "expect": "WIRE_FRAME_INVALID"},
     {"id": "tick-trailing", "kind": "tick", "op": "trailing", "expect": "WIRE_TRAILING_BYTES"},
-    {"id": "tick-minor-plus-one", "kind": "tick", "op": "set", "where": "minor", "value": "+1", "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "tick-minor-negative", "kind": "tick", "op": "set", "where": "minor", "value": -1, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "tick-major-two", "kind": "tick", "op": "set", "where": "major", "value": 2, "expect": "WIRE_MAJOR_UNSUPPORTED"},
-    {"id": "tick-data-unknown-field", "kind": "tick", "op": "set", "where": ["data", "provider_private_binding"], "value": "x", "expect": "WIRE_FIELD_SET_INVALID"},
-    {"id": "tick-data-float", "kind": "tick", "op": "set", "where": ["data", "last_price"], "value": 1500.5, "expect": "WIRE_FLOAT_FORBIDDEN"},
-    {"id": "tick-data-noncanonical-decimal", "kind": "tick", "op": "set", "where": ["data", "last_price"], "value": "1.0", "expect": "WIRE_DECIMAL_INVALID"},
-    {"id": "tick-data-bad-enum", "kind": "tick", "op": "set", "where": ["data", "freshness_status"], "value": "NOPE", "expect": "WIRE_ENUM_INVALID"},
-    {"id": "tick-minor0-null-quality-ref", "kind": "tick", "op": "set_many", "sets": [("minor", 0), (["data", "quality_contract_ref"], None)], "expect": "WIRE_PAYLOAD_INVALID"},
-    {"id": "account-data-extra-field", "kind": "account", "op": "set", "where": ["data", "provider_private_binding"], "value": "ctp-front-1", "expect": "WIRE_FIELD_SET_INVALID"},
-    {"id": "account-minor-one", "kind": "account", "op": "set", "where": "minor", "value": 1, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "account-balance-noncanonical", "kind": "account", "op": "set", "where": ["data", "balances", 0, "total"], "value": "100.0", "expect": "WIRE_DECIMAL_INVALID"},
-    {"id": "account-balances-complete-int", "kind": "account", "op": "set", "where": ["data", "balances_complete"], "value": 1, "expect": "WIRE_PAYLOAD_INVALID"},
-    {"id": "execution_order-minor-two", "kind": "execution_order", "op": "set", "where": "minor", "value": 2, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "execution_trade-minor-two", "kind": "execution_trade", "op": "set", "where": "minor", "value": 2, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "strategy_submit-minor-four", "kind": "strategy_submit", "op": "set", "where": "minor", "value": 4, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "strategy_submit-fingerprint-tampered", "kind": "strategy_submit", "op": "set", "where": ["data", "semantic_fingerprint"], "value": "0" * 64, "expect": "WIRE_COMMAND_FINGERPRINT_MISMATCH"},
-    {"id": "strategy_submit-int64-overflow", "kind": "strategy_submit", "op": "set", "where": ["data", "valid_until_utc_ns"], "value": 2**63, "expect": "WIRE_INTEGER_RANGE"},
-    {"id": "strategy_account_book-minor-three", "kind": "strategy_account_book", "op": "set", "where": "minor", "value": 3, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "strategy_account_book-noncanonical", "kind": "strategy_account_book", "op": "set", "where": ["data", "positions", "SIM:X"], "value": "2.000", "expect": "WIRE_DECIMAL_INVALID"},
-    {"id": "strategy_result-minor-four", "kind": "strategy_result", "op": "set", "where": "minor", "value": 4, "expect": "WIRE_MINOR_UNSUPPORTED"},
-    {"id": "fill-schema-v1", "kind": "fill", "op": "set", "where": ["data", "schema"], "value": "managed_paper_fill.v1", "expect": "WIRE_SCHEMA_UNSUPPORTED"},
-    {"id": "fill-int64-overflow", "kind": "fill", "op": "set", "where": ["data", "event_sequence"], "value": 2**63, "expect": "WIRE_INTEGER_RANGE"},
-    {"id": "bar-data-extra-field", "kind": "bar", "op": "set", "where": ["data", "extra"], "value": 1, "expect": "WIRE_FIELD_SET_INVALID"},
-    {"id": "envelope-unknown-kind", "kind": "tick", "op": "set", "where": "kind", "value": "not_a_kind", "expect": "WIRE_KIND_INVALID"},
-    {"id": "envelope-schema-v2", "kind": "tick", "op": "set", "where": "schema_id", "value": "bt_api.wire.v2", "expect": "WIRE_SCHEMA_UNSUPPORTED"},
-    {"id": "envelope-unknown-key", "kind": "tick", "op": "set", "where": "trace", "value": 1, "expect": "WIRE_FIELD_SET_INVALID"},
-    {"id": "decoder-supported-minor-plus-one", "kind": "tick", "op": "decoder_minor", "value": "+1", "expect": "WIRE_MINOR_UNSUPPORTED"},
+    {
+        "id": "tick-minor-plus-one",
+        "kind": "tick",
+        "op": "set",
+        "where": "minor",
+        "value": "+1",
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "tick-minor-negative",
+        "kind": "tick",
+        "op": "set",
+        "where": "minor",
+        "value": -1,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "tick-major-two",
+        "kind": "tick",
+        "op": "set",
+        "where": "major",
+        "value": 2,
+        "expect": "WIRE_MAJOR_UNSUPPORTED",
+    },
+    {
+        "id": "tick-data-unknown-field",
+        "kind": "tick",
+        "op": "set",
+        "where": ["data", "provider_private_binding"],
+        "value": "x",
+        "expect": "WIRE_FIELD_SET_INVALID",
+    },
+    {
+        "id": "tick-data-float",
+        "kind": "tick",
+        "op": "set",
+        "where": ["data", "last_price"],
+        "value": 1500.5,
+        "expect": "WIRE_FLOAT_FORBIDDEN",
+    },
+    {
+        "id": "tick-data-noncanonical-decimal",
+        "kind": "tick",
+        "op": "set",
+        "where": ["data", "last_price"],
+        "value": "1.0",
+        "expect": "WIRE_DECIMAL_INVALID",
+    },
+    {
+        "id": "tick-data-bad-enum",
+        "kind": "tick",
+        "op": "set",
+        "where": ["data", "freshness_status"],
+        "value": "NOPE",
+        "expect": "WIRE_ENUM_INVALID",
+    },
+    {
+        "id": "tick-minor0-null-quality-ref",
+        "kind": "tick",
+        "op": "set_many",
+        "sets": [("minor", 0), (["data", "quality_contract_ref"], None)],
+        "expect": "WIRE_PAYLOAD_INVALID",
+    },
+    {
+        "id": "account-data-extra-field",
+        "kind": "account",
+        "op": "set",
+        "where": ["data", "provider_private_binding"],
+        "value": "ctp-front-1",
+        "expect": "WIRE_FIELD_SET_INVALID",
+    },
+    {
+        "id": "account-minor-one",
+        "kind": "account",
+        "op": "set",
+        "where": "minor",
+        "value": 1,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "account-balance-noncanonical",
+        "kind": "account",
+        "op": "set",
+        "where": ["data", "balances", 0, "total"],
+        "value": "100.0",
+        "expect": "WIRE_DECIMAL_INVALID",
+    },
+    {
+        "id": "account-balances-complete-int",
+        "kind": "account",
+        "op": "set",
+        "where": ["data", "balances_complete"],
+        "value": 1,
+        "expect": "WIRE_PAYLOAD_INVALID",
+    },
+    {
+        "id": "execution_order-minor-two",
+        "kind": "execution_order",
+        "op": "set",
+        "where": "minor",
+        "value": 2,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "execution_trade-minor-two",
+        "kind": "execution_trade",
+        "op": "set",
+        "where": "minor",
+        "value": 2,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "strategy_submit-minor-four",
+        "kind": "strategy_submit",
+        "op": "set",
+        "where": "minor",
+        "value": 4,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "strategy_submit-fingerprint-tampered",
+        "kind": "strategy_submit",
+        "op": "set",
+        "where": ["data", "semantic_fingerprint"],
+        "value": "0" * 64,
+        "expect": "WIRE_COMMAND_FINGERPRINT_MISMATCH",
+    },
+    {
+        "id": "strategy_submit-int64-overflow",
+        "kind": "strategy_submit",
+        "op": "set",
+        "where": ["data", "valid_until_utc_ns"],
+        "value": 2**63,
+        "expect": "WIRE_INTEGER_RANGE",
+    },
+    {
+        "id": "strategy_account_book-minor-three",
+        "kind": "strategy_account_book",
+        "op": "set",
+        "where": "minor",
+        "value": 3,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "strategy_account_book-noncanonical",
+        "kind": "strategy_account_book",
+        "op": "set",
+        "where": ["data", "positions", "SIM:X"],
+        "value": "2.000",
+        "expect": "WIRE_DECIMAL_INVALID",
+    },
+    {
+        "id": "strategy_result-minor-four",
+        "kind": "strategy_result",
+        "op": "set",
+        "where": "minor",
+        "value": 4,
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
+    {
+        "id": "fill-schema-v1",
+        "kind": "fill",
+        "op": "set",
+        "where": ["data", "schema"],
+        "value": "managed_paper_fill.v1",
+        "expect": "WIRE_SCHEMA_UNSUPPORTED",
+    },
+    {
+        "id": "fill-int64-overflow",
+        "kind": "fill",
+        "op": "set",
+        "where": ["data", "event_sequence"],
+        "value": 2**63,
+        "expect": "WIRE_INTEGER_RANGE",
+    },
+    {
+        "id": "bar-data-extra-field",
+        "kind": "bar",
+        "op": "set",
+        "where": ["data", "extra"],
+        "value": 1,
+        "expect": "WIRE_FIELD_SET_INVALID",
+    },
+    {
+        "id": "envelope-unknown-kind",
+        "kind": "tick",
+        "op": "set",
+        "where": "kind",
+        "value": "not_a_kind",
+        "expect": "WIRE_KIND_INVALID",
+    },
+    {
+        "id": "envelope-schema-v2",
+        "kind": "tick",
+        "op": "set",
+        "where": "schema_id",
+        "value": "bt_api.wire.v2",
+        "expect": "WIRE_SCHEMA_UNSUPPORTED",
+    },
+    {
+        "id": "envelope-unknown-key",
+        "kind": "tick",
+        "op": "set",
+        "where": "trace",
+        "value": 1,
+        "expect": "WIRE_FIELD_SET_INVALID",
+    },
+    {
+        "id": "decoder-supported-minor-plus-one",
+        "kind": "tick",
+        "op": "decoder_minor",
+        "value": "+1",
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+    },
 )
 
 
@@ -611,8 +802,9 @@ def _type_name(value: Any) -> str:
 
 
 def capture(manifest_path: Path, output_dir: Path) -> int:
-    import bt_api_base.wire_codec_v1 as codec
     import msgpack
+
+    import bt_api_base.wire_codec_v1 as codec
 
     output_dir.mkdir(parents=True, exist_ok=True)
     minor = codec.SUPPORTED_MINOR
@@ -692,7 +884,7 @@ def capture(manifest_path: Path, output_dir: Path) -> int:
         # current baseline; a historical artifact is a *producer* reference.
         manifest = {
             "probe_version": PROBE_VERSION,
-            "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+            "generated_at": _dt.datetime.now(_dt.UTC).isoformat(),
             "baseline_commit": commit,
             "environment": _env(),
             "samples": entries,
@@ -769,20 +961,23 @@ def capture(manifest_path: Path, output_dir: Path) -> int:
 
     manifest = {
         "probe_version": PROBE_VERSION,
-        "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+        "generated_at": _dt.datetime.now(_dt.UTC).isoformat(),
         "baseline_commit": commit,
         "environment": _env(),
         "samples": entries,
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     print(f"captured {len(entries)} samples -> {manifest_path}")
     return 0
 
 
 def verify(manifest_path: Path, output_dir: Path) -> int:
-    import bt_api_base.wire_codec_v1 as codec
     import msgpack
+
+    import bt_api_base.wire_codec_v1 as codec
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     sample_dir = manifest_path.parent
@@ -856,7 +1051,12 @@ def verify(manifest_path: Path, output_dir: Path) -> int:
                         # refused with WIRE_MINOR_UNSUPPORTED — not reinterpreted.
                         result["actual"] = error.code
                         fenced = _FENCED_BY_MINOR.get(entry["kind"])
-                        if historical and error.code == "WIRE_MINOR_UNSUPPORTED" and fenced is not None and entry["minor"] < fenced:
+                        if (
+                            historical
+                            and error.code == "WIRE_MINOR_UNSUPPORTED"
+                            and fenced is not None
+                            and entry["minor"] < fenced
+                        ):
                             result["verdict"] = "refused-as-declared"
                         else:
                             status = "fail"
@@ -927,7 +1127,7 @@ def verify(manifest_path: Path, output_dir: Path) -> int:
         except codec.WireCodecError as error:
             status = "fail"
             result["actual"] = f"WireCodecError:{error.code}"
-        except Exception as error:  # noqa: BLE001 - record every failure
+        except Exception as error:
             status = "fail"
             result["actual"] = f"{type(error).__name__}:{error}"
         result["status"] = status
@@ -945,7 +1145,7 @@ def verify(manifest_path: Path, output_dir: Path) -> int:
         failures += 1
     report = {
         "probe_version": PROBE_VERSION,
-        "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+        "generated_at": _dt.datetime.now(_dt.UTC).isoformat(),
         "manifest": str(manifest_path),
         "environment": env,
         "baseline_environment": manifest["environment"],

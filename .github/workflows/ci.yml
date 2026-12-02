@@ -47,9 +47,9 @@ jobs:
           pip install -r "$TOOLCHAIN"
           pip install -e ".[dev,wire]"
       - name: Ruff lint (zero tolerance)
-        run: ruff check src/
+        run: ruff check src/ tools/
       - name: Ruff format check
-        run: ruff format --check src/
+        run: ruff format --check src/ tools/
       - name: MyPy against reviewed baseline (new diagnostics fail)
         run: python tools/quality/mypy_baseline.py --baseline tests/quality/mypy-baseline.json --report build/quality/mypy-report.json
       - name: API inventory must not drift silently

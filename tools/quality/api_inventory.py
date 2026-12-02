@@ -116,11 +116,14 @@ def scan(src: Path, package: str, baseline_commit: str) -> dict[str, Any]:
         kinds = _definitions(tree)
         try:
             mod = importlib.import_module(module_name)
-        except Exception:  # noqa: BLE001 - optional deps may be absent
+        except Exception:
             mod = None
         for name, kind in sorted(kinds.items()):
             in_all = declared is not None and name in declared
-            public = in_all or (declared is None and not name.startswith("_"))
+            # Names outside __all__ remain reachable at runtime (``module.asyncio``);
+            # record them as implicit so the inventory reflects the real
+            # attribute surface, not only the declared one.
+            public = in_all or not name.startswith("_")
             if not public:
                 continue
             defined_module = None
@@ -153,7 +156,10 @@ def scan_consumers(siblings: Path, package: str, modules: set[str]) -> list[dict
         sha = _git(["git", "rev-parse", "--short", "HEAD"], repo)
         hits: dict[str, set[str]] = {}
         for path in repo.rglob("*.py"):
-            if any(part in {".venv", "build", "site-packages", ".git", "node_modules"} for part in path.parts):
+            if any(
+                part in {".venv", "build", "site-packages", ".git", "node_modules"}
+                for part in path.parts
+            ):
                 continue
             try:
                 text = path.read_text(encoding="utf-8", errors="ignore")
@@ -201,13 +207,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     package = args.src.name
-    commit = args.baseline_commit or _git(["git", "rev-parse", "--short", "HEAD"], Path.cwd()) or "unknown"
+    commit = (
+        args.baseline_commit
+        or _git(["git", "rev-parse", "--short", "HEAD"], Path.cwd())
+        or "unknown"
+    )
     result = scan(args.src, package, commit)
     modules = {s["module"] for s in result["symbols"]}
     consumers = scan_consumers(args.siblings, package, modules)
     inventory = {
         "baseline_commit": commit,
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "generated_at": dt.datetime.now(dt.UTC).isoformat(),
         "package": package,
         "python_requires": ">=3.11",
         "deprecation_policy": "No removal without a migration note; implicit re-exports are retained.",
@@ -223,8 +233,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(f"wrote {len(result['symbols'])} symbols, {len(consumers)} consumers -> {args.output}")
+        args.output.write_text(
+            json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(
+            f"wrote {len(result['symbols'])} symbols, {len(consumers)} consumers -> {args.output}"
+        )
         return 0
 
     committed = json.loads(args.check.read_text(encoding="utf-8"))

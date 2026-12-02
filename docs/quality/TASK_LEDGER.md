@@ -99,7 +99,7 @@
 | ST-01 (P1) | 完成：领域归属/依赖图 + 试点决策（不搬迁类） | `docs/quality/MODULE_DOMAIN_MAP.md` | 导入烟测 | 未提交（工作树，待用户审阅） | AC-15 |
 | ST-03 (P2) | 完成（仅基线）：导入顺序/循环依赖基线；**不拆** `service_protocol`（本轮仅基线） | 新增 `tests/test_service_protocol_import_order.py` | 见 ACCEPTANCE_RECORD_20261202.md | 未提交（工作树，待用户审阅） | AC-11、AC-13 |
 | ST-04 (P2) | 完成（仅 DTO 基线）：新增 futures DTO 契约测试；**不搬类** | 新增 `tests/test_futures_market_protocol_contract.py` | 见 ACCEPTANCE_RECORD_20261202.md | 未提交（工作树，待用户审阅） | AC-14 |
-| ST-05 (P2) | QA-05/07 已修复（`2faa1bf`），阻塞解除；本轮**仍不拆分** `core/services.py`——按设计须先建立注册路径/scope/实例生命周期基线测试，再评估拆分（后续工作） | 本表记录 + `STRUCTURE_DECISIONS.md` | DI 回归 11 用例 | — | 未提交 | AC-15 |
+| ST-05 (P2) | **已拆分**（`core/_services/{connection,events,cache,business}.py` + 门面，`__module__` 固定）：前置基线 19 用例冻结注册路径/scope/生命周期/关闭责任；26 个下游无直接引用 | `core/services.py`、新增 `core/_services/`、`tests/test_core_services_baseline.py` | 基线 19/19；既有服务测试通过；全量 3,127；mypy 210/210；golden 52/52 | 未提交 | AC-13、AC-15 |
 | ST-06 (P3) | 保留：containers 目录不扁平化（深层路径被测试与下游使用，收益不足） | 本表记录 | — | — | AC-15 |
 | ST-07 (P2) | 保留：两套 WebSocket 栈不合并；记录语义矩阵 | `docs/quality/STRUCTURE_DECISIONS.md` | — | 未提交（工作树，待用户审阅） | AC-13、AC-15 |
 | ST-08 (P2) | 保留：EventBus/EventService、cache/CacheService 不合并；记录对照 | `docs/quality/STRUCTURE_DECISIONS.md` | — | 未提交（工作树，待用户审阅） | AC-13、AC-15 |

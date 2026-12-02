@@ -21,9 +21,9 @@
 | AC-10 真实 wire 版本和严格解码 | P1 | **通过（minor 0/4/5）/ minor 1–3 阻塞** | 52 样例：12 stream + 9 typed part + 1 RPC map + 30 拒绝码，候选 wheel 逐字节重编码一致、digest 不变；历史制品 minor 0（`24e9685`）3/3、minor 4（`b332e33`）10/10（2 条按协议 `refused-as-declared`）；新→旧：旧版对全部 minor-5 帧 `WIRE_MINOR_UNSUPPORTED`。账户 RPC map 与流路径分别比对（非规范拼写 `WIRE_DECIMAL_NONCANONICAL`）。**阻塞**：minor 1/2/3 在 git 历史中无独立提交，PyPI 已发布版不含 wire 模块，无法取得真实旧制品；现有变异夹具只覆盖 minor 围栏码，不覆盖 1–3 的全部字段语义。 |
 | AC-11 service 与门面动态行为 | P1/P2 | **通过** | 导入顺序 4 组合子进程验证、msgpack 未被 digest/declaration 导入、`_CONTRACT_DIGEST_CACHE` 单元素；`schema_digest`/`_ACCOUNT_WIRE_SEMANTICS`/`_COST_DECIMALS`/`SUPPORTED_MINOR` 替换场景随 `test_wire_exit_gates.py`/`test_wire_account_codec.py`/`test_wire_strategy_account_book.py` 全部通过；`_wire_v1` 无顶层反向导入门面（AST 检查）。 |
 | AC-12 性能与资源 | P1 | **阻塞（环境噪声）** | 根因修复：私有编解码改为模块级导入（tick 单次 186→97 µs）。复测三轮（3/6/4 对交替，5×4000–5000 次/轮）：account 0.98、strategy_submit 0.84 通过；tick 中位比 1.16/1.06/1.21、spread 0.77–1.46 **不可判定**。复测期间系统负载 7–70（其他 Python 进程占 85%+ CPU）。原始数据 `.box-agent-scratch/bench*/`。后续：空闲机器上重跑 `codec_benchmark.py` 三对交替，阈值不放宽。 |
-| AC-13 service、事件、缓存、WebSocket | P2 | **通过（QA-03/05/07 修复后）** | QA-03（`0f7fa2d`）6 用例：发送失败/取消回滚、快照分发、单调 ID、OKX 频道一致；QA-05/07（`2faa1bf`）11 用例；事件/缓存两套实现仍保留（`STRUCTURE_DECISIONS.md`）。真实交易所 ACK 待下游联测。 |
+| AC-13 service、事件、缓存、WebSocket | P2 | **通过** | QA-03（`0f7fa2d`）6 用例；QA-05/07（`2faa1bf`）11 用例；ST-05 拆分前建立 19 用例基线（注册路径、scope、生命周期、关闭责任），拆分后基线与既有服务测试全部通过；事件/缓存两套实现仍保留（`STRUCTURE_DECISIONS.md`）。真实交易所 ACK 待下游联测。 |
 | AC-14 futures DTO 和 query 解码 | P2 | **通过（基线建立）** | 新增 22 用例：五 family 注册表、构造/非法值、`to_dict/from_dict`、精确类型、pickle 路径、负价格为合法有限小数（真实契约）。`query_protocol` 五种 family 的合法/非法结果测试**未新增**（本轮只建 DTO 基线，未搬类）。 |
-| AC-15 结构决策、文档和迁移清单 | P1/P2/P3 | **通过** | ST-01 领域图（190 模块、0 导入期循环、试点决策）；ST-02 实施并通过 AC-10/11；ST-03 导入基线；ST-04 DTO 基线；ST-05 阻塞（QA-05/07）；ST-06/07/08 保留并附矩阵与复查条件。 |
+| AC-15 结构决策、文档和迁移清单 | P1/P2/P3 | **通过** | ST-01 领域图（190 模块、0 循环）；ST-02 与 ST-05 均以“私有包 + 门面 + `__module__` 固定”实施并通过各自基线；ST-03 导入基线；ST-04 DTO 基线；ST-06/07/08 保留并附矩阵与复查条件。 |
 | AC-16 发布版本和历史文档 | P2 | **通过** | pyproject `dynamic = ["version"]` ← `_version.py`；metadata 测试断言 pyproject 无手写版本、运行时/元数据一致；classifier 3.11–3.14 齐全、`requires-python >=3.11` 未缩窄；历史文档以 `exclude_docs` 与现行契约区分、链接有效。 |
 
 ## 总体结论

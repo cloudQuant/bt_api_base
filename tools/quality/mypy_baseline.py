@@ -38,9 +38,7 @@ Exit codes: 0 pass (no new diagnostics), 1 new diagnostics, 2 mypy/tool error.
 from __future__ import annotations
 
 import argparse
-import collections
 import json
-import os
 import re
 import subprocess
 import sys
@@ -171,7 +169,9 @@ def compare(
         if record is None:
             fixed.append(expected)
         elif record["occurrences"] < expected["occurrences"]:
-            fixed.append({**expected, "occurrences": expected["occurrences"] - record["occurrences"]})
+            fixed.append(
+                {**expected, "occurrences": expected["occurrences"] - record["occurrences"]}
+            )
     return new, fixed, matched
 
 
@@ -181,7 +181,9 @@ def _load_baseline(path: Path) -> list[dict[str, Any]]:
 
 
 def _write_baseline(path: Path, records: list[dict[str, Any]], meta: dict[str, Any]) -> None:
-    aggregated = sorted(_aggregate(records).values(), key=lambda r: (r["path"], r["line"], r["code"]))
+    aggregated = sorted(
+        _aggregate(records).values(), key=lambda r: (r["path"], r["line"], r["code"])
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(
@@ -205,8 +207,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="mypy baseline comparator")
     parser.add_argument("--baseline", required=True, type=Path)
     parser.add_argument("--report", type=Path, default=None)
-    parser.add_argument("--update", action="store_true", help="rewrite the baseline from the observed diagnostics")
-    parser.add_argument("--move-map", action="append", default=[], help="OLD=NEW path re-key, repeatable")
+    parser.add_argument(
+        "--update", action="store_true", help="rewrite the baseline from the observed diagnostics"
+    )
+    parser.add_argument(
+        "--move-map", action="append", default=[], help="OLD=NEW path re-key, repeatable"
+    )
     parser.add_argument("--mypy-version", default=None, help="recorded in the baseline header")
     parser.add_argument("targets", nargs="*", default=["src/"])
     args = parser.parse_args(argv)
@@ -243,16 +249,21 @@ def main(argv: list[str] | None = None) -> int:
 
     observed = _aggregate(records)
     try:
-        mypy_version = args.mypy_version or subprocess.check_output(
-            [sys.executable, "-m", "mypy", "--version"], text=True
-        ).strip()
+        mypy_version = (
+            args.mypy_version
+            or subprocess.check_output(
+                [sys.executable, "-m", "mypy", "--version"], text=True
+            ).strip()
+        )
     except (OSError, subprocess.CalledProcessError):
         mypy_version = "unknown"
     meta = {
         "tool": mypy_version,
         "python_version": sys.version.split()[0],
         "config": "pyproject.toml [tool.mypy]",
-        "generated_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+        "generated_at": __import__("datetime")
+        .datetime.now(__import__("datetime").timezone.utc)
+        .isoformat(),
     }
 
     if args.update:
@@ -278,18 +289,25 @@ def main(argv: list[str] | None = None) -> int:
     }
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.report.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     for record in new:
         print(f"NEW  {record['path']}:{record['line']}: [{record['code']}] {record['message']}")
     for record in fixed:
-        print(f"FIXED {record['path']}:{record['line']}: [{record['code']}] ({record['occurrences']} fewer)")
+        print(
+            f"FIXED {record['path']}:{record['line']}: [{record['code']}] ({record['occurrences']} fewer)"
+        )
     print(
         f"mypy baseline: matched={len(matched)} new={len(new)} fixed={len(fixed)} "
         f"({report['observed_total']} diagnostics in {report['observed_unique']} unique records)"
     )
     if new:
-        print("new mypy diagnostics are not allowed; fix them or review a baseline update in the same commit", file=sys.stderr)
+        print(
+            "new mypy diagnostics are not allowed; fix them or review a baseline update in the same commit",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
