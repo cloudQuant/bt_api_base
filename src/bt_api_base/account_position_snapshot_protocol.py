@@ -294,8 +294,8 @@ class AccountPositionSnapshot:
     @property
     def generation(self) -> str | None:
         if self.query_snapshot is not None:
-            return self.query_snapshot.generation
-        return None if self.receipt is None else self.receipt.generation
+            return cast("str", self.query_snapshot.generation)
+        return None if self.receipt is None else cast("str", self.receipt.generation)
 
     @property
     def session_ref(self) -> str | None:
@@ -337,17 +337,19 @@ class AccountPositionSnapshot:
     @property
     def session_bound(self) -> bool:
         session = self.session_snapshot
+        if type(session) is not AccountSessionSnapshot:
+            return False
+        bound = cast("AccountSessionSnapshot", session)
         return bool(
-            type(session) is AccountSessionSnapshot
-            and session.exchange_name == self.exchange_name
-            and session.available is True
-            and session.connected is True
-            and session.authenticated is True
-            and session.session_ref
+            bound.exchange_name == self.exchange_name
+            and bound.available is True
+            and bound.connected is True
+            and bound.authenticated is True
+            and bound.session_ref
             and self.source_ref is not None
-            and session.source_ref == self.source_ref
+            and bound.source_ref == self.source_ref
             and self.generation is not None
-            and session.generation == self.generation
+            and bound.generation == self.generation
             and not self.session_blockers
         )
 

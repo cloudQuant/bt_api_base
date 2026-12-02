@@ -17,6 +17,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Any, cast
 
 DEPLOYMENT_EVIDENCE_SCHEMA_VERSION = "bt-api-deployment-evidence/v1"
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
@@ -67,7 +68,7 @@ def _string_collection(value: object, field_name: str) -> tuple[str, ...]:
         raise DeploymentEvidenceError(
             field_name + " must be a tuple, list, set, or frozenset of strings"
         )
-    items = tuple(value)
+    items: tuple[Any, ...] = tuple(value)  # type: ignore[arg-type]
     if any(type(item) is not str for item in items):
         raise DeploymentEvidenceError(field_name + " must contain only strings")
     return items
@@ -83,7 +84,7 @@ def _timestamp(value: object, field_name: str) -> float:
     if type(value) not in (int, float):
         raise DeploymentEvidenceError("invalid " + field_name)
     try:
-        normalized = float(value)
+        normalized = float(cast("int | float", value))
     except OverflowError:
         raise DeploymentEvidenceError("invalid " + field_name) from None
     if not math.isfinite(normalized):
@@ -112,8 +113,9 @@ def _snapshot_json(value: object, path: str = "") -> object:
             snapshot[key] = _snapshot_json(nested, path + key + ".")
         return snapshot
     if type(value) in (list, tuple):
+        items = cast("list[Any] | tuple[Any, ...]", value)
         return [
-            _snapshot_json(nested, path + str(index) + ".") for index, nested in enumerate(value)
+            _snapshot_json(nested, path + str(index) + ".") for index, nested in enumerate(items)
         ]
     raise DeploymentEvidenceError("unsupported JSON type at " + (path or "payload"))
 
@@ -322,28 +324,29 @@ class StrategyDeploymentEvidence:
         }
         if not isinstance(raw, Mapping) or any(type(key) is not str for key in raw):
             raise DeploymentEvidenceError("invalid evidence wire fields")
-        if set(raw) != expected or not isinstance(raw.get("producer"), Mapping):
+        fields: dict[str, Any] = cast("dict[str, Any]", raw)
+        if set(raw) != expected or not isinstance(fields.get("producer"), Mapping):
             raise DeploymentEvidenceError("invalid evidence wire fields")
-        producer = raw["producer"]
+        producer = cast("Mapping[str, Any]", fields["producer"])
         if any(type(key) is not str for key in producer):
             raise DeploymentEvidenceError("invalid producer wire fields")
         if set(producer) != {"commit", "product", "version", "wheel_sha256"}:
             raise DeploymentEvidenceError("invalid producer wire fields")
         return cls(
-            evidence_id=raw["evidence_id"],
+            evidence_id=fields["evidence_id"],
             producer_product=producer["product"],
             producer_version=producer["version"],
             producer_commit=producer["commit"],
             producer_wheel_sha256=producer["wheel_sha256"],
-            tenant_id=raw["tenant_id"],
-            strategy_id=raw["strategy_id"],
-            artifact_sha256=raw["artifact_sha256"],
-            config_effective_digest=raw["config_effective_digest"],
-            review_status=raw["review_status"],
-            created_at=raw["created_at"],
-            expires_at=raw["expires_at"],
-            metadata=raw["metadata"],
-            schema_version=raw["schema_version"],
+            tenant_id=fields["tenant_id"],
+            strategy_id=fields["strategy_id"],
+            artifact_sha256=fields["artifact_sha256"],
+            config_effective_digest=fields["config_effective_digest"],
+            review_status=fields["review_status"],
+            created_at=fields["created_at"],
+            expires_at=fields["expires_at"],
+            metadata=fields["metadata"],
+            schema_version=fields["schema_version"],
         )
 
 

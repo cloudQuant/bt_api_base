@@ -14,10 +14,8 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from enum import unique
+from enum import StrEnum, unique
 from typing import Any, Literal
-
-from bt_api_base._compat import StrEnum
 
 __all__ = [
     "RateLimitType",

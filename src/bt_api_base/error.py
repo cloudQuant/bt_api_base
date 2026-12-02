@@ -16,10 +16,9 @@ from __future__ import annotations
 
 import importlib
 from dataclasses import dataclass, field
-from enum import Enum, unique
+from enum import Enum, StrEnum, unique
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-from bt_api_base._compat import StrEnum
 from bt_api_base.exceptions import (
     AuthenticationError,
     BtApiError,

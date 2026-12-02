@@ -7,9 +7,7 @@ Capability  —
 
 from __future__ import annotations
 
-from enum import unique
-
-from bt_api_base._compat import StrEnum
+from enum import StrEnum, unique
 
 
 @unique

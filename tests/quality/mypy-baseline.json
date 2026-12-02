@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T08:58:22.555041+00:00",
+  "generated_at": "2026-12-02T09:08:27.757882+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -76,70 +76,6 @@
       "symbol": "generation",
       "line": 66,
       "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"str | None\"",
-      "symbol": "generation",
-      "line": 297,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"exchange_name\"",
-      "symbol": "session_bound",
-      "line": 342,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"available\"",
-      "symbol": "session_bound",
-      "line": 343,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"connected\"",
-      "symbol": "session_bound",
-      "line": 344,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"authenticated\"",
-      "symbol": "session_bound",
-      "line": 345,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"session_ref\"",
-      "symbol": "session_bound",
-      "line": 346,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"source_ref\"",
-      "symbol": "session_bound",
-      "line": 348,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"generation\"",
-      "symbol": "session_bound",
-      "line": 350,
-      "occurrences": 1
     },
     {
       "path": "src/bt_api_base/account_protocol.py",
@@ -218,7 +154,7 @@
       "code": "arg-type",
       "message": "Argument 1 to \"Path\" has incompatible type \"Traversable\"; expected \"str | PathLike[str]\"",
       "symbol": "get_exchange_config_path",
-      "line": 286,
+      "line": 284,
       "occurrences": 1
     },
     {
@@ -318,150 +254,6 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"tuple\" has incompatible type \"object\"; expected \"Iterable[Never]\"",
-      "symbol": "_string_collection",
-      "line": 70,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"items\"",
-      "symbol": "_string_collection",
-      "line": 70,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"float\" has incompatible type \"object\"; expected \"str | Buffer | SupportsFloat | SupportsIndex\"",
-      "symbol": "_timestamp",
-      "line": 86,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"nested\"",
-      "symbol": "_snapshot_json",
-      "line": 115,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"enumerate\" has incompatible type \"object\"; expected \"Iterable[Never]\"",
-      "symbol": "_snapshot_json",
-      "line": 116,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
-      "symbol": "from_dict",
-      "line": 328,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "call-overload",
-      "message": "No overload variant of \"set\" matches argument type \"object\"",
-      "symbol": "from_dict",
-      "line": 330,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"evidence_id\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 333,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "index",
-      "message": "Value of type \"object\" is not indexable",
-      "symbol": "from_dict",
-      "line": 334,
-      "occurrences": 4
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"tenant_id\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 338,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"strategy_id\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 339,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"artifact_sha256\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 340,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"config_effective_digest\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 341,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"review_status\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 342,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"created_at\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"float\"",
-      "symbol": "from_dict",
-      "line": 343,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"expires_at\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"float\"",
-      "symbol": "from_dict",
-      "line": 344,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"metadata\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"Mapping[str, object]\"",
-      "symbol": "from_dict",
-      "line": 345,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/deployment_evidence.py",
-      "code": "arg-type",
-      "message": "Argument \"schema_version\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
-      "symbol": "from_dict",
-      "line": 346,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/direct_cancel_protocol.py",
       "code": "arg-type",
       "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
@@ -524,30 +316,6 @@
       "symbol": "send_email",
       "line": 127,
       "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/error.py",
-      "code": "arg-type",
-      "message": "Argument \"category\" to \"__init__\" of \"UnifiedError\" has incompatible type \"str\"; expected \"ErrorCategory\"",
-      "symbol": "__init__",
-      "line": 206,
-      "occurrences": 4
-    },
-    {
-      "path": "src/bt_api_base/error.py",
-      "code": "arg-type",
-      "message": "Argument \"category\" to \"UnifiedError\" has incompatible type \"str\"; expected \"ErrorCategory\"",
-      "symbol": "translate",
-      "line": 352,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/error.py",
-      "code": "return-value",
-      "message": "Incompatible return value type (got \"str\", expected \"ErrorCategory\")",
-      "symbol": "_get_category",
-      "line": 364,
-      "occurrences": 7
     },
     {
       "path": "src/bt_api_base/execution_capacity_protocol.py",
@@ -846,86 +614,6 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"nested_identity_fields\"",
-      "symbol": "LegacyNormalizationPolicy",
-      "line": 100,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"bool\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 231,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"str\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 232,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str]\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 270,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 355,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str]\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 356,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str, str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str, str, str]\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 358,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, ... <9 more items>]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str, str, str, str]\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 368,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str, str]\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 381,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/normalization_policy.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[()]\")",
-      "symbol": "LegacyOrderProvenancePolicy",
-      "line": 383,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/order_position_evidence_protocol.py",
       "code": "arg-type",
       "message": "Argument 1 to \"float\" has incompatible type \"object\"; expected \"str | Buffer | SupportsFloat | SupportsIndex\"",
@@ -955,14 +643,6 @@
       "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"str | None\"; expected \"str\"",
       "symbol": "__post_init__",
       "line": 564,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/rate_limiter.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"RateLimitScope\")",
-      "symbol": "RateLimitRule",
-      "line": 58,
       "occurrences": 1
     },
     {

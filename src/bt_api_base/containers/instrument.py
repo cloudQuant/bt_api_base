@@ -11,10 +11,8 @@ import dataclasses
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
-from enum import unique
+from enum import StrEnum, unique
 from typing import Any
-
-from bt_api_base._compat import StrEnum
 
 
 @unique

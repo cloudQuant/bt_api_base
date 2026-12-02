@@ -1,6 +1,8 @@
 """Shared legacy defaults for explicitly declared provider normalization."""
 
+from collections.abc import Mapping
 from types import MappingProxyType
+from typing import ClassVar
 
 from bt_api_base.order_identity_fields import LEGACY_ORDER_IDENTITY_FIELDS
 from bt_api_base.order_provenance_fields import ORDER_ENVELOPE_FIELDS
@@ -19,15 +21,15 @@ class LegacyNormalizationPolicy:
 
     # The selected provider must declare its status and fee field candidates.
     order_status_fields = None
-    trade_fee_fields = None
+    trade_fee_fields: ClassVar[tuple[str, ...] | None] = None
     trade_id_fields = None
 
     # Every route explicitly chooses whether placements require the mode fence.
-    position_mode_placement_guard_required = None
+    position_mode_placement_guard_required: ClassVar[bool | None] = None
 
     # Each provider declares whether non-default risk position dimensions
     # require a source projection and, if needed, supplies that projection.
-    risk_position_dimensions_require_projection = None
+    risk_position_dimensions_require_projection: ClassVar[bool | None] = None
     risk_position_dimensions_projector = None
 
     # Provider-owned protected quote schema, if supported.
@@ -56,7 +58,7 @@ class LegacyNormalizationPolicy:
     # Result collection keys are provider-declared; this is the neutral default.
     result_collection_fields = ("data",)
     # Native acknowledgement codes must be selected by the provider.
-    position_mode_ack_code = None
+    position_mode_ack_code: ClassVar[str | None] = None
     trade_authority = False
     # Retain legacy candidates until each provider declares its own source
     # fields; this selection does not establish instrument identity.
@@ -93,16 +95,16 @@ class LegacyNormalizationPolicy:
     )
     position_mode_boolean_field = None
     permission_fields = ("trading_permissions",)
-    can_trade_fields = ("can_trade",)
+    can_trade_fields: ClassVar[tuple[str, ...]] = ("can_trade",)
     # A route must explicitly select its own or the historical identity fields.
     identity_nested_field = None
     identity_fields = None
-    nested_identity_fields = MappingProxyType({})
-    position_mode_fields = ("position_mode",)
+    nested_identity_fields: ClassVar[Mapping[str, str]] = MappingProxyType({})
+    position_mode_fields: ClassVar[tuple[str, ...]] = ("position_mode",)
     position_mode_aliases = MappingProxyType(
         {"oneway": "net", "one_way": "net", "hedge": "dual_side", "hedge_mode": "dual_side"}
     )
-    event_id_fields = ("event_id", "trade_id", "fill_id", "order_id")
+    event_id_fields: ClassVar[tuple[str, ...]] = ("event_id", "trade_id", "fill_id", "order_id")
     exchange_time_fields = (
         "exchange_time",
         "timestamp",
@@ -111,10 +113,16 @@ class LegacyNormalizationPolicy:
         "event_time_utc",
         "timestamp_ms",
     )
-    event_audit_fields = ("sequence", "sequence_id", "previous_sequence", "checksum", "action")
-    orderbook_sequence_fields = ("sequence", "sequence_id", "update_id")
-    orderbook_previous_fields = ("previous_sequence", "prev_sequence")
-    orderbook_delta_predecessor_fields = ()
+    event_audit_fields: ClassVar[tuple[str, ...]] = (
+        "sequence",
+        "sequence_id",
+        "previous_sequence",
+        "checksum",
+        "action",
+    )
+    orderbook_sequence_fields: ClassVar[tuple[str, ...]] = ("sequence", "sequence_id", "update_id")
+    orderbook_previous_fields: ClassVar[tuple[str, ...]] = ("previous_sequence", "prev_sequence")
+    orderbook_delta_predecessor_fields: ClassVar[tuple[str, ...]] = ()
     tick_bid_fields = ("bid_price", "bid")
     tick_ask_fields = ("ask_price", "ask")
     tick_price_fields = ("price", "last_price", "last")
@@ -150,7 +158,7 @@ class LegacyNormalizationPolicy:
     instrument_contract_multiplier_field = None
     instrument_linear_type_field = None
     instrument_perpetual_type_field = None
-    balance_nested_fields = ("assets", "balances")
+    balance_nested_fields: ClassVar[tuple[str, ...]] = ("assets", "balances")
     balance_fields = MappingProxyType(
         {
             "currency": ("currency", "asset", "account_type", "symbol_name", "symbol"),
