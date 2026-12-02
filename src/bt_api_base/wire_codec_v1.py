@@ -54,10 +54,19 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Any
 
+from bt_api_base._wire_v1 import account as _account_codec
+from bt_api_base._wire_v1 import book as _book_codec
+from bt_api_base._wire_v1 import execution as _execution_codec
+from bt_api_base._wire_v1 import market as _market_codec
+from bt_api_base._wire_v1.common import canonical_decimal, parse_decimal
+from bt_api_base._wire_v1.errors import WireCodecError as _WireCodecError
+from bt_api_base.account_book_protocol import (
+    StrategyAccountBookSnapshot,
+)
 from bt_api_base.account_protocol import (
     AccountBalance,
     AccountKey,
@@ -66,12 +75,6 @@ from bt_api_base.account_protocol import (
     AccountPosition,
     AccountResourceKey,
     AccountValuation,
-)
-from bt_api_base.account_book_protocol import (
-    StrategyAccountBookSnapshot,
-    StrategyFinancialLedgerCut,
-    StrategyFinancialWatermark,
-    StrategyPositionCost,
 )
 from bt_api_base.account_row_observation_protocol import (
     AccountOpenOrderObservation,
@@ -88,11 +91,8 @@ from bt_api_base.execution_row_observation_protocol import (
     AccountExecutionTradeObservation,
 )
 from bt_api_base.market_history_protocol import MarketBar
-from bt_api_base.market_protocol import MarketInstrumentKey
 from bt_api_base.market_tick_protocol import (
     MARKET_TICK_SCHEMA_VERSION,
-    MarketClockQuality,
-    MarketFreshnessStatus,
     MarketTickPayload,
 )
 from bt_api_base.paper_fill_protocol import (
@@ -148,12 +148,12 @@ ACCOUNT_OBSERVATION_MAP_SCHEMA = "bt_api.account.observation.map"
 _ACCOUNT_OBSERVATION_MAP_VERSION = 1
 
 
-class WireCodecError(ValueError):
-    """Finite, value-free wire contract failure."""
-
-    def __init__(self, code: str) -> None:
-        self.code = code
-        super().__init__(code)
+# ``WireCodecError`` is defined in ``_wire_v1.errors`` so the private codecs
+# can import it at module level (no cycle); it is re-exported here and its
+# ``__module__`` pinned to the historical public path so repr, pickling and
+# import identity are unchanged.
+WireCodecError = _WireCodecError
+WireCodecError.__module__ = __name__
 
 
 @dataclasses.dataclass(frozen=True)
@@ -239,186 +239,77 @@ class WireMessageV1:
 
 
 # ---------------------------------------------------------------------------
-# Decimal grammar
+# Decimal grammar (implemented in _wire_v1.common; re-exported for callers)
 # ---------------------------------------------------------------------------
 
 
-def canonical_decimal(value: Any) -> str:
-    """Return the canonical v1 decimal lexeme for a finite number."""
-
-    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal, str)):
-        raise WireCodecError("WIRE_DECIMAL_INVALID")
-    try:
-        number = Decimal(repr(value)) if isinstance(value, float) else Decimal(value)
-    except (InvalidOperation, ValueError):
-        raise WireCodecError("WIRE_DECIMAL_INVALID") from None
-    if not number.is_finite():
-        raise WireCodecError("WIRE_DECIMAL_INVALID")
-    if number == 0:
-        return "0"
-    # Bound the exponent before formatting: a huge exponent would otherwise
-    # expand into an enormous string before the length check (plan §8.2).
-    sign_digits_exponent = number.as_tuple()
-    digits = sign_digits_exponent.digits
-    trailing = len(digits) - len(bytes(digits).rstrip(b"\x00"))
-    if (
-        number.adjusted() >= _MAX_DECIMAL_CHARS
-        or sign_digits_exponent.exponent + trailing < -_MAX_DECIMAL_CHARS
-    ):
-        raise WireCodecError("WIRE_DECIMAL_INVALID")
-    text = format(number, "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    if not _DECIMAL_RE.fullmatch(text) or len(text) > _MAX_DECIMAL_CHARS:
-        raise WireCodecError("WIRE_DECIMAL_INVALID")
-    return text
-
-
-def parse_decimal(text: Any) -> Decimal:
-    """Parse a canonical v1 decimal lexeme; anything else is rejected."""
-
-    if (
-        type(text) is not str
-        or len(text) > _MAX_DECIMAL_CHARS
-        or text == "-0"
-        or not _DECIMAL_RE.fullmatch(text)
-    ):
-        raise WireCodecError("WIRE_DECIMAL_INVALID")
-    return Decimal(text)
-
-
 # ---------------------------------------------------------------------------
-# Kind registry
+# Kind registry (conversions live in _wire_v1.*; tables are re-exported here
+# because tests and schema_digest read them from this module)
 # ---------------------------------------------------------------------------
 
-_TICK_FLOATS = frozenset(
-    {
-        "last_price",
-        "bid_price",
-        "ask_price",
-        "bid_size",
-        "ask_size",
-        "lower_limit",
-        "upper_limit",
-        "turnover",
-        "open_interest",
-        "delta_volume",
-        "cumulative_volume",
-        "source_clock_error_ms",
-        "receive_clock_error_ms",
-    }
-)
-_TICK_ENUMS = {
-    "source_clock_quality": MarketClockQuality,
-    "receive_clock_quality": MarketClockQuality,
-    "freshness_status": MarketFreshnessStatus,
-}
-_TICK_TUPLES = frozenset({"freshness_reason_codes", "quality_flags"})
-_TICK_FIELDS = tuple(f.name for f in dataclasses.fields(MarketTickPayload))
-_INSTRUMENT_FIELDS = tuple(f.name for f in dataclasses.fields(MarketInstrumentKey))
-_BAR_FIELDS = tuple(f.name for f in dataclasses.fields(MarketBar))
+# Re-exported under the historical private names: tests read/replace these
+# attributes on this module and schema_digest() looks them up here.
+
+_ACCOUNT_DECIMALS = _account_codec.ACCOUNT_DECIMALS
+_account_decimal_fields = _account_codec.account_decimal_fields
+_check_account_declared_state = _account_codec.check_account_declared_state
+_encode_account = _account_codec.encode_account
+_decode_account = _account_codec.decode_account
+_encode_account_row = _account_codec.encode_account_row
+_decode_account_row = _account_codec.decode_account_row
+_encode_position = _account_codec.encode_position
+_decode_position = _account_codec.decode_position
+_encode_open_order = _account_codec.encode_open_order
+_decode_open_order = _account_codec.decode_open_order
+
+_BOOK_FIELDS = _book_codec.BOOK_FIELDS
+_BOOK_DECIMAL_MAPS = _book_codec.BOOK_DECIMAL_MAPS
+_COST_FIELDS = _book_codec.COST_FIELDS
+_CUT_FIELDS = _book_codec.CUT_FIELDS
+_WATERMARK_FIELDS = _book_codec.WATERMARK_FIELDS
+
+_EXECUTION_ROW_DECIMALS = _execution_codec.EXECUTION_ROW_DECIMALS
+_encode_execution_row = _execution_codec.encode_execution_row
+_decode_execution_row = _execution_codec.decode_execution_row
+_encode_execution_order = _execution_codec.encode_execution_order
+_decode_execution_order = _execution_codec.decode_execution_order
+_encode_execution_trade = _execution_codec.encode_execution_trade
+_decode_execution_trade = _execution_codec.decode_execution_trade
+_encode_strategy_command = _execution_codec.encode_strategy_command
+_decode_strategy_command = _execution_codec.decode_strategy_command
+_decode_strategy_submit = _execution_codec.decode_strategy_submit
+_decode_strategy_cancel = _execution_codec.decode_strategy_cancel
+_decode_strategy_result = _execution_codec.decode_strategy_result
+
+_TICK_FLOATS = _market_codec.TICK_FLOATS
+_TICK_ENUMS = _market_codec.TICK_ENUMS
+_TICK_TUPLES = _market_codec.TICK_TUPLES
+_TICK_FIELDS = _market_codec.TICK_FIELDS
+_INSTRUMENT_FIELDS = _market_codec.INSTRUMENT_FIELDS
+_BAR_FIELDS = _market_codec.BAR_FIELDS
+_FILL_DECIMALS = _market_codec.FILL_DECIMALS
+_FILL_INTEGERS = _market_codec.FILL_INTEGERS
+_FillFact = _market_codec.FillFact
+_encode_tick = _market_codec.encode_tick
+_decode_tick = _market_codec.decode_tick
+_encode_bar = _market_codec.encode_bar
+_decode_bar = _market_codec.decode_bar
+_encode_fill = _market_codec.encode_fill
+_decode_fill = _market_codec.decode_fill
+
+# ``_COST_DECIMALS`` stays here: tests replace it and ``schema_digest`` reads it.
+# The book codec receives it explicitly so it never imports this module.
+_COST_DECIMALS = ("quantity", "cost_basis", "average_cost")
 
 
-def _encode_tick(payload: MarketTickPayload) -> dict[str, Any]:
-    data: dict[str, Any] = {}
-    for name in _TICK_FIELDS:
-        value = getattr(payload, name)
-        if name == "instrument":
-            data[name] = {key: getattr(value, key) for key in _INSTRUMENT_FIELDS}
-        elif name in _TICK_FLOATS:
-            data[name] = None if value is None else canonical_decimal(value)
-        elif name in _TICK_ENUMS:
-            data[name] = value.value
-        elif name in _TICK_TUPLES:
-            data[name] = list(value)
-        else:
-            data[name] = value
-    return data
+def _encode_strategy_book(snapshot: StrategyAccountBookSnapshot) -> dict[str, Any]:
+    return _book_codec.encode_strategy_book(snapshot, cost_decimals=_COST_DECIMALS)
 
 
-def _decode_tick(data: Mapping[str, Any]) -> MarketTickPayload:
-    if set(data) != set(_TICK_FIELDS):
-        raise WireCodecError("WIRE_FIELD_SET_INVALID")
-    values: dict[str, Any] = {}
-    for name in _TICK_FIELDS:
-        raw = data[name]
-        if name == "instrument":
-            if not isinstance(raw, Mapping) or set(raw) != set(_INSTRUMENT_FIELDS):
-                raise WireCodecError("WIRE_FIELD_SET_INVALID")
-            values[name] = MarketInstrumentKey(**raw)
-        elif name in _TICK_FLOATS:
-            values[name] = None if raw is None else float(parse_decimal(raw))
-        elif name in _TICK_ENUMS:
-            try:
-                values[name] = _TICK_ENUMS[name](raw)
-            except ValueError:
-                raise WireCodecError("WIRE_ENUM_INVALID") from None
-        elif name in _TICK_TUPLES:
-            if not isinstance(raw, list):
-                raise WireCodecError("WIRE_VALUE_INVALID")
-            values[name] = tuple(raw)
-        else:
-            values[name] = raw
-    return MarketTickPayload(**values)
+def _decode_strategy_book(data: Mapping[str, Any]) -> StrategyAccountBookSnapshot:
+    return _book_codec.decode_strategy_book(data, cost_decimals=_COST_DECIMALS)
 
-
-def _encode_bar(payload: MarketBar) -> dict[str, Any]:
-    return {name: getattr(payload, name) for name in _BAR_FIELDS}
-
-
-def _decode_bar(data: Mapping[str, Any]) -> MarketBar:
-    if set(data) != set(_BAR_FIELDS):
-        raise WireCodecError("WIRE_FIELD_SET_INVALID")
-    for name in ("open", "high", "low", "close", "volume", "open_interest"):
-        if data[name] is not None:
-            parse_decimal(data[name])
-    return MarketBar(**data)
-
-
-_FILL_DECIMALS = ("quantity", "price", "commission")
-_FILL_INTEGERS = ("match_time_ns", "event_sequence", "quote_cursor")
-
-
-def _encode_fill(payload: Mapping[str, Any]) -> dict[str, Any]:
-    if set(payload) != MANAGED_PAPER_FILL_V2_FIELDS:
-        raise WireCodecError("WIRE_FIELD_SET_INVALID")
-    if payload["schema"] != MANAGED_PAPER_FILL_V2_SCHEMA:
-        raise WireCodecError("WIRE_SCHEMA_UNSUPPORTED")
-    data = dict(payload)
-    for name in _FILL_DECIMALS:
-        data[name] = canonical_decimal(Decimal(data[name]) if type(data[name]) is str else data[name])
-    return data
-
-
-def _decode_fill(data: Mapping[str, Any]) -> Mapping[str, Any]:
-    if set(data) != MANAGED_PAPER_FILL_V2_FIELDS:
-        raise WireCodecError("WIRE_FIELD_SET_INVALID")
-    if data["schema"] != MANAGED_PAPER_FILL_V2_SCHEMA:
-        raise WireCodecError("WIRE_SCHEMA_UNSUPPORTED")
-    for name in _FILL_DECIMALS:
-        if parse_decimal(data[name]) < 0:
-            raise WireCodecError("WIRE_DECIMAL_INVALID")
-    for name in MANAGED_PAPER_FILL_V2_FIELDS:
-        value = data[name]
-        if name in _FILL_INTEGERS:
-            if type(value) is not int or value < 0:
-                raise WireCodecError("WIRE_VALUE_INVALID")
-        elif type(value) is not str or not value:
-            raise WireCodecError("WIRE_VALUE_INVALID")
-    # Frozen view: received fill facts are shared read-only (INV-11).
-    return MappingProxyType(dict(data))
-
-
-class _FillFact:
-    """Kind marker: encode a ``managed_paper_fill.v2`` mapping."""
-
-
-_ACCOUNT_DECIMALS = {
-    "balances": ("total", "available", "locked"),
-    "positions": ("quantity", "average_price"),
-    "open_orders": ("quantity", "filled_quantity", "limit_price", "stop_price"),
-    "valuation": ("available_cash", "equity"),
-}
 
 # Normative registry for the semantics of minor-2 account messages. Changes to
 # these rules (including changes in account_protocol validators) MUST update
@@ -484,78 +375,6 @@ _ACCOUNT_WIRE_SEMANTICS = {
 }
 
 
-def _account_decimal_fields(data: Mapping[str, Any]):
-    """Visit known numeric fields only; the account DTO validates all fields."""
-    for group, names in _ACCOUNT_DECIMALS.items():
-        rows = data.get(group)
-        if rows is None:
-            continue
-        if group == "valuation":
-            rows = (rows,)
-        for row in rows:
-            for name in names:
-                yield row, name
-
-
-_ACCOUNT_DTO_TYPES = frozenset(
-    {
-        AccountKey,
-        AccountResourceKey,
-        AccountBalance,
-        AccountPosition,
-        AccountOpenOrder,
-        AccountValuation,
-        AccountObservation,
-        AccountPositionObservation,
-        AccountOpenOrderObservation,
-        MarketInstrumentKey,
-    }
-)
-
-
-def _check_account_declared_state(root: Any) -> None:
-    """Do not silently omit attached attributes from a known account DTO.
-
-    This checks representability, not trust: frozen dataclasses can still be
-    modified by Python reflection and a decoded value is not source evidence.
-    """
-    stack = [root]
-    seen: set[int] = set()
-    while stack:
-        item = stack.pop()
-        if id(item) in seen:
-            continue
-        seen.add(id(item))
-        if type(item) in _ACCOUNT_DTO_TYPES:
-            declared = dataclasses.fields(item)
-            if set(vars(item)) != {field.name for field in declared}:
-                raise ValueError("account data contains unsupported fields")
-            # Equality with a deserialized value is not enough: Python can
-            # compare a tuple subclass equal to a tuple despite violating an
-            # exact-type contract. Re-run this known DTO's own validation on
-            # its actual current fields before serializing anything.
-            type(item)(**{field.name: getattr(item, field.name) for field in declared})
-            stack.extend(getattr(item, field.name) for field in declared)
-        elif type(item) in (tuple, list):
-            stack.extend(item)
-
-
-def _encode_account(payload: AccountObservation) -> dict[str, Any]:
-    try:
-        _check_account_declared_state(payload)
-        data = payload.to_dict()
-        # Frozen dataclasses can still be modified through low-level Python
-        # APIs. Do not publish a structurally invalid or out-of-scope DTO.
-        if AccountObservation.from_dict(data) != payload:
-            raise ValueError("account snapshot cannot be represented faithfully")
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-    for row, name in _account_decimal_fields(data):
-        if row[name] is not None:
-            row[name] = canonical_decimal(row[name])
-    return data
-
-
 def _check_account_wire_bounds(root: Any) -> None:
     """Apply the decoder's collection/string limits before publishing."""
     stack = [root]
@@ -579,282 +398,6 @@ def _check_account_wire_bounds(root: Any) -> None:
                 raise WireCodecError("WIRE_VALUE_INVALID")
 
 
-def _decode_account(data: Mapping[str, Any]) -> AccountObservation:
-    # Check the exact decimal wire spelling before constructing any DTO.
-    # Malformed containers or absent fields still fail through the DTO's
-    # exact field-set validation; no partially constructed DTO is returned.
-    try:
-        for row, name in _account_decimal_fields(data):
-            if row[name] is not None:
-                parse_decimal(row[name])
-        return AccountObservation.from_dict(data)
-    except WireCodecError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-
-
-def _encode_account_row(payload: Any, field: str, decimal_group: str) -> dict[str, Any]:
-    try:
-        _check_account_declared_state(payload)
-        data = payload.to_dict()
-        if type(payload).from_dict(data) != payload:
-            raise ValueError("account row cannot be represented faithfully")
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-    row = data[field]
-    for name in _ACCOUNT_DECIMALS[decimal_group]:
-        if row[name] is not None:
-            row[name] = canonical_decimal(row[name])
-    return data
-
-
-def _decode_account_row(data: Mapping[str, Any], field: str, decimal_group: str, cls: Any) -> Any:
-    try:
-        row = data[field]
-        for name in _ACCOUNT_DECIMALS[decimal_group]:
-            if row[name] is not None:
-                parse_decimal(row[name])
-        return cls.from_dict(data)
-    except WireCodecError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-
-
-def _encode_position(payload: AccountPositionObservation) -> dict[str, Any]:
-    return _encode_account_row(payload, "position", "positions")
-
-
-def _decode_position(data: Mapping[str, Any]) -> AccountPositionObservation:
-    return _decode_account_row(data, "position", "positions", AccountPositionObservation)
-
-
-def _encode_open_order(payload: AccountOpenOrderObservation) -> dict[str, Any]:
-    return _encode_account_row(payload, "open_order", "open_orders")
-
-
-def _decode_open_order(data: Mapping[str, Any]) -> AccountOpenOrderObservation:
-    return _decode_account_row(data, "open_order", "open_orders", AccountOpenOrderObservation)
-
-
-_EXECUTION_ROW_DECIMALS = {
-    "order": ("quantity", "filled_quantity", "limit_price"),
-    "trade": ("quantity", "price"),
-}
-
-
-def _encode_execution_row(payload: Any, field: str) -> dict[str, Any]:
-    try:
-        data = payload.to_dict()
-        if type(payload).from_dict(data) != payload:
-            raise ValueError("execution observation cannot be represented faithfully")
-        row = data[field]
-        for name in _EXECUTION_ROW_DECIMALS[field]:
-            if row[name] is not None:
-                row[name] = canonical_decimal(row[name])
-        return data
-    except WireCodecError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-
-
-def _decode_execution_row(data: Mapping[str, Any], field: str, cls: Any) -> Any:
-    try:
-        row = data[field]
-        for name in _EXECUTION_ROW_DECIMALS[field]:
-            if row[name] is not None:
-                parse_decimal(row[name])
-        return cls.from_dict(data)
-    except WireCodecError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-
-
-def _encode_execution_order(value: AccountExecutionOrderObservation) -> dict[str, Any]:
-    return _encode_execution_row(value, "order")
-
-
-def _decode_execution_order(data: Mapping[str, Any]) -> AccountExecutionOrderObservation:
-    return _decode_execution_row(data, "order", AccountExecutionOrderObservation)
-
-
-def _encode_execution_trade(value: AccountExecutionTradeObservation) -> dict[str, Any]:
-    # The minor-3 typed trade kind has no fee fields (contract semantics
-    # "fees: not-present"); a fee-bearing trade travels only in the account
-    # execution event v2 envelope (iteration 60 R3). Refuse, never drop it.
-    if getattr(value, "fee", None) is not None:
-        raise WireCodecError("WIRE_PAYLOAD_INVALID")
-    return _encode_execution_row(value, "trade")
-
-
-def _decode_execution_trade(data: Mapping[str, Any]) -> AccountExecutionTradeObservation:
-    if not isinstance(data, Mapping) or set(data) != AccountExecutionTradeObservation._FIELDS:
-        raise WireCodecError("WIRE_FIELD_SET_INVALID")
-    return _decode_execution_row(data, "trade", AccountExecutionTradeObservation)
-
-
-def _encode_strategy_command(payload: Any) -> dict[str, Any]:
-    try:
-        data = payload.to_dict()
-        if type(payload).from_dict(data) != payload:
-            raise ValueError("command cannot be represented faithfully")
-        if type(payload) is StrategySubmitCommand:
-            for name in ("quantity", "limit_price"):
-                if data[name] is not None:
-                    data[name] = canonical_decimal(data[name])
-        if type(payload) in (StrategySubmitCommand, StrategyCancelCommand):
-            data["semantic_fingerprint"] = payload.semantic_fingerprint
-        return data
-    except WireCodecError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-
-
-def _decode_strategy_command(data: Mapping[str, Any], cls: Any) -> Any:
-    try:
-        body = dict(data)
-        claimed = None
-        if cls in (StrategySubmitCommand, StrategyCancelCommand):
-            claimed = body.pop("semantic_fingerprint")
-            if type(claimed) is not str:
-                raise WireCodecError("WIRE_PAYLOAD_INVALID")
-        if cls is StrategySubmitCommand:
-            for name in ("quantity", "limit_price"):
-                if body[name] is not None:
-                    parse_decimal(body[name])
-        command = cls.from_dict(body)
-        if claimed is not None and command.semantic_fingerprint != claimed:
-            # The sender's content identity differs from the decoded content:
-            # never attach it to this idempotency key.
-            raise WireCodecError("WIRE_COMMAND_FINGERPRINT_MISMATCH")
-        return command
-    except WireCodecError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID") from None
-
-
-def _decode_strategy_submit(data: Mapping[str, Any]) -> StrategySubmitCommand:
-    return _decode_strategy_command(data, StrategySubmitCommand)
-
-
-def _decode_strategy_cancel(data: Mapping[str, Any]) -> StrategyCancelCommand:
-    return _decode_strategy_command(data, StrategyCancelCommand)
-
-
-def _decode_strategy_result(data: Mapping[str, Any]) -> StrategyCommandResult:
-    return _decode_strategy_command(data, StrategyCommandResult)
-
-
-# ---------------------------------------------------------------------------
-# Strategy account book snapshot (minor 4, acceptance report G5)
-# ---------------------------------------------------------------------------
-
-_BOOK_FIELDS = tuple(f.name for f in dataclasses.fields(StrategyAccountBookSnapshot))
-_BOOK_DECIMAL_MAPS = (
-    "positions",
-    "fees_since_baseline",
-    "cash_by_currency",
-    "cumulative_fees_by_currency",
-)
-_COST_FIELDS = tuple(f.name for f in dataclasses.fields(StrategyPositionCost))
-_COST_DECIMALS = ("quantity", "cost_basis", "average_cost")
-_CUT_FIELDS = tuple(f.name for f in dataclasses.fields(StrategyFinancialLedgerCut))
-_WATERMARK_FIELDS = tuple(f.name for f in dataclasses.fields(StrategyFinancialWatermark))
-
-
-def _decimal_or_none(value: Any) -> str | None:
-    return None if value is None else canonical_decimal(value)
-
-
-def _encode_strategy_book(snapshot: StrategyAccountBookSnapshot) -> dict[str, Any]:
-    """Every snapshot field, Decimals as canonical lexemes; nothing dropped."""
-
-    data: dict[str, Any] = {}
-    for name in _BOOK_FIELDS:
-        value = getattr(snapshot, name)
-        if name in _BOOK_DECIMAL_MAPS:
-            value = {key: canonical_decimal(amount) for key, amount in value.items()}
-        elif name == "position_costs":
-            value = {
-                key: {
-                    field: (
-                        _decimal_or_none(getattr(cost, field))
-                        if field in _COST_DECIMALS
-                        else getattr(cost, field)
-                    )
-                    for field in _COST_FIELDS
-                }
-                for key, cost in value.items()
-            }
-        elif name == "financial_ledger_cut" and value is not None:
-            value = {
-                "account_key": value.account_key,
-                "owner_directory_revision": value.owner_directory_revision,
-                "captured_at_ns": value.captured_at_ns,
-                "watermarks": [
-                    {field: getattr(mark, field) for field in _WATERMARK_FIELDS}
-                    for mark in value.watermarks
-                ],
-            }
-        data[name] = value
-    # The wire form must reproduce the snapshot exactly (numerically equal
-    # Decimals, same rows); otherwise the snapshot is not representable.
-    try:
-        faithful = _decode_strategy_book(data) == snapshot
-    except WireCodecError:
-        raise
-    except Exception:
-        faithful = False
-    if not faithful:
-        raise WireCodecError("WIRE_PAYLOAD_INVALID")
-    return data
-
-
-def _exact_keys(value: Any, fields: tuple[str, ...]) -> Mapping[str, Any]:
-    if not isinstance(value, dict) or set(value) != set(fields):
-        raise WireCodecError("WIRE_FIELD_SET_INVALID")
-    return value
-
-
-def _decimal_rows(value: Any) -> dict[str, Decimal]:
-    if not isinstance(value, dict):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID")
-    return {key: parse_decimal(amount) for key, amount in value.items()}
-
-
-def _decode_strategy_book(data: Mapping[str, Any]) -> StrategyAccountBookSnapshot:
-    body = dict(_exact_keys(data, _BOOK_FIELDS))
-    for name in _BOOK_DECIMAL_MAPS:
-        body[name] = _decimal_rows(body[name])
-    costs = body["position_costs"]
-    if not isinstance(costs, dict):
-        raise WireCodecError("WIRE_PAYLOAD_INVALID")
-    parsed_costs = {}
-    for key, raw in costs.items():
-        row = dict(_exact_keys(raw, _COST_FIELDS))
-        for field in _COST_DECIMALS:
-            if row[field] is not None:
-                row[field] = parse_decimal(row[field])
-        parsed_costs[key] = StrategyPositionCost(**row)
-    body["position_costs"] = parsed_costs
-    cut = body["financial_ledger_cut"]
-    if cut is not None:
-        cut = dict(_exact_keys(cut, _CUT_FIELDS))
-        marks = cut["watermarks"]
-        if type(marks) is not list:
-            raise WireCodecError("WIRE_PAYLOAD_INVALID")
-        cut["watermarks"] = tuple(
-            StrategyFinancialWatermark(**_exact_keys(mark, _WATERMARK_FIELDS)) for mark in marks
-        )
-        body["financial_ledger_cut"] = StrategyFinancialLedgerCut(**cut)
-    return StrategyAccountBookSnapshot(**body)
-
-
 _KINDS = {
     "tick": (MarketTickPayload, _encode_tick, _decode_tick),
     "bar": (MarketBar, _encode_bar, _decode_bar),
@@ -862,8 +405,16 @@ _KINDS = {
     "account": (AccountObservation, _encode_account, _decode_account),
     "account_position": (AccountPositionObservation, _encode_position, _decode_position),
     "account_open_order": (AccountOpenOrderObservation, _encode_open_order, _decode_open_order),
-    "execution_order": (AccountExecutionOrderObservation, _encode_execution_order, _decode_execution_order),
-    "execution_trade": (AccountExecutionTradeObservation, _encode_execution_trade, _decode_execution_trade),
+    "execution_order": (
+        AccountExecutionOrderObservation,
+        _encode_execution_order,
+        _decode_execution_order,
+    ),
+    "execution_trade": (
+        AccountExecutionTradeObservation,
+        _encode_execution_trade,
+        _decode_execution_trade,
+    ),
     "strategy_submit": (StrategySubmitCommand, _encode_strategy_command, _decode_strategy_submit),
     "strategy_cancel": (StrategyCancelCommand, _encode_strategy_command, _decode_strategy_cancel),
     "strategy_result": (StrategyCommandResult, _encode_strategy_command, _decode_strategy_result),
@@ -1086,9 +637,19 @@ def schema_digest() -> str:
                 "decimal_fields": _EXECUTION_ROW_DECIMALS["order"],
                 "semantics_revision": 1,
                 "semantics": {
-                    "status": ["open", "partially_filled", "partially_filled_canceled",
-                               "partially_filled_terminal", "terminal_unfilled", "unknown", "filled",
-                               "canceled", "rejected", "trigger_pending", "triggered"],
+                    "status": [
+                        "open",
+                        "partially_filled",
+                        "partially_filled_canceled",
+                        "partially_filled_terminal",
+                        "terminal_unfilled",
+                        "unknown",
+                        "filled",
+                        "canceled",
+                        "rejected",
+                        "trigger_pending",
+                        "triggered",
+                    ],
                     "quantity": "positive; filled-nonnegative-and-at-most-quantity",
                     "scope": "exact-provider-environment-product-and-account-venue-with-ctp-simnow-rule",
                     "binding": "declared-only; independently-verify-source-and-intent",
@@ -1418,7 +979,13 @@ def account_observation_from_typed_map(value: Any) -> AccountObservation:
     """Validate and rebuild an account observation in an authenticated RPC."""
     raw = _plain_typed_map(value)
     if type(raw) is not dict or set(raw) != {
-        "schema_id", "schema_version", "major", "minor", "kind", "registry_digest", "data"
+        "schema_id",
+        "schema_version",
+        "major",
+        "minor",
+        "kind",
+        "registry_digest",
+        "data",
     }:
         raise WireCodecError("WIRE_FIELD_SET_INVALID")
     _check_typed_map_bounds(raw)
@@ -1545,9 +1112,7 @@ def check_typed_contract_declaration(value: Any) -> None:
         raise WireCodecError("WIRE_TYPED_CONTRACT_MISMATCH")
 
 
-def decode_message(
-    data: bytes, *, supported_minor: int = SUPPORTED_MINOR
-) -> WireMessageV1:
+def decode_message(data: bytes, *, supported_minor: int = SUPPORTED_MINOR) -> WireMessageV1:
     """Strictly decode one v1 message into its frozen Base container."""
 
     if type(supported_minor) is not int or not 0 <= supported_minor <= SUPPORTED_MINOR:
