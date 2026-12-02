@@ -15,7 +15,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from bt_api_base.market_protocol import MarketInstrumentKey
 from bt_api_base.query_protocol import QueryCompleteness
@@ -1195,7 +1195,10 @@ class FuturesMarketSnapshotCoverage:
                 MarketInstrumentKey,
                 field_name,
             )
-            identities = tuple(_instrument_identity(item) for item in checked)
+            identities = cast(
+                "tuple[tuple[str, ...], ...]",
+                tuple(_instrument_identity(item) for item in checked),
+            )
             if len(set(identities)) != len(identities):
                 raise ValueError(f"{field_name} contains duplicate instruments")
             object.__setattr__(self, field_name, values)

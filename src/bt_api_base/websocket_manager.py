@@ -91,7 +91,9 @@ class WebSocketConnection:
         self._subscription_count: dict[str, int] = defaultdict(int)
 
         # Message handling
-        self._message_queue = asyncio.Queue(maxsize=config.message_queue_size)
+        self._message_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue(
+            maxsize=config.message_queue_size
+        )
         self._processing_task: asyncio.Task | None = None
 
         # Reconnection
@@ -218,7 +220,7 @@ class WebSocketConnection:
         elif self.config.exchange_name.startswith("OKX"):
             message = {
                 "op": "subscribe",
-                "args": [{"channel": subscription.topic, "instId": subscription.symbol}],
+                "args": [{"channel": subscription.topic, "instId": subscription.symbol}],  # type: ignore[list-item]
             }
         else:
             # Generic format
@@ -242,7 +244,7 @@ class WebSocketConnection:
         elif self.config.exchange_name.startswith("OKX"):
             message = {
                 "op": "unsubscribe",
-                "args": [{"channel": subscription.topic, "instId": subscription.symbol}],
+                "args": [{"channel": subscription.topic, "instId": subscription.symbol}],  # type: ignore[list-item]
             }
         else:
             message = {

@@ -12,7 +12,7 @@ import json
 import math
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, NoReturn
+from typing import Any, NoReturn, cast
 
 from bt_api_base.direct_write_protocol import NativeOrderIdentity
 
@@ -227,7 +227,9 @@ class GatewayCommandRecord:
             _fail("INVALID_RECORD")
         ttl = self.remaining_ttl_seconds
         if self.state == "RESERVED":
-            if type(ttl) not in (int, float) or not 0 <= ttl <= 30 or not math.isfinite(ttl):
+            if type(ttl) not in (int, float) or not 0 <= cast("int | float", ttl) <= 30:
+                _fail("INVALID_RECORD")
+            if not math.isfinite(cast("int | float", ttl)):
                 _fail("INVALID_RECORD")
             if self.expiry_pending != (ttl == 0) or (not self.generation_current and ttl != 0):
                 _fail("INVALID_RECORD")

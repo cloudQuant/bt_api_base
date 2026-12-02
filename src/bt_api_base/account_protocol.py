@@ -653,7 +653,7 @@ class AccountObservation:
             row_time = _check_utc_timestamp(balance.observed_at_utc, "observed_at_utc")[1]
             if row_time > completed:
                 raise ValueError("balance observation time must not follow completion")
-            row_key = (balance.resource, balance.currency)
+            row_key: tuple[Any, ...] = (balance.resource, balance.currency)
             if row_key in balance_keys:
                 raise ValueError("duplicate balance row")
             balance_keys.add(row_key)
@@ -674,7 +674,7 @@ class AccountObservation:
             row_time = _check_utc_timestamp(position.observed_at_utc, "observed_at_utc")[1]
             if row_time > completed:
                 raise ValueError("position observation time must not follow completion")
-            row_key: tuple[Any, ...] = (position.resource, instrument, position.side)
+            row_key = (position.resource, instrument, position.side)
             if row_key in position_keys:
                 raise ValueError("duplicate position row")
             position_keys.add(row_key)
@@ -698,7 +698,7 @@ class AccountObservation:
                 raise ValueError("open order created_at_utc must not follow observed_at_utc")
             if observed_at > completed:
                 raise ValueError("open order observation time must not follow completion")
-            row_key: tuple[Any, ...] = (order.resource, instrument, order.order_id)
+            row_key = (order.resource, instrument, order.order_id)
             if row_key in order_keys:
                 raise ValueError("duplicate open order row")
             order_keys.add(row_key)

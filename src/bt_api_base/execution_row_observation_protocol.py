@@ -14,7 +14,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from decimal import Decimal
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from bt_api_base.account_protocol import AccountKey, account_venue_contains_instrument_venue
 from bt_api_base.execution_query_protocol import (
@@ -224,7 +224,8 @@ def execution_observation_fact_id(observation: ExecutionObservation) -> str:
             _normal_decimal(row["quantity"]),
         ]
         return "xo-" + _digest(parts)[:48]
-    fee = None if observation.fee is None else _normal_decimal(observation.fee)
+    trade = cast("AccountExecutionTradeObservation", observation)
+    fee = None if trade.fee is None else _normal_decimal(trade.fee)
     return (
         "xt-"
         + _digest(["trade", account, instrument, row["trade_id"], fee, observation.fee_currency])[
@@ -243,8 +244,9 @@ def execution_observation_fact_digest(observation: ExecutionObservation) -> str:
         if key != "observed_at_utc"
     }
     if kind == EXECUTION_TRADE_EVENT_KIND:
-        fee = None if observation.fee is None else _normal_decimal(observation.fee)
-        content = {"row": content, "fee": fee, "fee_currency": observation.fee_currency}
+        trade = cast("AccountExecutionTradeObservation", observation)
+        fee = None if trade.fee is None else _normal_decimal(trade.fee)
+        content = {"row": content, "fee": fee, "fee_currency": trade.fee_currency}
     return _digest([kind, observation.account_key.to_dict(), content])
 
 

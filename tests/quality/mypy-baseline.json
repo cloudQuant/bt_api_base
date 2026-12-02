@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:16:18.996078+00:00",
+  "generated_at": "2026-12-02T09:21:40.081873+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -75,14 +75,6 @@
       "message": "Returning Any from function declared to return \"str | None\"",
       "symbol": "generation",
       "line": 66,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/account_protocol.py",
-      "code": "no-redef",
-      "message": "Name \"row_key\" already defined on line 656",
-      "symbol": "__post_init__",
-      "line": 677,
       "occurrences": 2
     },
     {
@@ -280,18 +272,10 @@
     {
       "path": "src/bt_api_base/execution_row_observation_protocol.py",
       "code": "union-attr",
-      "message": "Item \"AccountExecutionOrderObservation\" of \"AccountExecutionOrderObservation | AccountExecutionTradeObservation\" has no attribute \"fee\"",
-      "symbol": "execution_observation_fact_id",
-      "line": 227,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/execution_row_observation_protocol.py",
-      "code": "union-attr",
       "message": "Item \"AccountExecutionOrderObservation\" of \"AccountExecutionOrderObservation | AccountExecutionTradeObservation\" has no attribute \"fee_currency\"",
       "symbol": "execution_observation_fact_id",
-      "line": 230,
-      "occurrences": 2
+      "line": 231,
+      "occurrences": 1
     },
     {
       "path": "src/bt_api_base/feeds/http_client.py",
@@ -343,8 +327,8 @@
     },
     {
       "path": "src/bt_api_base/futures_market_protocol.py",
-      "code": "misc",
-      "message": "Generator has incompatible item type \"tuple[str, ...]\"; expected \"tuple[Any, Any]\"",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[tuple[str, ...], ...]\", variable has type \"tuple[tuple[Any, Any], ...]\")",
       "symbol": "__post_init__",
       "line": 1198,
       "occurrences": 1
@@ -354,7 +338,7 @@
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"tuple[FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage]\", variable has type \"tuple[FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage]\")",
       "symbol": "scope_complete",
-      "line": 1231,
+      "line": 1234,
       "occurrences": 2
     },
     {
@@ -375,34 +359,10 @@
     },
     {
       "path": "src/bt_api_base/gateway_direct_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"isfinite\" has incompatible type \"float | int | None\"; expected \"SupportsFloat | SupportsIndex\"",
-      "symbol": "__post_init__",
-      "line": 230,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/gateway_direct_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 230,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/gateway_direct_protocol.py",
-      "code": "operator",
-      "message": "Unsupported operand types for >= (\"int\" and \"None\")",
-      "symbol": "__post_init__",
-      "line": 230,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/gateway_direct_protocol.py",
       "code": "call-overload",
       "message": "No overload variant of \"dict\" matches argument type \"object\"",
       "symbol": "from_mapping",
-      "line": 300,
+      "line": 302,
       "occurrences": 1
     },
     {
@@ -543,26 +503,10 @@
     },
     {
       "path": "src/bt_api_base/websocket_manager.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"_message_queue\"",
-      "symbol": "__init__",
-      "line": 94,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/websocket_manager.py",
-      "code": "list-item",
-      "message": "List item 0 has incompatible type \"dict[str, str]\"; expected \"str\"",
-      "symbol": "_send_subscription",
-      "line": 221,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/websocket_manager.py",
       "code": "dict-item",
       "message": "Dict entry 3 has incompatible type \"str\": \"dict[str, Any]\"; expected \"str\": \"Sequence[str]\"",
       "symbol": "_send_subscription",
-      "line": 229,
+      "line": 231,
       "occurrences": 1
     },
     {
@@ -570,7 +514,7 @@
       "code": "attr-defined",
       "message": "\"object\" has no attribute \"append\"",
       "symbol": "get_pool_stats",
-      "line": 612,
+      "line": 614,
       "occurrences": 1
     }
   ]
