@@ -84,6 +84,37 @@ class AsyncContextManager:
             yield
 
     @staticmethod
+    async def retry_call(
+        operation: Callable[[], Awaitable[T]],
+        *,
+        max_attempts: int = 3,
+        delay: float = 1.0,
+        backoff: float = 2.0,
+        exceptions: tuple[type[BaseException], ...] = (Exception,),
+    ) -> T:
+        """Await ``operation`` with retries and exponential backoff (QA-10).
+
+        Retries apply to a *callable*, which can be re-invoked; the retry
+        parameters are validated exactly like :func:`async_retry`. The last
+        exception is re-raised when ``max_attempts`` is exhausted; cancellation
+        propagates unchanged.
+        """
+        _validate_positive_int("max_attempts", max_attempts)
+        _validate_non_negative_number("delay", delay)
+        _validate_positive_number("backoff", backoff)
+        _validate_exception_types(exceptions)
+        current_delay = delay
+        for attempt in range(1, max_attempts + 1):
+            try:
+                return await operation()
+            except exceptions:
+                if attempt >= max_attempts:
+                    raise
+                await asyncio.sleep(current_delay)
+                current_delay *= backoff
+        raise RuntimeError("Unreachable")  # pragma: no cover - loop always returns or raises
+
+    @staticmethod
     @asynccontextmanager
     async def retry(
         max_attempts: int = 3,
@@ -91,25 +122,20 @@ class AsyncContextManager:
         backoff: float = 2.0,
         exceptions: tuple = (Exception,),
     ) -> AsyncGenerator[None, None]:
-        """Async context manager with retry logic."""
+        """Single-attempt context kept for backward compatibility (QA-10).
+
+        An ``async with`` block is entered once, so a context manager cannot
+        re-run it. The previous implementation tried to ``yield`` again from
+        ``__aexit__`` and failed with ``generator didn't stop after athrow()``.
+        This form now makes exactly one attempt and propagates the body's
+        exception unchanged; use :meth:`retry_call` (or :func:`async_retry`)
+        to actually retry an operation.
+        """
         _validate_positive_int("max_attempts", max_attempts)
         _validate_non_negative_number("delay", delay)
         _validate_positive_number("backoff", backoff)
         _validate_exception_types(exceptions)
-        attempt = 0
-        current_delay = delay
-
-        while attempt < max_attempts:
-            try:
-                yield
-                break
-            except exceptions:
-                attempt += 1
-                if attempt >= max_attempts:
-                    raise
-
-                await asyncio.sleep(current_delay)
-                current_delay *= backoff
+        yield
 
     @staticmethod
     @asynccontextmanager
