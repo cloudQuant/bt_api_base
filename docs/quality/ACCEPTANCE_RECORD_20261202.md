@@ -16,12 +16,12 @@
 | AC-05 可选依赖、entry point 和资源 | P1 | **通过** | 裸包：msgpack 未安装、`wire_codec_v1` 可导入、合法 payload 编码/解码均抛 `WIRE_CODEC_UNAVAILABLE`；wire：msgpack ≥1.1、往返成功；fixture 插件 wheel 真实 entry point 被 `importlib.metadata` 发现、`PluginLoader.load_all` 注册、feed 提交；`legacy_*` entry point 可加载；`get_exchange_config_path` 三种路径（插件资源/插件缺资源回退/非 binance 名）6/6。**未覆盖**：Binance/OKX 真实 wheel 的 YAML 存在性（本机为 editable 安装，未以 wheel 形态验证）。 |
 | AC-06 CI、发布路由和文档 | P0/P1 | **通过（路由静态模拟）/ 真实发布未执行** | `ci.yml`：quality→test→bare-core→build→docs→publish；publish `needs` 全部门禁、下载同一 `dist-<sha>` 制品、校验 `SOURCE_COMMIT`/`SHA256SUMS`、tag 与包版本一致、无 `--skip-existing`、不重新构建；手动默认 TestPyPI、tag→PyPI；`publish.yml` 改为仅指引（消除双上传）。YAML 解析通过。文档：干净快照与**完整工作区** `mkdocs build --strict` 均 exit 0（`exclude_docs` 排除 `quality/` 与 `ITERATION_*`，用户未跟踪计划未被修改）。**未执行**：真实 TestPyPI/PyPI 上传、远端 CI 运行。 |
 | AC-07 清理项与下游契约 | P1/P2 | **通过** | CL-01 `_compat` 保留 5 符号（同一对象）、删除不可达回退；CL-02 `_plugin_shims` 保留（26 checkout 无调用，标注内部）；CL-03 三个 F401 删除（下游不经该路径导入）；CL-04 四依赖保留并建所有权表；CL-05 配置路径保留、docstring 修正、6/6 测试；CL-06 `.DS_Store` 不再跟踪且被忽略、制品无机器文件。 |
-| AC-08 异步超时、取消与作用域 | P1 | **通过（超时门禁）/ DI 子门禁不适用** | 新增 9 用例：实际超时、正常退出、嵌套、外部取消、异常传播、输入校验、并发独立——在删除 `_TimeoutContext` 前后均 9/9。DI 子门禁：本轮**未触及** DI/services，不适用；QA-05/07 状态：**未修复**。 |
+| AC-08 异步超时、取消与作用域 | P1 | **通过** | 超时门禁 9 用例（删除 `_TimeoutContext` 前后均 9/9）。DI 子门禁：QA-05/07 已修复（`2faa1bf`），新增 11 用例覆盖重叠任务/线程、嵌套、异常退出、作用域外、延迟注解、位置实参、`Deferred` 重注册；通过。 |
 | AC-09 依赖与清理的安装兼容 | P1 | **通过（本轮无依赖变更）** | 本轮未删除/迁移任何依赖，候选 wheel 在干净环境 `pip check` 通过。`typing-extensions` 声明保留（CL-01 后零直接引用，复查条件已记录）。 |
 | AC-10 真实 wire 版本和严格解码 | P1 | **通过（minor 0/4/5）/ minor 1–3 阻塞** | 52 样例：12 stream + 9 typed part + 1 RPC map + 30 拒绝码，候选 wheel 逐字节重编码一致、digest 不变；历史制品 minor 0（`24e9685`）3/3、minor 4（`b332e33`）10/10（2 条按协议 `refused-as-declared`）；新→旧：旧版对全部 minor-5 帧 `WIRE_MINOR_UNSUPPORTED`。账户 RPC map 与流路径分别比对（非规范拼写 `WIRE_DECIMAL_NONCANONICAL`）。**阻塞**：minor 1/2/3 在 git 历史中无独立提交，PyPI 已发布版不含 wire 模块，无法取得真实旧制品；现有变异夹具只覆盖 minor 围栏码，不覆盖 1–3 的全部字段语义。 |
 | AC-11 service 与门面动态行为 | P1/P2 | **通过** | 导入顺序 4 组合子进程验证、msgpack 未被 digest/declaration 导入、`_CONTRACT_DIGEST_CACHE` 单元素；`schema_digest`/`_ACCOUNT_WIRE_SEMANTICS`/`_COST_DECIMALS`/`SUPPORTED_MINOR` 替换场景随 `test_wire_exit_gates.py`/`test_wire_account_codec.py`/`test_wire_strategy_account_book.py` 全部通过；`_wire_v1` 无顶层反向导入门面（AST 检查）。 |
 | AC-12 性能与资源 | P1 | **阻塞（环境噪声）** | 根因修复：私有编解码改为模块级导入（tick 单次 186→97 µs）。复测三轮（3/6/4 对交替，5×4000–5000 次/轮）：account 0.98、strategy_submit 0.84 通过；tick 中位比 1.16/1.06/1.21、spread 0.77–1.46 **不可判定**。复测期间系统负载 7–70（其他 Python 进程占 85%+ CPU）。原始数据 `.box-agent-scratch/bench*/`。后续：空闲机器上重跑 `codec_benchmark.py` 三对交替，阈值不放宽。 |
-| AC-13 service、事件、缓存、WebSocket | P2 | **不适用（本轮无改动）** | 未修改这些模块；行为矩阵与保留决策见 `STRUCTURE_DECISIONS.md`。QA-03/05/07 **未修复**，不以本轮通过推断可用于生产。 |
+| AC-13 service、事件、缓存、WebSocket | P2 | **通过（QA-03/05/07 修复后）** | QA-03（`0f7fa2d`）6 用例：发送失败/取消回滚、快照分发、单调 ID、OKX 频道一致；QA-05/07（`2faa1bf`）11 用例；事件/缓存两套实现仍保留（`STRUCTURE_DECISIONS.md`）。真实交易所 ACK 待下游联测。 |
 | AC-14 futures DTO 和 query 解码 | P2 | **通过（基线建立）** | 新增 22 用例：五 family 注册表、构造/非法值、`to_dict/from_dict`、精确类型、pickle 路径、负价格为合法有限小数（真实契约）。`query_protocol` 五种 family 的合法/非法结果测试**未新增**（本轮只建 DTO 基线，未搬类）。 |
 | AC-15 结构决策、文档和迁移清单 | P1/P2/P3 | **通过** | ST-01 领域图（190 模块、0 导入期循环、试点决策）；ST-02 实施并通过 AC-10/11；ST-03 导入基线；ST-04 DTO 基线；ST-05 阻塞（QA-05/07）；ST-06/07/08 保留并附矩阵与复查条件。 |
 | AC-16 发布版本和历史文档 | P2 | **通过** | pyproject `dynamic = ["version"]` ← `_version.py`；metadata 测试断言 pyproject 无手写版本、运行时/元数据一致；classifier 3.11–3.14 齐全、`requires-python >=3.11` 未缩窄；历史文档以 `exclude_docs` 与现行契约区分、链接有效。 |
@@ -31,7 +31,7 @@
 - **P0（AC-01/03/04/06）**：本机可执行部分全部通过；矩阵其余格与真实发布**未运行**，按口径不视为通过。
 - **P1（AC-02/05/07/08/09/10/11/12/15）**：通过，例外 **AC-10 minor 1–3 阻塞**、**AC-12 阻塞（噪声）**。
 - **P2/P3**：实施项通过（AC-14 基线、AC-16）；保留项（ST-05/06/07/08）附证据与复查条件。
-- **旧 QA-01～05、07～10 未修复**；本轮结构门禁通过不代表包适合生产发布。
+- **旧 QA-01～05、07～10 已全部修复并提交**（见台账 §1）；真实交易所联测、矩阵其余格与真实发布仍未执行。
 
 ## 本迭代通过条件
 

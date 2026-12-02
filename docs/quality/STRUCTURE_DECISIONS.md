@@ -7,7 +7,7 @@
 
 | 项 | 结论 |
 | --- | --- |
-| 状态 | **阻塞**：QA-05（DI 作用域共享 `_current_scope`）与 QA-07（默认依赖在定义阶段捕获）在基线 `2e15cf9` **仍未修复**（`c350f9f..HEAD` 仅 1 个非修复提交）。 |
+| 状态 | 阻塞**已解除**：QA-05/07 已修复（`2faa1bf`、`cf9ce93`，2026-12-02 第二轮）。本轮仍不拆分 `core/services.py`：按设计须先建立注册路径 / DI scope / 实例生命周期 / 关闭责任基线测试，再评估拆分。 |
 | 决策 | 不拆分 `core/services.py`。任何按基础设施/业务拆模块的改动都会触及 DI 注册与默认实例生命周期，在 QA-05/07 修复前无法证明等价。 |
 | 登记表（现状） | `ConnectionService`（L48，`async get_connection`）、`EventService`（L142：`publish`/`publish_async`/`subscribe`/`unsubscribe`，按 handler 是否协程函数分派）、`CacheService`（L286：全异步 `get/set/delete/clear`）、`RateLimitService`（L376），以及行情/交易/账户业务方法（`get_ticker` L465、`get_balance` L603 等）同文件混排。 |
 | 复查条件 | QA-05/07 修复并有独立提交后，先建立"注册路径 / DI scope / 实例生命周期 / 异常与关闭责任"基线测试，再评估拆分。 |

@@ -26,20 +26,20 @@
 
 **解释器说明**：计划/设计/验收文档指定本机以 Anaconda base（3.11.8）为解释器前缀；本轮所有命令按此执行（用户已确认）。
 
-## 1. 旧 QA 计划条目状态（不自动纳入本轮）
+## 1. 旧 QA 计划条目状态（2026-12-02 第二轮：QA-01～05、07～10 已全部修复并提交）
 
 | QA | 优先级 | 本轮状态（基线 `2e15cf9` 静态证据） | 处理 |
 | --- | --- | --- | --- |
-| QA-01 母单语义 | P1 | **未修复**（`c350f9f..HEAD` 仅 1 提交且非修复） | 本轮不修；ST 结构门禁通过不代表订单语义已验收 |
-| QA-02 连接池 | P1 | 未修复 | 不修；记录 |
-| QA-03 WebSocket 状态 | P1 | 未修复 | 不修；AC-13 标注 |
-| QA-04 限流 | P1 | 未修复（`TOKEN_BUCKET` 仍为常量，无 limiter 创建） | 不修；记录 |
-| QA-05 DI 作用域 | P1 | 未修复（`_current_scope` 仍为容器共享） | **阻塞 ST-05 任何 DI/services 拆分**；本轮 ST-05 仅交付登记表，不动结构 |
+| QA-01 母单语义 | P1 | **已修复** `8628fd3`：legacy spec（无 `order_type`）只能担保 limit；所有价格 lexeme 必须有限（`Infinity` 触发价曾被接受）；新增 20 个直接契约测试（此前该函数无直接测试） | 完成 |
+| QA-02 连接池 | P1 | **已修复** `b8b8c4a`：异步工厂失败/取消归还许可；同步补量计入 creating 且不超过 max_size、stop 后不再补量；stop 唤醒清理线程；10 个新测试 | 完成 |
+| QA-03 WebSocket 状态 | P1 | **已修复** `0f7fa2d`：发送失败/取消回滚登记与配额；快照分发；单调 ID；OKX 退订与订阅同频道；6 个新测试。真实交易所 ACK 仍属下游联测 | 完成（真实 ACK 待联测） |
+| QA-04 限流 | P1 | **已修复** `572a305`：`TokenBucketLimiter`、IP 规则按地址分桶（`client_ip`）、未知类型构造时拒绝；7 个新测试 | 完成 |
+| QA-05 DI 作用域 | P1 | **已修复** `2faa1bf`：作用域改为 `ContextVar`，重叠任务/线程不再共享 scoped 实例 | 完成 |
 | QA-06 CI wire 依赖 | P1 | 未修复（CI 仍只装 `[dev]`） | **由 PK-02 承接**（见 §3） |
-| QA-07 DI 参数解析 | P2 | 未修复 | 同 QA-05 阻塞 ST-05 |
-| QA-08 插件幂等 | P2 | 未修复（仍按 `entry_name`/`info.name` 混用） | 不修；AC-05 仅验证现有契约可观察 |
-| QA-09 URL 缺省 | P2 | 未修复 | 不修 |
-| QA-10 异步重试/熔断 | P2 | 未修复（`retry` 仍二次 `yield`） | 不修；CL-01 不触及这些函数 |
+| QA-07 DI 参数解析 | P2 | **已修复** `2faa1bf`+`cf9ce93`：延迟注解解析、保留声明默认、`inject_method` 先绑定实参；服务默认依赖改为 `Deferred()` 构造时解析 | 完成 |
+| QA-08 插件幂等 | P2 | **已修复** `62c03fe`：按 entry point 身份判重；同名元数据在提交前拒绝；3 个新测试 | 完成 |
+| QA-09 URL 缺省 | P2 | **已修复** `9c258fe`：model_validator 对缺省/显式空值统一要求至少一个 URL；SPI（CTP）豁免；7 个新测试 | 完成 |
+| QA-10 异步重试/熔断 | P2 | **已修复** `7bf8030`：`retry_call` 对可调用对象重试；旧 `retry()` 上下文单次尝试并原样传播异常；8 个新测试 | 完成 |
 | QA-11 TestPyPI/发布门禁 | P2 | 未修复 | **由 PK-02 承接**（发布路由） |
 | QA-12 Ruff/格式/类型可重复 | P2 | 未修复 | **由 PK-02 承接**（工具锁定 + mypy 基线） |
 
@@ -99,7 +99,7 @@
 | ST-01 (P1) | 完成：领域归属/依赖图 + 试点决策（不搬迁类） | `docs/quality/MODULE_DOMAIN_MAP.md` | 导入烟测 | 未提交（工作树，待用户审阅） | AC-15 |
 | ST-03 (P2) | 完成（仅基线）：导入顺序/循环依赖基线；**不拆** `service_protocol`（本轮仅基线） | 新增 `tests/test_service_protocol_import_order.py` | 见 ACCEPTANCE_RECORD_20261202.md | 未提交（工作树，待用户审阅） | AC-11、AC-13 |
 | ST-04 (P2) | 完成（仅 DTO 基线）：新增 futures DTO 契约测试；**不搬类** | 新增 `tests/test_futures_market_protocol_contract.py` | 见 ACCEPTANCE_RECORD_20261202.md | 未提交（工作树，待用户审阅） | AC-14 |
-| ST-05 (P2) | **阻塞**（QA-05/07 未修复）：仅交付 DI/服务登记表，不改 `core/services.py` | 本表记录 | — | — | AC-15 |
+| ST-05 (P2) | QA-05/07 已修复（`2faa1bf`），阻塞解除；本轮**仍不拆分** `core/services.py`——按设计须先建立注册路径/scope/实例生命周期基线测试，再评估拆分（后续工作） | 本表记录 + `STRUCTURE_DECISIONS.md` | DI 回归 11 用例 | — | 未提交 | AC-15 |
 | ST-06 (P3) | 保留：containers 目录不扁平化（深层路径被测试与下游使用，收益不足） | 本表记录 | — | — | AC-15 |
 | ST-07 (P2) | 保留：两套 WebSocket 栈不合并；记录语义矩阵 | `docs/quality/STRUCTURE_DECISIONS.md` | — | 未提交（工作树，待用户审阅） | AC-13、AC-15 |
 | ST-08 (P2) | 保留：EventBus/EventService、cache/CacheService 不合并；记录对照 | `docs/quality/STRUCTURE_DECISIONS.md` | — | 未提交（工作树，待用户审阅） | AC-13、AC-15 |
