@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bt-api-fixture-plugin"
+version = "0.0.1"
+description = "Minimal bt_api plugin used only by bt_api_base artifact smoke tests"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.entry-points."bt_api.plugins"]
+fixture = "bt_api_fixture_plugin.plugin:register_plugin"
+
+[project.entry-points."bt_api.order_request_projections"]
+FIXTURE___SPOT = "bt_api_base.order_request_projection:legacy_order_request_projection"
+
+[tool.setuptools.packages.find]
+where = ["src"]

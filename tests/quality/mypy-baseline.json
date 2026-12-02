@@ -1,0 +1,1689 @@
+{
+  "tool": "mypy 2.3.1 (compiled: yes)",
+  "python_version": "3.11.8",
+  "config": "pyproject.toml [tool.mypy]",
+  "generated_at": "2026-12-02T07:04:32.544239+00:00",
+  "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
+  "diagnostics": [
+    {
+      "path": "src/bt_api_base/_wire_v1/account.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "encode_account",
+      "line": 107,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/common.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"Literal['n']\" and \"int\")",
+      "symbol": "canonical_decimal",
+      "line": 41,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/common.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"Literal['N']\" and \"int\")",
+      "symbol": "canonical_decimal",
+      "line": 41,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/common.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"Literal['F']\" and \"int\")",
+      "symbol": "canonical_decimal",
+      "line": 41,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/_wire_v1/execution.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "encode_execution_row",
+      "line": 39,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_balance_snapshot_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "request_ref",
+      "line": 338,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_balance_snapshot_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str | None\"",
+      "symbol": "source_ref",
+      "line": 358,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_balance_snapshot_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"datetime | None\"",
+      "symbol": "started_at",
+      "line": 382,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_book_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
+      "symbol": "_rows",
+      "line": 78,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_book_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
+      "symbol": "_rows",
+      "line": 80,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_certification_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
+      "symbol": "_utc_timestamp",
+      "line": 53,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_execution_snapshot_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str | None\"",
+      "symbol": "source_ref",
+      "line": 61,
+      "occurrences": 3
+    },
+    {
+      "path": "src/bt_api_base/account_execution_snapshot_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "receipt_digest",
+      "line": 69,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str | None\"",
+      "symbol": "source_ref",
+      "line": 291,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"exchange_name\"",
+      "symbol": "session_bound",
+      "line": 342,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"available\"",
+      "symbol": "session_bound",
+      "line": 343,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"connected\"",
+      "symbol": "session_bound",
+      "line": 344,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"authenticated\"",
+      "symbol": "session_bound",
+      "line": 345,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"session_ref\"",
+      "symbol": "session_bound",
+      "line": 346,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"source_ref\"",
+      "symbol": "session_bound",
+      "line": 348,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_position_snapshot_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"generation\"",
+      "symbol": "session_bound",
+      "line": 350,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
+      "symbol": "_check_utc_timestamp",
+      "line": 98,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[Any, Any, Any]\", variable has type \"tuple[Any, Any]\")",
+      "symbol": "__post_init__",
+      "line": 676,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"tuple[Any, Any]\"; expected \"tuple[AccountResourceKey, Any, str]\"",
+      "symbol": "__post_init__",
+      "line": 679,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/account_risk_cut_protocol.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"position_sides\" (hint: \"position_sides: dict[<type>, <type>] = ...\")",
+      "symbol": "__post_init__",
+      "line": 302,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_risk_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
+      "symbol": "_require_code",
+      "line": 75,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_session_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
+      "symbol": "_check_blockers",
+      "line": 52,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/account_session_protocol.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"expected\"",
+      "symbol": "_account_preflight_query_scope_matches",
+      "line": 231,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/claim_fence.py",
+      "code": "attr-defined",
+      "message": "\"BaseException\" has no attribute \"claim_fence_mark_failed\"",
+      "symbol": "_mark_failed_preserving",
+      "line": 351,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/claim_fence.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"int\"",
+      "symbol": "_next",
+      "line": 359,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/claim_fence.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool\"",
+      "symbol": "matches",
+      "line": 1111,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/claim_fence.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"_writer_matches\" has incompatible type \"object\"; expected \"ClaimFence\"",
+      "symbol": "matches",
+      "line": 1112,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/config_loader.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Path\" has incompatible type \"Traversable\"; expected \"str | PathLike[str]\"",
+      "symbol": "get_exchange_config_path",
+      "line": 245,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/connection_pool.py",
+      "code": "operator",
+      "message": "Unsupported operand types for - (\"None\" and \"float\")",
+      "symbol": "acquire",
+      "line": 110,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/containers/auto_init_mixin.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"get\" of \"dict\" has incompatible type \"Any | None\"; expected \"type\"",
+      "symbol": "freeze",
+      "line": 112,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/containers/auto_init_mixin.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[Any, Any]\"",
+      "symbol": "_instance_state",
+      "line": 152,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/containers/auto_init_mixin.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"__new__\" of \"type\" matches argument type \"type\"",
+      "symbol": "_restore_frozen",
+      "line": 225,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/containers/auto_init_mixin.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"type\"",
+      "symbol": "container_class",
+      "line": 274,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/containers/tickers/ticker.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "get_volume_semantics",
+      "line": 158,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/async_context.py",
+      "code": "valid-type",
+      "message": "The first argument to Callable must be a list of types, parameter specification, or \"...\"",
+      "symbol": "async_retry",
+      "line": 165,
+      "occurrences": 5
+    },
+    {
+      "path": "src/bt_api_base/core/async_context.py",
+      "code": "name-defined",
+      "message": "Name \"P.args\" is not defined",
+      "symbol": "wrapper",
+      "line": 175,
+      "occurrences": 3
+    },
+    {
+      "path": "src/bt_api_base/core/async_context.py",
+      "code": "name-defined",
+      "message": "Name \"P.kwargs\" is not defined",
+      "symbol": "wrapper",
+      "line": 175,
+      "occurrences": 3
+    },
+    {
+      "path": "src/bt_api_base/core/async_context.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"T\"",
+      "symbol": "wrapper",
+      "line": 182,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/core/async_context.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"create_task\" has incompatible type \"Awaitable[T]\"; expected \"Generator[Any, None, Never] | Coroutine[Any, Any, Never]\"",
+      "symbol": "create_task",
+      "line": 402,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/async_context.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"task\"",
+      "symbol": "create_task",
+      "line": 402,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/dependency_injection.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"_create_instance\" of \"DIContainer\" has incompatible type \"Callable[[], Any]\"; expected \"type[Any]\"",
+      "symbol": "resolve",
+      "line": 83,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/core/dependency_injection.py",
+      "code": "valid-type",
+      "message": "The first argument to Callable must be a list of types, parameter specification, or \"...\"",
+      "symbol": "inject_method",
+      "line": 197,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/dependency_injection.py",
+      "code": "name-defined",
+      "message": "Name \"P.args\" is not defined",
+      "symbol": "wrapper",
+      "line": 202,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/dependency_injection.py",
+      "code": "name-defined",
+      "message": "Name \"P.kwargs\" is not defined",
+      "symbol": "wrapper",
+      "line": 202,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/dependency_injection.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"T\"",
+      "symbol": "wrapper",
+      "line": 220,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/interfaces.py",
+      "code": "name-defined",
+      "message": "Name \"P.args\" is not defined",
+      "symbol": "call",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/interfaces.py",
+      "code": "name-defined",
+      "message": "Name \"P.kwargs\" is not defined",
+      "symbol": "call",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/core/interfaces.py",
+      "code": "valid-type",
+      "message": "The first argument to Callable must be a list of types, parameter specification, or \"...\"",
+      "symbol": "call",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"tuple\" has incompatible type \"object\"; expected \"Iterable[Never]\"",
+      "symbol": "_string_collection",
+      "line": 70,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"items\"",
+      "symbol": "_string_collection",
+      "line": 70,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"float\" has incompatible type \"object\"; expected \"str | Buffer | SupportsFloat | SupportsIndex\"",
+      "symbol": "_timestamp",
+      "line": 86,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"nested\"",
+      "symbol": "_snapshot_json",
+      "line": 115,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"enumerate\" has incompatible type \"object\"; expected \"Iterable[Never]\"",
+      "symbol": "_snapshot_json",
+      "line": 116,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
+      "symbol": "from_dict",
+      "line": 328,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"set\" matches argument type \"object\"",
+      "symbol": "from_dict",
+      "line": 330,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"evidence_id\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 333,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "index",
+      "message": "Value of type \"object\" is not indexable",
+      "symbol": "from_dict",
+      "line": 334,
+      "occurrences": 4
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"tenant_id\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 338,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"strategy_id\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 339,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"artifact_sha256\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 340,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"config_effective_digest\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 341,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"review_status\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 342,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"created_at\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"float\"",
+      "symbol": "from_dict",
+      "line": 343,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"expires_at\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"float\"",
+      "symbol": "from_dict",
+      "line": 344,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"metadata\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"Mapping[str, object]\"",
+      "symbol": "from_dict",
+      "line": 345,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/deployment_evidence.py",
+      "code": "arg-type",
+      "message": "Argument \"schema_version\" to \"StrategyDeploymentEvidence\" has incompatible type \"object\"; expected \"str\"",
+      "symbol": "from_dict",
+      "line": 346,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_cancel_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "_identity_data",
+      "line": 38,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_cancel_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
+      "symbol": "_freeze_fields",
+      "line": 46,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_cancel_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"items\"",
+      "symbol": "_freeze_fields",
+      "line": 51,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_cancel_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool\"",
+      "symbol": "__eq__",
+      "line": 159,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_cancel_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", base class \"object\" defined the type as \"Callable[[], int]\")",
+      "symbol": "__eq__",
+      "line": 163,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_place_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "_identity_data",
+      "line": 38,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_place_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
+      "symbol": "_freeze_fields",
+      "line": 46,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_place_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"items\"",
+      "symbol": "_freeze_fields",
+      "line": 51,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_place_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool\"",
+      "symbol": "__eq__",
+      "line": 160,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/direct_place_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", base class \"object\" defined the type as \"Callable[[], int]\")",
+      "symbol": "__eq__",
+      "line": 164,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/email_sender.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"SMTP\", variable has type \"SMTP_SSL\")",
+      "symbol": "send_email",
+      "line": 116,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/email_sender.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"login\" of \"SMTP\" has incompatible type \"str | None\"; expected \"str\"",
+      "symbol": "send_email",
+      "line": 127,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/error.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "to_dict",
+      "line": 183,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/error.py",
+      "code": "arg-type",
+      "message": "Argument \"category\" to \"__init__\" of \"UnifiedError\" has incompatible type \"str\"; expected \"ErrorCategory\"",
+      "symbol": "__init__",
+      "line": 206,
+      "occurrences": 4
+    },
+    {
+      "path": "src/bt_api_base/error.py",
+      "code": "arg-type",
+      "message": "Argument \"category\" to \"UnifiedError\" has incompatible type \"str\"; expected \"ErrorCategory\"",
+      "symbol": "translate",
+      "line": 352,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/error.py",
+      "code": "return-value",
+      "message": "Incompatible return value type (got \"str\", expected \"ErrorCategory\")",
+      "symbol": "_get_category",
+      "line": 364,
+      "occurrences": 7
+    },
+    {
+      "path": "src/bt_api_base/error.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"type[Any]\"",
+      "symbol": "__getattr__",
+      "line": 463,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_capacity_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for > (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 98,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_capacity_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for < (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 98,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_capacity_protocol.py",
+      "code": "operator",
+      "message": "Unsupported left operand type for > (\"None\")",
+      "symbol": "__post_init__",
+      "line": 98,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_capacity_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 107,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_capacity_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 107,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_capacity_protocol.py",
+      "code": "operator",
+      "message": "Unsupported left operand type for <= (\"None\")",
+      "symbol": "__post_init__",
+      "line": 107,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_command_wire_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "strategy_command_fingerprint",
+      "line": 149,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"Literal['n']\" and \"int\")",
+      "symbol": "_positive_decimal",
+      "line": 63,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"Literal['N']\" and \"int\")",
+      "symbol": "_positive_decimal",
+      "line": 63,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"Literal['F']\" and \"int\")",
+      "symbol": "_positive_decimal",
+      "line": 63,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"int\" and \"Literal['n']\")",
+      "symbol": "_positive_decimal",
+      "line": 64,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"int\" and \"Literal['N']\")",
+      "symbol": "_positive_decimal",
+      "line": 64,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"int\" and \"Literal['F']\")",
+      "symbol": "_positive_decimal",
+      "line": 64,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for - (\"int\" and \"Literal['n']\")",
+      "symbol": "_positive_decimal",
+      "line": 68,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for - (\"int\" and \"Literal['N']\")",
+      "symbol": "_positive_decimal",
+      "line": 68,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_parent_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for - (\"int\" and \"Literal['F']\")",
+      "symbol": "_positive_decimal",
+      "line": 68,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_query_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
+      "symbol": "_utc",
+      "line": 169,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_row_observation_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"AccountExecutionOrderObservation\" of \"AccountExecutionOrderObservation | AccountExecutionTradeObservation\" has no attribute \"fee\"",
+      "symbol": "execution_observation_fact_id",
+      "line": 227,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/execution_row_observation_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"AccountExecutionOrderObservation\" of \"AccountExecutionOrderObservation | AccountExecutionTradeObservation\" has no attribute \"fee_currency\"",
+      "symbol": "execution_observation_fact_id",
+      "line": 230,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for / (\"Decimal\" and \"None\")",
+      "symbol": "_verify_fee_projection",
+      "line": 669,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for / (\"None\" and \"Decimal\")",
+      "symbol": "_verify_fee_projection",
+      "line": 669,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported left operand type for / (\"None\")",
+      "symbol": "_verify_fee_projection",
+      "line": 669,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for * (\"None\" and \"Decimal\")",
+      "symbol": "_verify_fee_projection",
+      "line": 673,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for * (\"Decimal\" and \"None\")",
+      "symbol": "_verify_fee_projection",
+      "line": 673,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported left operand type for * (\"None\")",
+      "symbol": "_verify_fee_projection",
+      "line": 673,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/execution_rules_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"Decimal\" and \"None\")",
+      "symbol": "_verify_fee_projection",
+      "line": 673,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/feeds/feed.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool\"",
+      "symbol": "_is_sensitive_key",
+      "line": 45,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/feeds/http_client.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"Exception\"",
+      "symbol": "_handle_error",
+      "line": 269,
+      "occurrences": 4
+    },
+    {
+      "path": "src/bt_api_base/feeds/my_websocket_app.py",
+      "code": "misc",
+      "message": "Cannot assign to a type",
+      "symbol": "connect",
+      "line": 65,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/feeds/my_websocket_app.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "_safe_failure",
+      "line": 259,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/frozen_algorithm_plan.py",
+      "code": "return-value",
+      "message": "Incompatible return value type (got \"object\", expected \"int\")",
+      "symbol": "_integer",
+      "line": 43,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/frozen_algorithm_plan.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
+      "symbol": "visit",
+      "line": 82,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/frozen_algorithm_plan.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"items\"",
+      "symbol": "visit",
+      "line": 89,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/futures_market_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
+      "symbol": "__post_init__",
+      "line": 963,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/futures_market_protocol.py",
+      "code": "misc",
+      "message": "Generator has incompatible item type \"tuple[str, ...]\"; expected \"tuple[Any, Any]\"",
+      "symbol": "__post_init__",
+      "line": 1198,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/futures_market_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage]\", variable has type \"tuple[FuturesFamilyCoverage, FuturesFamilyCoverage, FuturesFamilyCoverage]\")",
+      "symbol": "scope_complete",
+      "line": 1231,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/gateway_cancel_attempt_event.py",
+      "code": "return",
+      "message": "Missing return statement",
+      "symbol": "from_mapping",
+      "line": 122,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_cancel_attempt_event.py",
+      "code": "index",
+      "message": "Value of type \"object\" is not indexable",
+      "symbol": "from_mapping",
+      "line": 133,
+      "occurrences": 8
+    },
+    {
+      "path": "src/bt_api_base/gateway_cancel_protocol.py",
+      "code": "operator",
+      "message": "Unsupported right operand type for in (\"object\")",
+      "symbol": "__post_init__",
+      "line": 79,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_cancel_protocol.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"dict\" matches argument type \"object\"",
+      "symbol": "from_mapping",
+      "line": 114,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_delegation_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "canonical_json",
+      "line": 141,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_direct_protocol.py",
+      "code": "return",
+      "message": "Missing return statement",
+      "symbol": "canonical_gateway_payload",
+      "line": 32,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/gateway_direct_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"isfinite\" has incompatible type \"float | int | None\"; expected \"SupportsFloat | SupportsIndex\"",
+      "symbol": "__post_init__",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_direct_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_direct_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_direct_protocol.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"dict\" matches argument type \"object\"",
+      "symbol": "from_mapping",
+      "line": 300,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"dict\" matches argument type \"object\"",
+      "symbol": "_mapping",
+      "line": 48,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "_mapping",
+      "line": 48,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"GatewayTradeAttribution | None\" has no attribute \"to_mapping\"",
+      "symbol": "to_mapping",
+      "line": 285,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
+      "code": "return",
+      "message": "Missing return statement",
+      "symbol": "from_mapping",
+      "line": 289,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"get\"",
+      "symbol": "from_mapping",
+      "line": 293,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_execution_stream_protocol.py",
+      "code": "index",
+      "message": "Value of type \"object\" is not indexable",
+      "symbol": "from_mapping",
+      "line": 741,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"set\" matches argument type \"object\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 189,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "index",
+      "message": "Value of type \"object\" is not indexable",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 190,
+      "occurrences": 27
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"account_scope\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 219,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"request_key\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 220,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"instrument\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 221,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"quantity\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 223,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"limit_price\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 224,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"side\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 225,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"order_type\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 226,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"offset\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 227,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"position_side\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 229,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"quantity_unit\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 230,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/gateway_risk_order_values.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"time_in_force\"",
+      "symbol": "validate_gateway_risk_order_values",
+      "line": 231,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_history_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"datetime\"",
+      "symbol": "_time",
+      "line": 62,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_recovery_observation.py",
+      "code": "operator",
+      "message": "Unsupported operand types for <= (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 104,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_recovery_observation.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"int\" and \"None\")",
+      "symbol": "__post_init__",
+      "line": 104,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_recovery_observation.py",
+      "code": "operator",
+      "message": "Unsupported left operand type for <= (\"None\")",
+      "symbol": "__post_init__",
+      "line": 104,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_session_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool\"",
+      "symbol": "_text",
+      "line": 130,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_stream_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"stream_id\"",
+      "symbol": "__post_init__",
+      "line": 96,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_stream_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"epoch\"",
+      "symbol": "__post_init__",
+      "line": 97,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/market_tick_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str | None\"",
+      "symbol": "_text",
+      "line": 73,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"nested_identity_fields\"",
+      "symbol": "LegacyNormalizationPolicy",
+      "line": 100,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 231,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 232,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str]\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 270,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"None\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 355,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str]\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 356,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str, str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str, str, str]\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 358,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, ... <9 more items>]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str, str, str, str]\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 368,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str, str, str, str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[str, str, str]\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 381,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/normalization_policy.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"tuple[str]\", base class \"LegacyNormalizationPolicy\" defined the type as \"tuple[()]\")",
+      "symbol": "LegacyOrderProvenancePolicy",
+      "line": 383,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/order_position_evidence_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"float\" has incompatible type \"object\"; expected \"str | Buffer | SupportsFloat | SupportsIndex\"",
+      "symbol": "_check_timeout",
+      "line": 85,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/order_provenance_projection.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool\"",
+      "symbol": "provenance_snapshot_matches",
+      "line": 150,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/plugins/loader.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "_failure_key",
+      "line": 38,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/plugins/loader.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"tuple[str]\"; expected \"tuple[str, str]\"",
+      "symbol": "_discover_entry_points_from_distributions",
+      "line": 89,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/position_bootstrap_protocol.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"int\", variable has type \"str\")",
+      "symbol": "__post_init__",
+      "line": 49,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/query_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"str | None\"; expected \"str\"",
+      "symbol": "__post_init__",
+      "line": 564,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/rate_limiter.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"RateLimitScope\")",
+      "symbol": "RateLimitRule",
+      "line": 57,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/reconciliation_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
+      "symbol": "_texts",
+      "line": 68,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"abs\" has incompatible type \"Literal['n', 'N', 'F'] | int\"; expected \"SupportsAbs[int]\"",
+      "symbol": "_decimal_text",
+      "line": 235,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"int\" and \"Literal['n']\")",
+      "symbol": "_decimal_text",
+      "line": 238,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"int\" and \"Literal['N']\")",
+      "symbol": "_decimal_text",
+      "line": 238,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for + (\"int\" and \"Literal['F']\")",
+      "symbol": "_decimal_text",
+      "line": 238,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"Literal['n']\" and \"int\")",
+      "symbol": "_decimal_text",
+      "line": 239,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"Literal['N']\" and \"int\")",
+      "symbol": "_decimal_text",
+      "line": 239,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "operator",
+      "message": "Unsupported operand types for >= (\"Literal['F']\" and \"int\")",
+      "symbol": "_decimal_text",
+      "line": 239,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
+      "symbol": "check",
+      "line": 267,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "arg-type",
+      "message": "Argument after ** must be a mapping, not \"object\"",
+      "symbol": "_instrument_from",
+      "line": 296,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "arg-type",
+      "message": "Argument \"schema_version\" to \"RiskParentView\" has incompatible type \"Any | None\"; expected \"int\"",
+      "symbol": "from_mapping",
+      "line": 742,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"Any | None\" has no attribute \"to_dict\"",
+      "symbol": "to_mapping",
+      "line": 788,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"get\"",
+      "symbol": "from_mapping",
+      "line": 795,
+      "occurrences": 3
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "index",
+      "message": "Value of type \"object\" is not indexable",
+      "symbol": "from_mapping",
+      "line": 795,
+      "occurrences": 6
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"set\" matches argument type \"object\"",
+      "symbol": "from_mapping",
+      "line": 806,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/risk_service_protocol.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"decode\"",
+      "symbol": "unique_pairs",
+      "line": 837,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/service_protocol.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"_MAPPING_PROXY_TYPE\"",
+      "symbol": null,
+      "line": 49,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/service_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str | None\"",
+      "symbol": "_check_repeated_text",
+      "line": 190,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/service_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bool | int | float | str | None | tuple[JsonValue, ...] | Mapping[str, JsonValue]\"",
+      "symbol": "_freeze_json_value",
+      "line": 385,
+      "occurrences": 6
+    },
+    {
+      "path": "src/bt_api_base/service_protocol.py",
+      "code": "arg-type",
+      "message": "Argument \"account_refs\" to \"WireScope\" has incompatible type \"list[Any]\"; expected \"tuple[str, ...]\"",
+      "symbol": "_parse_scope",
+      "line": 550,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/service_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bytes\"",
+      "symbol": "encode_wire_value",
+      "line": 746,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/telemetry_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"str\"",
+      "symbol": "_check_stream_id",
+      "line": 83,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/telemetry_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"int\"",
+      "symbol": "_check_sequence",
+      "line": 89,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/telemetry_protocol.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"int | float\"",
+      "symbol": "_check_observed_at",
+      "line": 101,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/telemetry_protocol.py",
+      "code": "return",
+      "message": "Missing return statement",
+      "symbol": "_canonical_json_bytes",
+      "line": 144,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/trading_calendar_protocol.py",
+      "code": "operator",
+      "message": "Unsupported right operand type for in (\"object\")",
+      "symbol": "__post_init__",
+      "line": 293,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/websocket_manager.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"_message_queue\"",
+      "symbol": "__init__",
+      "line": 94,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/websocket_manager.py",
+      "code": "list-item",
+      "message": "List item 0 has incompatible type \"dict[str, str]\"; expected \"str\"",
+      "symbol": "_send_subscription",
+      "line": 203,
+      "occurrences": 2
+    },
+    {
+      "path": "src/bt_api_base/websocket_manager.py",
+      "code": "dict-item",
+      "message": "Dict entry 3 has incompatible type \"str\": \"dict[str, Any]\"; expected \"str\": \"Sequence[str]\"",
+      "symbol": "_send_subscription",
+      "line": 211,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/websocket_manager.py",
+      "code": "attr-defined",
+      "message": "\"object\" has no attribute \"append\"",
+      "symbol": "get_pool_stats",
+      "line": 588,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/wire_codec_v1.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"dict[str, Any]\"",
+      "symbol": "_encode_strategy_book",
+      "line": 307,
+      "occurrences": 1
+    },
+    {
+      "path": "src/bt_api_base/wire_codec_v1.py",
+      "code": "no-any-return",
+      "message": "Returning Any from function declared to return \"bytes\"",
+      "symbol": "encode_message",
+      "line": 856,
+      "occurrences": 1
+    }
+  ]
+}

@@ -1,0 +1,1430 @@
+{
+  "baseline_commit": "2e15cf9",
+  "environment": {
+    "bt_api_base_file": "/Users/yunjinqi/Documents/new_projects/bt_api_base/.box-agent-scratch/4e06b9a6efd54faeb8f5898d179da3d8/venv_baseline/lib/python3.11/site-packages/bt_api_base",
+    "bt_api_base_version": "0.16.0.dev64",
+    "codec_backend": "c",
+    "implementation": "CPython",
+    "machine": "arm64",
+    "msgpack_version": "1.2.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.11.8",
+    "schema_digest": "1c32637948404e3c529d5f1f799d9a83ac4b84409950e9b7651ac4c363b08af5",
+    "supported_minor": 5
+  },
+  "generated_at": "2026-12-02T05:39:00.610879+00:00",
+  "probe_version": 1,
+  "samples": [
+    {
+      "decoded": {
+        "__type__": "bt_api_base.account_protocol.AccountObservation",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "balances": [
+          {
+            "__type__": "bt_api_base.account_protocol.AccountBalance",
+            "available": null,
+            "currency": "USD",
+            "locked": "0",
+            "observed_at_utc": "2026-11-02T02:00:00Z",
+            "resource": {
+              "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+              "margin_pool": "pool",
+              "product_type": "future"
+            },
+            "total": "100"
+          }
+        ],
+        "balances_complete": true,
+        "completed_at_utc": "2026-11-02T02:00:00Z",
+        "consistency": "multi_query",
+        "coverage": [
+          {
+            "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+            "margin_pool": "pool",
+            "product_type": "future"
+          }
+        ],
+        "observation_id": "snapshot-1",
+        "open_orders": [
+          {
+            "__type__": "bt_api_base.account_protocol.AccountOpenOrder",
+            "client_order_id": null,
+            "created_at_utc": "2026-11-02T02:00:00Z",
+            "filled_quantity": "0.5",
+            "instrument": {
+              "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+              "environment": "paper",
+              "instrument_id": "x",
+              "native_symbol": "X",
+              "product_type": "future",
+              "provider": "alpha",
+              "venue": "venue-a"
+            },
+            "limit_price": "10.25",
+            "observed_at_utc": "2026-11-02T02:00:00Z",
+            "order_id": "id-1",
+            "order_type": "limit",
+            "position_side": "net",
+            "price_currency": "USD",
+            "qty_unit": "contracts",
+            "quantity": "2",
+            "reduce_only": null,
+            "resource": {
+              "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+              "margin_pool": "pool",
+              "product_type": "future"
+            },
+            "side": "buy",
+            "status": "partially_filled",
+            "stop_price": null
+          }
+        ],
+        "open_orders_complete": true,
+        "positions": [
+          {
+            "__type__": "bt_api_base.account_protocol.AccountPosition",
+            "average_price": null,
+            "instrument": {
+              "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+              "environment": "paper",
+              "instrument_id": "x",
+              "native_symbol": "X",
+              "product_type": "future",
+              "provider": "alpha",
+              "venue": "venue-a"
+            },
+            "observed_at_utc": "2026-11-02T02:00:00Z",
+            "price_currency": null,
+            "qty_unit": "contracts",
+            "quantity": "-2.5",
+            "resource": {
+              "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+              "margin_pool": "pool",
+              "product_type": "future"
+            },
+            "side": "net",
+            "today_quantity": null,
+            "yesterday_quantity": null
+          }
+        ],
+        "positions_complete": false,
+        "started_at_utc": "2026-11-02T02:00:00Z",
+        "valuation": {
+          "__type__": "bt_api_base.account_protocol.AccountValuation",
+          "available_cash": null,
+          "currency": "USD",
+          "equity": "100",
+          "observed_at_utc": "2026-11-02T02:00:00Z"
+        }
+      },
+      "decoded_type": "bt_api_base.account_protocol.AccountObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "account.msgpack",
+      "id": "stream:account",
+      "input_type": "bt_api_base.account_protocol.AccountObservation",
+      "kind": "account",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "efb017f603fca4c79a226f33fd639b2b7b7524e83f690650ea46387368dc8c90",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.account_protocol.AccountObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "account.typed_part.json",
+      "id": "typed_part:account",
+      "kind": "account",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "f9b6dc2ce9be8010e94a965428366353609a7bb955ef90067ff5c0a54f80ad6f",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.account_row_observation_protocol.AccountOpenOrderObservation",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "open_order": {
+          "__type__": "bt_api_base.account_protocol.AccountOpenOrder",
+          "client_order_id": null,
+          "created_at_utc": "2026-11-02T02:00:00Z",
+          "filled_quantity": "0.5",
+          "instrument": {
+            "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+            "environment": "paper",
+            "instrument_id": "x",
+            "native_symbol": "X",
+            "product_type": "future",
+            "provider": "alpha",
+            "venue": "venue-a"
+          },
+          "limit_price": "10.25",
+          "observed_at_utc": "2026-11-02T02:00:00Z",
+          "order_id": "id-1",
+          "order_type": "limit",
+          "position_side": "net",
+          "price_currency": "USD",
+          "qty_unit": "contracts",
+          "quantity": "2",
+          "reduce_only": null,
+          "resource": {
+            "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+            "margin_pool": "pool",
+            "product_type": "future"
+          },
+          "side": "buy",
+          "status": "partially_filled",
+          "stop_price": null
+        }
+      },
+      "decoded_type": "bt_api_base.account_row_observation_protocol.AccountOpenOrderObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "account_open_order.msgpack",
+      "id": "stream:account_open_order",
+      "input_type": "bt_api_base.account_row_observation_protocol.AccountOpenOrderObservation",
+      "kind": "account_open_order",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "2159c5bb7a19da436ce0d6628aa9c006e2dfd6c0a39ced035d61de09121ab535",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.account_row_observation_protocol.AccountOpenOrderObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "account_open_order.typed_part.json",
+      "id": "typed_part:account_open_order",
+      "kind": "account_open_order",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "6cc54bf5575cc3835d5da6cce0a8c6a9a0f16f040c6744d5bb0fd54743c4fca0",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.account_row_observation_protocol.AccountPositionObservation",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "position": {
+          "__type__": "bt_api_base.account_protocol.AccountPosition",
+          "average_price": null,
+          "instrument": {
+            "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+            "environment": "paper",
+            "instrument_id": "x",
+            "native_symbol": "X",
+            "product_type": "future",
+            "provider": "alpha",
+            "venue": "venue-a"
+          },
+          "observed_at_utc": "2026-11-02T02:00:00Z",
+          "price_currency": null,
+          "qty_unit": "contracts",
+          "quantity": "-2.5",
+          "resource": {
+            "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+            "margin_pool": "pool",
+            "product_type": "future"
+          },
+          "side": "net",
+          "today_quantity": null,
+          "yesterday_quantity": null
+        }
+      },
+      "decoded_type": "bt_api_base.account_row_observation_protocol.AccountPositionObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "account_position.msgpack",
+      "id": "stream:account_position",
+      "input_type": "bt_api_base.account_row_observation_protocol.AccountPositionObservation",
+      "kind": "account_position",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "5a1523edbb454835d899ae90bc736f860e419997b1550407f3563a273f4c21f1",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.account_row_observation_protocol.AccountPositionObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "account_position.typed_part.json",
+      "id": "typed_part:account_position",
+      "kind": "account_position",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "eb78b309ff3da5d23ef8872504d76b477d98df03872be9c2f0fa637b2a95eb4d",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.market_history_protocol.MarketBar",
+        "close": "1501",
+        "close_time_utc": "2026-11-02T02:01:00Z",
+        "high": "1502.5",
+        "low": "1499",
+        "open": "1500",
+        "open_interest": null,
+        "open_time_utc": "2026-11-02T02:00:00Z",
+        "volume": "30"
+      },
+      "decoded_type": "bt_api_base.market_history_protocol.MarketBar",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "bar.msgpack",
+      "id": "stream:bar",
+      "input_type": "bt_api_base.market_history_protocol.MarketBar",
+      "kind": "bar",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "9690738eb81b15d31ea520e94e661a9d97e8ed19f703e6fa44e04302fdfb23a1",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.execution_row_observation_protocol.AccountExecutionOrderObservation",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "order": {
+          "__type__": "bt_api_base.execution_query_protocol.ExecutionOrderRecord",
+          "client_order_id": null,
+          "created_at_status": "unavailable",
+          "created_at_utc": null,
+          "filled_quantity": "0",
+          "instrument": {
+            "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+            "environment": "paper",
+            "instrument_id": "x",
+            "native_symbol": "X",
+            "product_type": "future",
+            "provider": "alpha",
+            "venue": "venue-a"
+          },
+          "intent_binding": "unresolved",
+          "limit_price": "10.25",
+          "observed_at_utc": "2026-11-03T01:00:00Z",
+          "order_id": "opaque-order",
+          "order_type": "limit",
+          "position_effect": "unavailable",
+          "position_side": null,
+          "position_side_status": "unavailable",
+          "price_currency": null,
+          "price_currency_status": "unavailable",
+          "qty_unit": "contracts",
+          "quantity": "123456789012345.12345",
+          "resource": {
+            "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+            "margin_pool": "pool",
+            "product_type": "future"
+          },
+          "side": "buy",
+          "status": "unknown"
+        }
+      },
+      "decoded_type": "bt_api_base.execution_row_observation_protocol.AccountExecutionOrderObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "execution_order.msgpack",
+      "id": "stream:execution_order",
+      "input_type": "bt_api_base.execution_row_observation_protocol.AccountExecutionOrderObservation",
+      "kind": "execution_order",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "7da1f4fc6370839fefee268702031ce5c6fcd5e125ffc3c23b8a56c877fe3e61",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.execution_row_observation_protocol.AccountExecutionOrderObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "execution_order.typed_part.json",
+      "id": "typed_part:execution_order",
+      "kind": "execution_order",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "255b449f80a7fa117e74886affecaf169474f25cdf5e25a1fc5aca22af7768e5",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.execution_row_observation_protocol.AccountExecutionTradeObservation",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "fee": null,
+        "fee_currency": null,
+        "trade": {
+          "__type__": "bt_api_base.execution_query_protocol.ExecutionTradeRecord",
+          "instrument": {
+            "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+            "environment": "paper",
+            "instrument_id": "x",
+            "native_symbol": "X",
+            "product_type": "future",
+            "provider": "alpha",
+            "venue": "venue-a"
+          },
+          "observed_at_utc": "2026-11-03T01:00:00Z",
+          "order_binding": "unresolved",
+          "order_id": null,
+          "position_effect": "unavailable",
+          "position_side": null,
+          "position_side_status": "unavailable",
+          "price": "12345.67",
+          "price_currency": null,
+          "price_currency_status": "unavailable",
+          "qty_unit": "contracts",
+          "quantity": "0.00000000000000000001",
+          "resource": {
+            "__type__": "bt_api_base.account_protocol.AccountResourceKey",
+            "margin_pool": "pool",
+            "product_type": "future"
+          },
+          "side": "sell",
+          "trade_id": "opaque-trade",
+          "traded_at_status": "unavailable",
+          "traded_at_utc": null
+        }
+      },
+      "decoded_type": "bt_api_base.execution_row_observation_protocol.AccountExecutionTradeObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "execution_trade.msgpack",
+      "id": "stream:execution_trade",
+      "input_type": "bt_api_base.execution_row_observation_protocol.AccountExecutionTradeObservation",
+      "kind": "execution_trade",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "c0b038dd49a14eebec62e5eb74c882bac7cc96b70c9ed66ae514e19566786023",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.execution_row_observation_protocol.AccountExecutionTradeObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "execution_trade.typed_part.json",
+      "id": "typed_part:execution_trade",
+      "kind": "execution_trade",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "5a7aefdb29b7011578678df943bb3b413d45e29ccd1d68ef014ff7d0553c41ba",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "account_ref": "v-account_ref",
+        "commission": "0.0125",
+        "commission_currency": "v-commission_currency",
+        "commission_model_id": "v-commission_model_id",
+        "commission_model_version": "v-commission_model_version",
+        "event_id": "v-event_id",
+        "event_sequence": 7,
+        "fill_id": "v-fill_id",
+        "intent_fingerprint": "v-intent_fingerprint",
+        "intent_id": "v-intent_id",
+        "journal_generation": "v-journal_generation",
+        "match_time_ns": 1700000000000000000,
+        "price": "10.02",
+        "quantity": "1.25",
+        "quote_cursor": 3,
+        "quote_generation": "v-quote_generation",
+        "quote_instrument": "v-quote_instrument",
+        "quote_source_ref": "v-quote_source_ref",
+        "receipt_sha256": "v-receipt_sha256",
+        "schema": "managed_paper_fill.v2",
+        "scope_key": "v-scope_key",
+        "strategy_ref": "v-strategy_ref",
+        "time_source": "v-time_source"
+      },
+      "decoded_type": "builtins.mappingproxy",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "fill.msgpack",
+      "id": "stream:fill",
+      "input_type": "builtins.dict",
+      "kind": "fill",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "f8249cd7b6bae7b6f54813c6f43268fbffd56190bac66bb13887a3c697c07675",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.account_book_protocol.StrategyAccountBookSnapshot",
+        "account_key": "acct-1",
+        "account_ref": "acct-1",
+        "baseline_execution_cursor": 0,
+        "cash_by_currency": {
+          "BNB": {
+            "__decimal__": "-0.01"
+          },
+          "CNY": {
+            "__decimal__": "19799.25"
+          }
+        },
+        "contract_version": 2,
+        "cost_basis_complete": true,
+        "cumulative_fees_by_currency": {
+          "CNY": {
+            "__decimal__": "0.75"
+          }
+        },
+        "current_execution_cursor": 5,
+        "fees_since_baseline": {
+          "CNY": {
+            "__decimal__": "0.75"
+          }
+        },
+        "financial_available": true,
+        "financial_cut_id": "gen-1:5:cut",
+        "financial_cut_relationship": "SAME_TRANSACTION",
+        "financial_error_code": "",
+        "financial_freshness": "RECONCILED_IN_SNAPSHOT",
+        "financial_ledger_cut": {
+          "__type__": "bt_api_base.account_book_protocol.StrategyFinancialLedgerCut",
+          "account_key": "acct-1",
+          "captured_at_ns": 1800000000000000001,
+          "owner_directory_revision": "strategy-ledger.v2",
+          "watermarks": [
+            {
+              "__type__": "bt_api_base.account_book_protocol.StrategyFinancialWatermark",
+              "as_of_ns": 1800000000000000000,
+              "cursor": 5,
+              "generation": "gen-1",
+              "source_kind": "execution_outbox",
+              "source_ref": "acct-1"
+            },
+            {
+              "__type__": "bt_api_base.account_book_protocol.StrategyFinancialWatermark",
+              "as_of_ns": 1800000000000000000,
+              "cursor": 5,
+              "generation": "gen-1",
+              "source_kind": "account_facts",
+              "source_ref": "acct-1"
+            },
+            {
+              "__type__": "bt_api_base.account_book_protocol.StrategyFinancialWatermark",
+              "as_of_ns": 1800000000000000000,
+              "cursor": 5,
+              "generation": "gen-1",
+              "source_kind": "account_activity",
+              "source_ref": "acct-1"
+            }
+          ]
+        },
+        "financial_source": "strategy-ledger.v2:strategy_cash_spot.v1",
+        "journal_generation": "gen-1",
+        "position_costs": {
+          "SIM:X": {
+            "__type__": "bt_api_base.account_book_protocol.StrategyPositionCost",
+            "average_cost": {
+              "__decimal__": "100"
+            },
+            "cost_basis": {
+              "__decimal__": "200"
+            },
+            "cost_currency": "CNY",
+            "metadata_version": "instrument-terms.v1:spot:CNY:1",
+            "product_model": "spot",
+            "quantity": {
+              "__decimal__": "2"
+            }
+          }
+        },
+        "position_cut_id": "gen-1:5:cut",
+        "positions": {
+          "SIM:X": {
+            "__decimal__": "2"
+          },
+          "SIM:Y": {
+            "__decimal__": "-1.5"
+          }
+        },
+        "reconciliation_state": "BALANCED",
+        "scope_directory_revision": "strategy-ledger.v2",
+        "strategy_ref": "A"
+      },
+      "decoded_type": "bt_api_base.account_book_protocol.StrategyAccountBookSnapshot",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "strategy_account_book.msgpack",
+      "id": "stream:strategy_account_book",
+      "input_type": "bt_api_base.account_book_protocol.StrategyAccountBookSnapshot",
+      "kind": "strategy_account_book",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "d548e9cba299cff851d01f097fa3a1c7a23433ccb7bbed06e8ec699bdf439e83",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.account_book_protocol.StrategyAccountBookSnapshot",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "strategy_account_book.typed_part.json",
+      "id": "typed_part:strategy_account_book",
+      "kind": "strategy_account_book",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "cc8552f6d634dd7cb517a05b079d3f09c77ccb509f53a8e290879a987ec61546",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.execution_command_wire_protocol.StrategyCancelCommand",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "client_order_id": "client-a",
+        "idempotency_key": "cancel-key",
+        "instrument": {
+          "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+          "environment": "paper",
+          "instrument_id": "x",
+          "native_symbol": "X",
+          "product_type": "future",
+          "provider": "alpha",
+          "venue": "venue-a"
+        },
+        "metadata_version": null,
+        "provider_order_ref": null,
+        "request_id": "cancel-a",
+        "route": "venue-route",
+        "run_id": "run-a",
+        "strategy_ref": "strategy-a",
+        "tags": [],
+        "valid_until_utc_ns": null
+      },
+      "decoded_type": "bt_api_base.execution_command_wire_protocol.StrategyCancelCommand",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "strategy_cancel.msgpack",
+      "id": "stream:strategy_cancel",
+      "input_type": "bt_api_base.execution_command_wire_protocol.StrategyCancelCommand",
+      "kind": "strategy_cancel",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "bf54b4ca22857457490b1ff0ebdc679c417c7a84269db6d6fc3811f37a343d4d",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.execution_command_wire_protocol.StrategyCancelCommand",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "strategy_cancel.typed_part.json",
+      "id": "typed_part:strategy_cancel",
+      "kind": "strategy_cancel",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "88122dc5712d8a8b2eacc958c57f5cc3762a0718564182518430877861ae6fb7",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.execution_command_wire_protocol.StrategyCommandResult",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "command_fingerprint": "926ebc3debac6557ab7a9f198df80adb57f0baa1cea3cd2f05c6f9cc3781b97e",
+        "idempotency_key": "idempotency-a",
+        "observed_at_utc_ns": null,
+        "operation": "submit",
+        "outcome": "unknown",
+        "provider_order_ref": null,
+        "reason_code": null,
+        "request_id": "request-a",
+        "route": "venue-route",
+        "run_id": "run-a",
+        "source_precision_ns": null,
+        "strategy_ref": "strategy-a"
+      },
+      "decoded_type": "bt_api_base.execution_command_wire_protocol.StrategyCommandResult",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "strategy_result.msgpack",
+      "id": "stream:strategy_result",
+      "input_type": "bt_api_base.execution_command_wire_protocol.StrategyCommandResult",
+      "kind": "strategy_result",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "d6d15b16f5fda6ce12c2bd8d74ca30e86c3955a7be7ae51b04862a3e4f70ca77",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.execution_command_wire_protocol.StrategyCommandResult",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "strategy_result.typed_part.json",
+      "id": "typed_part:strategy_result",
+      "kind": "strategy_result",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "75fb72978212462383c2bf235f4f0020b0c3d6f0450b10aa7b4404fd3ab5d124",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.execution_command_wire_protocol.StrategySubmitCommand",
+        "account_key": {
+          "__type__": "bt_api_base.account_protocol.AccountKey",
+          "account_id": "account-a",
+          "environment": "paper",
+          "provider": "alpha",
+          "subaccount_id": null,
+          "venue": "venue-a"
+        },
+        "client_order_id": "client-a",
+        "hedge_class": null,
+        "idempotency_key": "idempotency-a",
+        "instrument": {
+          "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+          "environment": "paper",
+          "instrument_id": "x",
+          "native_symbol": "X",
+          "product_type": "future",
+          "provider": "alpha",
+          "venue": "venue-a"
+        },
+        "limit_price": "10.25",
+        "metadata_version": null,
+        "order_type": "limit",
+        "position_bucket": null,
+        "position_effect": null,
+        "position_mode": null,
+        "position_side": null,
+        "price_currency": null,
+        "quantity": "123456789012345.12345",
+        "quantity_unit": "contracts",
+        "reduce_only": false,
+        "request_id": "request-a",
+        "route": "venue-route",
+        "run_id": "run-a",
+        "side": "buy",
+        "signal_id": null,
+        "strategy_ref": "strategy-a",
+        "tags": [],
+        "time_in_force": "GTC",
+        "valid_until_utc_ns": null
+      },
+      "decoded_type": "bt_api_base.execution_command_wire_protocol.StrategySubmitCommand",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "strategy_submit.msgpack",
+      "id": "stream:strategy_submit",
+      "input_type": "bt_api_base.execution_command_wire_protocol.StrategySubmitCommand",
+      "kind": "strategy_submit",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "99b030bb2ebc949e3abfb963e76244579d8d1083a9dbeff3e39392275e646515",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.execution_command_wire_protocol.StrategySubmitCommand",
+      "direction": "baseline->candidate",
+      "expected_result": "typed-part-ok",
+      "file": "strategy_submit.typed_part.json",
+      "id": "typed_part:strategy_submit",
+      "kind": "strategy_submit",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "e20f5282c0042bb52e6a2269f0f8dda51931f12720416664382c81482f674468",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded": {
+        "__type__": "bt_api_base.market_tick_protocol.MarketTickPayload",
+        "ask_price": 1501.0,
+        "ask_size": 12.0,
+        "bid_price": 1500.0,
+        "bid_size": 10.0,
+        "clock_domain_id": "clock-domain-1",
+        "clock_source": "ctp.exchange",
+        "clock_source_session_id": "clock-session-1",
+        "continuity_status": "continuous",
+        "cumulative_volume": 12345.0,
+        "delta_volume": 3.0,
+        "event_session_date": "2026-11-02",
+        "event_time_provenance": "provider_reported",
+        "execution_eligible": true,
+        "freshness_reason_codes": [],
+        "freshness_status": "fresh",
+        "instrument": {
+          "__type__": "bt_api_base.market_protocol.MarketInstrumentKey",
+          "environment": "paper",
+          "instrument_id": "x",
+          "native_symbol": "X",
+          "product_type": "future",
+          "provider": "alpha",
+          "venue": "venue-a"
+        },
+        "last_price": 1500.5,
+        "lower_limit": 1400.0,
+        "open_interest": 5000.0,
+        "provider_connection_generation": 1,
+        "provider_event_time_utc": "2026-11-02T02:00:00.500000Z",
+        "provider_sequence": 7,
+        "provider_source": "ctp.native.md",
+        "provider_subscription_epoch": 1,
+        "quality_contract_ref": "ctp.quote.v2",
+        "quality_flags": [
+          "A"
+        ],
+        "receive_clock_error_ms": 1.0,
+        "receive_clock_quality": "verified",
+        "received_at_utc": "2026-11-02T02:00:00.600000Z",
+        "received_monotonic_ns": 123456789,
+        "source_clock_error_ms": 1.0,
+        "source_clock_quality": "verified",
+        "trading_date": "2026-11-02",
+        "turnover": 123456789.25,
+        "upper_limit": 1600.0,
+        "volume_complete": true,
+        "volume_quality": "CONTINUOUS"
+      },
+      "decoded_type": "bt_api_base.market_tick_protocol.MarketTickPayload",
+      "direction": "baseline->candidate",
+      "expected_result": "decode-ok",
+      "file": "tick.msgpack",
+      "id": "stream:tick",
+      "input_type": "bt_api_base.market_tick_protocol.MarketTickPayload",
+      "kind": "tick",
+      "minor": 5,
+      "producer": "baseline-encoder",
+      "sha256": "ca2ca49115083543736222e82b7b15e53c7d42ed70a1e5835698a1be0e1ed0ba",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_FRAME_INVALID",
+      "file": null,
+      "id": "reject:tick-truncated",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_FRAME_INVALID",
+        "id": "tick-truncated",
+        "kind": "tick",
+        "op": "truncate"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_TRAILING_BYTES",
+      "file": null,
+      "id": "reject:tick-trailing",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_TRAILING_BYTES",
+        "id": "tick-trailing",
+        "kind": "tick",
+        "op": "trailing"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:tick-minor-plus-one",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "tick-minor-plus-one",
+        "kind": "tick",
+        "op": "set",
+        "value": "+1",
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:tick-minor-negative",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "tick-minor-negative",
+        "kind": "tick",
+        "op": "set",
+        "value": -1,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MAJOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:tick-major-two",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MAJOR_UNSUPPORTED",
+        "id": "tick-major-two",
+        "kind": "tick",
+        "op": "set",
+        "value": 2,
+        "where": "major"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_FIELD_SET_INVALID",
+      "file": null,
+      "id": "reject:tick-data-unknown-field",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_FIELD_SET_INVALID",
+        "id": "tick-data-unknown-field",
+        "kind": "tick",
+        "op": "set",
+        "value": "x",
+        "where": [
+          "data",
+          "provider_private_binding"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_FLOAT_FORBIDDEN",
+      "file": null,
+      "id": "reject:tick-data-float",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_FLOAT_FORBIDDEN",
+        "id": "tick-data-float",
+        "kind": "tick",
+        "op": "set",
+        "value": 1500.5,
+        "where": [
+          "data",
+          "last_price"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_DECIMAL_INVALID",
+      "file": null,
+      "id": "reject:tick-data-noncanonical-decimal",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_DECIMAL_INVALID",
+        "id": "tick-data-noncanonical-decimal",
+        "kind": "tick",
+        "op": "set",
+        "value": "1.0",
+        "where": [
+          "data",
+          "last_price"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_ENUM_INVALID",
+      "file": null,
+      "id": "reject:tick-data-bad-enum",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_ENUM_INVALID",
+        "id": "tick-data-bad-enum",
+        "kind": "tick",
+        "op": "set",
+        "value": "NOPE",
+        "where": [
+          "data",
+          "freshness_status"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_PAYLOAD_INVALID",
+      "file": null,
+      "id": "reject:tick-minor0-null-quality-ref",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_PAYLOAD_INVALID",
+        "id": "tick-minor0-null-quality-ref",
+        "kind": "tick",
+        "op": "set_many",
+        "sets": [
+          [
+            "minor",
+            0
+          ],
+          [
+            [
+              "data",
+              "quality_contract_ref"
+            ],
+            null
+          ]
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_PAYLOAD_INVALID",
+      "file": null,
+      "id": "reject:account-data-extra-field",
+      "kind": "account",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_FIELD_SET_INVALID",
+        "id": "account-data-extra-field",
+        "kind": "account",
+        "op": "set",
+        "value": "ctp-front-1",
+        "where": [
+          "data",
+          "provider_private_binding"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:account-minor-one",
+      "kind": "account",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "account-minor-one",
+        "kind": "account",
+        "op": "set",
+        "value": 1,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_DECIMAL_INVALID",
+      "file": null,
+      "id": "reject:account-balance-noncanonical",
+      "kind": "account",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_DECIMAL_INVALID",
+        "id": "account-balance-noncanonical",
+        "kind": "account",
+        "op": "set",
+        "value": "100.0",
+        "where": [
+          "data",
+          "balances",
+          0,
+          "total"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_PAYLOAD_INVALID",
+      "file": null,
+      "id": "reject:account-balances-complete-int",
+      "kind": "account",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_PAYLOAD_INVALID",
+        "id": "account-balances-complete-int",
+        "kind": "account",
+        "op": "set",
+        "value": 1,
+        "where": [
+          "data",
+          "balances_complete"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:execution_order-minor-two",
+      "kind": "execution_order",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "execution_order-minor-two",
+        "kind": "execution_order",
+        "op": "set",
+        "value": 2,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:execution_trade-minor-two",
+      "kind": "execution_trade",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "execution_trade-minor-two",
+        "kind": "execution_trade",
+        "op": "set",
+        "value": 2,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:strategy_submit-minor-four",
+      "kind": "strategy_submit",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "strategy_submit-minor-four",
+        "kind": "strategy_submit",
+        "op": "set",
+        "value": 4,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_COMMAND_FINGERPRINT_MISMATCH",
+      "file": null,
+      "id": "reject:strategy_submit-fingerprint-tampered",
+      "kind": "strategy_submit",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_COMMAND_FINGERPRINT_MISMATCH",
+        "id": "strategy_submit-fingerprint-tampered",
+        "kind": "strategy_submit",
+        "op": "set",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000",
+        "where": [
+          "data",
+          "semantic_fingerprint"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_INTEGER_RANGE",
+      "file": null,
+      "id": "reject:strategy_submit-int64-overflow",
+      "kind": "strategy_submit",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_INTEGER_RANGE",
+        "id": "strategy_submit-int64-overflow",
+        "kind": "strategy_submit",
+        "op": "set",
+        "value": 9223372036854775808,
+        "where": [
+          "data",
+          "valid_until_utc_ns"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:strategy_account_book-minor-three",
+      "kind": "strategy_account_book",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "strategy_account_book-minor-three",
+        "kind": "strategy_account_book",
+        "op": "set",
+        "value": 3,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_DECIMAL_INVALID",
+      "file": null,
+      "id": "reject:strategy_account_book-noncanonical",
+      "kind": "strategy_account_book",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_DECIMAL_INVALID",
+        "id": "strategy_account_book-noncanonical",
+        "kind": "strategy_account_book",
+        "op": "set",
+        "value": "2.000",
+        "where": [
+          "data",
+          "positions",
+          "SIM:X"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:strategy_result-minor-four",
+      "kind": "strategy_result",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "strategy_result-minor-four",
+        "kind": "strategy_result",
+        "op": "set",
+        "value": 4,
+        "where": "minor"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_SCHEMA_UNSUPPORTED",
+      "file": null,
+      "id": "reject:fill-schema-v1",
+      "kind": "fill",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_SCHEMA_UNSUPPORTED",
+        "id": "fill-schema-v1",
+        "kind": "fill",
+        "op": "set",
+        "value": "managed_paper_fill.v1",
+        "where": [
+          "data",
+          "schema"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_INTEGER_RANGE",
+      "file": null,
+      "id": "reject:fill-int64-overflow",
+      "kind": "fill",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_INTEGER_RANGE",
+        "id": "fill-int64-overflow",
+        "kind": "fill",
+        "op": "set",
+        "value": 9223372036854775808,
+        "where": [
+          "data",
+          "event_sequence"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_FIELD_SET_INVALID",
+      "file": null,
+      "id": "reject:bar-data-extra-field",
+      "kind": "bar",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_FIELD_SET_INVALID",
+        "id": "bar-data-extra-field",
+        "kind": "bar",
+        "op": "set",
+        "value": 1,
+        "where": [
+          "data",
+          "extra"
+        ]
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_KIND_INVALID",
+      "file": null,
+      "id": "reject:envelope-unknown-kind",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_KIND_INVALID",
+        "id": "envelope-unknown-kind",
+        "kind": "tick",
+        "op": "set",
+        "value": "not_a_kind",
+        "where": "kind"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_SCHEMA_UNSUPPORTED",
+      "file": null,
+      "id": "reject:envelope-schema-v2",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_SCHEMA_UNSUPPORTED",
+        "id": "envelope-schema-v2",
+        "kind": "tick",
+        "op": "set",
+        "value": "bt_api.wire.v2",
+        "where": "schema_id"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_FIELD_SET_INVALID",
+      "file": null,
+      "id": "reject:envelope-unknown-key",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_FIELD_SET_INVALID",
+        "id": "envelope-unknown-key",
+        "kind": "tick",
+        "op": "set",
+        "value": 1,
+        "where": "trace"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_MINOR_UNSUPPORTED",
+      "file": null,
+      "id": "reject:decoder-supported-minor-plus-one",
+      "kind": "tick",
+      "minor": 5,
+      "mutation": {
+        "expect": "WIRE_MINOR_UNSUPPORTED",
+        "id": "decoder-supported-minor-plus-one",
+        "kind": "tick",
+        "op": "decoder_minor",
+        "value": "+1"
+      },
+      "producer": "baseline-decoder-refusal",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "decoded_type": "bt_api_base.account_protocol.AccountObservation",
+      "direction": "baseline->candidate",
+      "expected_result": "rpc-map-ok",
+      "file": "account.rpc_map.json",
+      "id": "rpc_map:account",
+      "kind": "account",
+      "minor": 5,
+      "producer": "baseline-account-rpc-map",
+      "sha256": "d6c69804c9842fcf588132ba0558c80d8ccdadcd9906ad010b9aa2751222a8c2",
+      "source_commit": "2e15cf9"
+    },
+    {
+      "direction": "baseline->candidate",
+      "expected_result": "WIRE_DECIMAL_NONCANONICAL",
+      "file": null,
+      "id": "reject:rpc_map-noncanonical-spelling",
+      "kind": "account",
+      "minor": 5,
+      "producer": "baseline-account-rpc-map",
+      "source_commit": "2e15cf9"
+    }
+  ]
+}

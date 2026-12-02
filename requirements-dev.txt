@@ -1,0 +1,12 @@
+# Pinned quality/test toolchain shared by local runs and CI (PK-02 / QA-12).
+# Install:  python -m pip install -r requirements-dev.txt -e ".[dev,wire]"
+# Rationale: the mypy baseline (tests/quality/mypy-baseline.json) and the Ruff
+# diagnostics were produced with exactly these versions; upgrading a tool here
+# requires regenerating the baseline in the same commit.
+ruff==0.15.20
+mypy==2.3.1
+pytest>=8,<9
+pytest-asyncio>=0.24,<1
+build>=1.0
+twine>=6.0
+packaging>=24.0
