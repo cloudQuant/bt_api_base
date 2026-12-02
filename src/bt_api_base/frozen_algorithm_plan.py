@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from decimal import Decimal, InvalidOperation
+from typing import Any, cast
 
 _MAX_INT = 2**63 - 1
 _MAX_SLOTS = 4096
@@ -40,7 +41,7 @@ def _text(value, field):
 def _integer(value: object, *, minimum: int = 0) -> int:
     if type(value) is not int or not minimum <= value <= _MAX_INT:
         _invalid()
-    return value
+    return cast("int", value)
 
 
 def _json_value(value: object) -> None:
@@ -83,10 +84,10 @@ def _json_value(value: object) -> None:
             active.add(identity)
             try:
                 if type(item) is list:
-                    for entry in item:
+                    for entry in cast("list[Any]", item):
                         visit(entry, depth + 1)
                 else:
-                    for key, entry in item.items():
+                    for key, entry in cast("dict[Any, Any]", item).items():
                         if type(key) is not str or len(key) > 64:
                             _invalid()
                         charge(len(json.dumps(key, ensure_ascii=True)) + 1)  # Key and colon.

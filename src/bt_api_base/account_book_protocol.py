@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 _CODE = re.compile(r"[A-Z][A-Z0-9_]{0,63}\Z", re.ASCII)
 _DECIMAL = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\Z", re.ASCII)
@@ -75,9 +75,10 @@ def _mapping(value: object, code: str) -> Mapping[str, Any]:
 
 
 def _rows(value: object, code: str) -> tuple[Mapping[str, Any], ...]:
-    if type(value) not in (tuple, list) or len(value) > _MAX_ROWS:
+    if type(value) not in (tuple, list) or len(value) > _MAX_ROWS:  # type: ignore[arg-type]
         raise AccountBookProjectionError(code)
-    result = tuple(_mapping(row, code) for row in value)
+    rows = cast("tuple[Any, ...] | list[Any]", value)
+    result = tuple(_mapping(row, code) for row in rows)
     return result
 
 

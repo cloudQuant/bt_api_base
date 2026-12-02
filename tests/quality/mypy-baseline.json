@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:24:35.284996+00:00",
+  "generated_at": "2026-12-02T09:26:00.265221+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -43,22 +43,6 @@
       "message": "Returning Any from function declared to return \"datetime | None\"",
       "symbol": "completed_at",
       "line": 388,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_book_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
-      "symbol": "_rows",
-      "line": 78,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_book_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
-      "symbol": "_rows",
-      "line": 80,
       "occurrences": 1
     },
     {
@@ -150,67 +134,11 @@
       "occurrences": 1
     },
     {
-      "path": "src/bt_api_base/core/interfaces.py",
-      "code": "name-defined",
-      "message": "Name \"P.args\" is not defined",
-      "symbol": "call",
-      "line": 230,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/core/interfaces.py",
-      "code": "name-defined",
-      "message": "Name \"P.kwargs\" is not defined",
-      "symbol": "call",
-      "line": 230,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/core/interfaces.py",
-      "code": "valid-type",
-      "message": "The first argument to Callable must be a list of types, parameter specification, or \"...\"",
-      "symbol": "call",
-      "line": 230,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/direct_cancel_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
-      "symbol": "_freeze_fields",
-      "line": 46,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/direct_cancel_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"items\"",
-      "symbol": "_freeze_fields",
-      "line": 51,
-      "occurrences": 1
-    },
-    {
       "path": "src/bt_api_base/direct_cancel_protocol.py",
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"None\", base class \"object\" defined the type as \"Callable[[], int]\")",
       "symbol": "__eq__",
       "line": 165,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/direct_place_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
-      "symbol": "_freeze_fields",
-      "line": 46,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/direct_place_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"items\"",
-      "symbol": "_freeze_fields",
-      "line": 51,
       "occurrences": 1
     },
     {
@@ -255,26 +183,10 @@
     },
     {
       "path": "src/bt_api_base/frozen_algorithm_plan.py",
-      "code": "return-value",
-      "message": "Incompatible return value type (got \"object\", expected \"int\")",
-      "symbol": "_integer",
-      "line": 43,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/frozen_algorithm_plan.py",
       "code": "arg-type",
       "message": "Argument 1 to \"len\" has incompatible type \"object\"; expected \"Sized\"",
       "symbol": "visit",
-      "line": 82,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/frozen_algorithm_plan.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"items\"",
-      "symbol": "visit",
-      "line": 89,
+      "line": 83,
       "occurrences": 1
     },
     {

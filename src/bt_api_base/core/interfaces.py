@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
-from typing import Any, Protocol, runtime_checkable
-
-from bt_api_base._compat import ParamSpec
+from typing import Any, ParamSpec, Protocol, runtime_checkable
 
 P = ParamSpec("P")
 

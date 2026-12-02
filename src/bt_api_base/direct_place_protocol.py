@@ -43,12 +43,12 @@ def _freeze_fields(
 ) -> Mapping[str, str | int | bool | None]:
     if (
         type(value) not in (dict, type(MappingProxyType({})))
-        or len(value) > 128
+        or len(value) > 128  # type: ignore[arg-type]
         or (nonempty and not value)
     ):
         raise ValueError
     copied = {}
-    for key, item in value.items():
+    for key, item in cast("Mapping[Any, Any]", value).items():
         if (
             type(key) is not str
             or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", key, re.ASCII) is None
