@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import NoReturn
+from typing import Any, NoReturn, cast
 
 from bt_api_base.market_protocol import MarketInstrumentKey
 
@@ -267,7 +267,7 @@ def canonical_risk_json(value: Mapping) -> str:
         if item is None or type(item) in (bool, int, str):
             return
         if type(item) in (list, tuple):
-            for element in item:
+            for element in cast("list[Any] | tuple[Any, ...]", item):
                 check(element, depth + 1)
             return
         if type(item) is dict:
@@ -457,10 +457,10 @@ class RiskOrderView:
             side=value["side"],
             offset=value["offset"],
             position_side=value["position_side"],
-            quantity=value["quantity"],
+            quantity=cast("Decimal", value["quantity"]),
             quantity_unit=value["quantity_unit"],
             order_type=value["order_type"],
-            limit_price=value["limit_price"],
+            limit_price=cast("Decimal | None", value["limit_price"]),
             time_in_force=value["time_in_force"],
             trading_day=value["trading_day"],
             session_epoch=value["session_epoch"],
@@ -737,9 +737,9 @@ class RiskParentView:
             side=value["side"],
             offset=value["offset"],
             position_side=value["position_side"],
-            total_quantity=value["total_quantity"],
+            total_quantity=cast("Decimal", value["total_quantity"]),
             quantity_unit=value["quantity_unit"],
-            limit_price=value["limit_price"],
+            limit_price=cast("Decimal | None", value["limit_price"]),
             created_trading_day=value["created_trading_day"],
             valid_until_trading_day=value["valid_until_trading_day"],
             schema_version=schema_version,
@@ -788,7 +788,8 @@ class ControlScopeV2:
             "account_scope": self.account_scope,
         }
         if self.kind == "instrument":
-            value["instrument"] = self.instrument.to_dict()
+            instrument = cast("MarketInstrumentKey", self.instrument)
+            value["instrument"] = instrument.to_dict()
         return value
 
     @classmethod

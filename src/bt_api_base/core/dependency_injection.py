@@ -11,9 +11,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
-from typing import Any, TypeVar, cast
-
-from bt_api_base._compat import ParamSpec
+from typing import Any, ParamSpec, TypeVar, cast
 
 T = TypeVar("T")
 P = ParamSpec("P")
@@ -133,20 +131,20 @@ class DIContainer:
             return annotation
         return hints.get(param_name, annotation)
 
-    def _create_instance(self, implementation: type[T]) -> T:
+    def _create_instance(self, implementation: type[T] | Callable[[], T]) -> T:
         """Create instance, resolving constructor parameters from the container.
 
         A parameter keeps its declared default when the dependency cannot be
         resolved; only a required (no-default) parameter raises.
         """
-        sig = inspect.signature(implementation.__init__)
+        constructor = implementation.__init__ if inspect.isclass(implementation) else implementation
+        sig = inspect.signature(constructor)
 
         kwargs = {}
         for param_name, param in sig.parameters.items():
-            if param_name == "self" or param.kind in (
-                inspect.Parameter.VAR_POSITIONAL,
-                inspect.Parameter.VAR_KEYWORD,
-            ):
+            if inspect.isclass(implementation) and param_name == "self":
+                continue
+            if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
                 continue
 
             annotation = self._resolve_annotation(implementation, param_name, param.annotation)
@@ -159,7 +157,7 @@ class DIContainer:
                         continue  # keep the declared default
                     raise ValueError(
                         f"Unable to resolve required dependency '{param_name}' "
-                        f"for {implementation.__name__}"
+                        f"for {getattr(implementation, '__name__', implementation)}"
                     ) from exc
             if param.default == inspect.Parameter.empty:
                 raise ValueError(

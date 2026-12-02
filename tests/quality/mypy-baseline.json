@@ -2,7 +2,7 @@
   "tool": "mypy 2.3.1 (compiled: yes)",
   "python_version": "3.11.8",
   "config": "pyproject.toml [tool.mypy]",
-  "generated_at": "2026-12-02T09:12:57.828993+00:00",
+  "generated_at": "2026-12-02T09:16:18.996078+00:00",
   "note": "Reviewed mypy diagnostics; new diagnostics fail CI. Regenerate with --update and review in the same commit.",
   "diagnostics": [
     {
@@ -79,26 +79,10 @@
     },
     {
       "path": "src/bt_api_base/account_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"timedelta | None\" has no attribute \"total_seconds\"",
-      "symbol": "_check_utc_timestamp",
-      "line": 98,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/account_protocol.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"tuple[Any, Any, Any]\", variable has type \"tuple[Any, Any]\")",
+      "code": "no-redef",
+      "message": "Name \"row_key\" already defined on line 656",
       "symbol": "__post_init__",
-      "line": 676,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/account_protocol.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"add\" of \"set\" has incompatible type \"tuple[Any, Any]\"; expected \"tuple[AccountResourceKey, Any, str]\"",
-      "symbol": "__post_init__",
-      "line": 679,
+      "line": 677,
       "occurrences": 2
     },
     {
@@ -195,38 +179,6 @@
       "message": "Need type annotation for \"task\"",
       "symbol": "create_task",
       "line": 430,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/core/dependency_injection.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"_create_instance\" of \"DIContainer\" has incompatible type \"Callable[[], Any]\"; expected \"type[Any]\"",
-      "symbol": "resolve",
-      "line": 98,
-      "occurrences": 2
-    },
-    {
-      "path": "src/bt_api_base/core/dependency_injection.py",
-      "code": "valid-type",
-      "message": "The first argument to Callable must be a list of types, parameter specification, or \"...\"",
-      "symbol": "inject_method",
-      "line": 280,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/core/dependency_injection.py",
-      "code": "name-defined",
-      "message": "Name \"P.args\" is not defined",
-      "symbol": "wrapper",
-      "line": 285,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/core/dependency_injection.py",
-      "code": "name-defined",
-      "message": "Name \"P.kwargs\" is not defined",
-      "symbol": "wrapper",
-      "line": 285,
       "occurrences": 1
     },
     {
@@ -547,54 +499,6 @@
       "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
       "symbol": "_texts",
       "line": 68,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/risk_service_protocol.py",
-      "code": "attr-defined",
-      "message": "\"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)",
-      "symbol": "check",
-      "line": 270,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/risk_service_protocol.py",
-      "code": "arg-type",
-      "message": "Argument \"quantity\" to \"RiskOrderView\" has incompatible type \"str\"; expected \"Decimal\"",
-      "symbol": "from_mapping",
-      "line": 460,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/risk_service_protocol.py",
-      "code": "arg-type",
-      "message": "Argument \"limit_price\" to \"RiskOrderView\" has incompatible type \"str | None\"; expected \"Decimal | None\"",
-      "symbol": "from_mapping",
-      "line": 463,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/risk_service_protocol.py",
-      "code": "arg-type",
-      "message": "Argument \"total_quantity\" to \"RiskParentView\" has incompatible type \"str\"; expected \"Decimal\"",
-      "symbol": "from_mapping",
-      "line": 740,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/risk_service_protocol.py",
-      "code": "arg-type",
-      "message": "Argument \"limit_price\" to \"RiskParentView\" has incompatible type \"str | None\"; expected \"Decimal | None\"",
-      "symbol": "from_mapping",
-      "line": 742,
-      "occurrences": 1
-    },
-    {
-      "path": "src/bt_api_base/risk_service_protocol.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"Any | None\" has no attribute \"to_dict\"",
-      "symbol": "to_mapping",
-      "line": 791,
       "occurrences": 1
     },
     {

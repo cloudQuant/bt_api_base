@@ -95,7 +95,8 @@ def _check_utc_timestamp(value: Any, field: str) -> tuple[str, datetime]:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise ValueError(f"{field} must be a valid UTC timestamp") from exc
-    if parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0:
+    offset = parsed.utcoffset()
+    if offset is None or offset.total_seconds() != 0:
         raise ValueError(f"{field} must be an aware UTC timestamp")
     return value, parsed
 
@@ -657,7 +658,7 @@ class AccountObservation:
                 raise ValueError("duplicate balance row")
             balance_keys.add(row_key)
 
-        position_keys: set[tuple[AccountResourceKey, MarketInstrumentKey, str]] = set()
+        position_keys: set[tuple[Any, ...]] = set()
         for position in positions:
             if position.resource not in coverage_set:
                 raise ValueError("position resource is outside observation coverage")
@@ -673,12 +674,12 @@ class AccountObservation:
             row_time = _check_utc_timestamp(position.observed_at_utc, "observed_at_utc")[1]
             if row_time > completed:
                 raise ValueError("position observation time must not follow completion")
-            row_key = (position.resource, instrument, position.side)
+            row_key: tuple[Any, ...] = (position.resource, instrument, position.side)
             if row_key in position_keys:
                 raise ValueError("duplicate position row")
             position_keys.add(row_key)
 
-        order_keys: set[tuple[AccountResourceKey, MarketInstrumentKey, str]] = set()
+        order_keys: set[tuple[Any, ...]] = set()
         for order in open_orders or ():
             if order.resource not in coverage_set:
                 raise ValueError("open order resource is outside observation coverage")
@@ -697,7 +698,7 @@ class AccountObservation:
                 raise ValueError("open order created_at_utc must not follow observed_at_utc")
             if observed_at > completed:
                 raise ValueError("open order observation time must not follow completion")
-            row_key = (order.resource, instrument, order.order_id)
+            row_key: tuple[Any, ...] = (order.resource, instrument, order.order_id)
             if row_key in order_keys:
                 raise ValueError("duplicate open order row")
             order_keys.add(row_key)
