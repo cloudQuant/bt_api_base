@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import cast
 
 from bt_api_base.gateway_direct_protocol import canonical_gateway_payload
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -138,7 +139,7 @@ class GatewayDelegatedCommand:
 
     @property
     def canonical_json(self) -> str:
-        return canonical_gateway_payload(self.to_mapping())
+        return cast("str", canonical_gateway_payload(self.to_mapping()))
 
     @property
     def digest(self) -> str:

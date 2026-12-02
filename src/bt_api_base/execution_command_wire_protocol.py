@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base.account_protocol import AccountKey, account_venue_contains_instrument_venue
 from bt_api_base.execution_query_protocol import _decimal, _text
@@ -146,7 +146,7 @@ def strategy_command_fingerprint(command: Any) -> str:
     # Explicit markers keep "no tags"/"no bucket" distinct from absent fields
     # in the fingerprint's None-dropping normalization.
     content["tags"] = [list(pair) for pair in command.tags]
-    return command_fingerprint(content)
+    return cast("str", command_fingerprint(content))
 
 
 def _mapping(value: Any, cls: Any) -> dict[str, Any]:

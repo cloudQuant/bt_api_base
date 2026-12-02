@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from enum import Enum
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol, cast, runtime_checkable
 
 from bt_api_base.futures_market_protocol import FuturesProductKey
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -127,7 +127,7 @@ def _text(value: Any) -> bool:
     if type(value) is not str or not value or value != value.strip() or not value.isprintable():
         return False
     try:
-        return len(value.encode("utf-8", errors="strict")) <= MAX_REFERENCE_BYTES
+        return cast("bool", len(value.encode("utf-8", errors="strict")) <= MAX_REFERENCE_BYTES)
     except UnicodeEncodeError:
         return False
 

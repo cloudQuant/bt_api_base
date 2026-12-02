@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from bt_api_base.account_protocol import (
     MAX_ACCOUNT_ROWS,
@@ -335,7 +335,7 @@ class AccountBalanceSnapshot:
     @property
     def request_ref(self) -> str:
         """Exact SDK-generated account-balance request identity."""
-        return self.request.request_ref
+        return cast("str", self.request.request_ref)
 
     @property
     def valuation_request_ref(self) -> str:
@@ -355,7 +355,7 @@ class AccountBalanceSnapshot:
     @property
     def source_ref(self) -> str | None:
         if self.query_snapshot is not None:
-            return self.query_snapshot.source_ref
+            return cast("str | None", self.query_snapshot.source_ref)
         return None if self.receipt is None else self.receipt.source_ref
 
     @property
@@ -379,7 +379,7 @@ class AccountBalanceSnapshot:
     @property
     def started_at(self) -> datetime | None:
         if self.query_snapshot is not None:
-            return self.query_snapshot.started_at
+            return cast("datetime | None", self.query_snapshot.started_at)
         return None if self.receipt is None else self.receipt.started_at
 
     @property

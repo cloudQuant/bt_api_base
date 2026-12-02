@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base._wire_v1.common import canonical_decimal, parse_decimal
 from bt_api_base._wire_v1.errors import WireCodecError
@@ -36,7 +36,7 @@ def encode_execution_row(payload: Any, field: str) -> dict[str, Any]:
         for name in EXECUTION_ROW_DECIMALS[field]:
             if row[name] is not None:
                 row[name] = canonical_decimal(row[name])
-        return data
+        return cast("dict[str, Any]", data)
     except WireCodecError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):

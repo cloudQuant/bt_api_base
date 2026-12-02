@@ -320,7 +320,7 @@ def inject_method(func: Callable[P, T]) -> Callable[P, T]:
                     f"for {func.__name__}: missing annotation"
                 )
 
-        return func(*args, **kwargs)
+        return cast("T", func(*args, **kwargs))
 
     return wrapper
 

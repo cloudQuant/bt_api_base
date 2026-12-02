@@ -266,7 +266,7 @@ class HttpClient:
             if retry_after is not None:
                 with suppress(ValueError, TypeError):
                     err.retry_after = float(retry_after)
-            return err
+            return cast("Exception", err)
         elif status in (401, 403):
             message = body.get("msg", body.get("message", "Auth error"))
             return UnifiedAuthError(

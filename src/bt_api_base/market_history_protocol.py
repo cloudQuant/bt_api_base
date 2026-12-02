@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from bt_api_base.account_protocol import (
     _canonical_json_bytes,
@@ -59,7 +59,7 @@ def _dict_array(value: Any, field: str) -> tuple[Any, ...]:
 
 
 def _time(value: str, field: str) -> datetime:
-    return _check_utc_timestamp(value, field)[1]
+    return cast("datetime", _check_utc_timestamp(value, field)[1])
 
 
 @dataclass(frozen=True)

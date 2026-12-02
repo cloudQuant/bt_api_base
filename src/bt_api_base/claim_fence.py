@@ -17,6 +17,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass
+from typing import cast
 
 _READY = "READY"
 _UNAVAILABLE = "UNAVAILABLE"
@@ -356,7 +357,7 @@ class ClaimFence:
 
     def _next(self) -> int:
         self._sequence += 1
-        return self._sequence
+        return cast("int", self._sequence)
 
     def matches_owner(self, account: object, owner_generation: object) -> bool:
         ClaimFence._process(self)
@@ -1108,8 +1109,11 @@ class ClaimFenceWriter:
         object.__setattr__(self, "_seal", seal)
 
     def matches(self, coordinator, *, domain: str, account: str, owner_generation: str) -> bool:
-        return ClaimFence._writer_matches(
-            self._coordinator, self, coordinator, domain, account, owner_generation
+        return cast(
+            "bool",
+            ClaimFence._writer_matches(
+                self._coordinator, self, coordinator, domain, account, owner_generation
+            ),
         )
 
     def begin_change(self):

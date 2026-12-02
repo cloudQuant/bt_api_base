@@ -56,7 +56,7 @@ import re
 from collections.abc import Mapping
 from decimal import Decimal
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base._wire_v1 import account as _account_codec
 from bt_api_base._wire_v1 import book as _book_codec
@@ -304,7 +304,9 @@ _COST_DECIMALS = ("quantity", "cost_basis", "average_cost")
 
 
 def _encode_strategy_book(snapshot: StrategyAccountBookSnapshot) -> dict[str, Any]:
-    return _book_codec.encode_strategy_book(snapshot, cost_decimals=_COST_DECIMALS)
+    return cast(
+        "dict[str, Any]", _book_codec.encode_strategy_book(snapshot, cost_decimals=_COST_DECIMALS)
+    )
 
 
 def _decode_strategy_book(data: Mapping[str, Any]) -> StrategyAccountBookSnapshot:
@@ -853,7 +855,7 @@ def encode_message(
     data = _msgpack().packb(message, use_bin_type=True)
     if len(data) > MAX_MESSAGE_BYTES:
         raise WireCodecError("WIRE_MESSAGE_TOO_LARGE")
-    return data
+    return cast("bytes", data)
 
 
 def _no_duplicates(pairs: list[tuple[Any, Any]]) -> dict[Any, Any]:

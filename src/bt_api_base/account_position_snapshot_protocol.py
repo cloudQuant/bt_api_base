@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from bt_api_base.account_protocol import MAX_ACCOUNT_ROWS, AccountPosition
 from bt_api_base.account_session_protocol import AccountSessionSnapshot
@@ -288,7 +288,7 @@ class AccountPositionSnapshot:
     @property
     def source_ref(self) -> str | None:
         if self.query_snapshot is not None:
-            return self.query_snapshot.source_ref
+            return cast("str | None", self.query_snapshot.source_ref)
         return None if self.receipt is None else self.receipt.source_ref
 
     @property

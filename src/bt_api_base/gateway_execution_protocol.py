@@ -7,7 +7,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NoReturn
 
 from bt_api_base.direct_write_protocol import (
     DirectExecutionEventKind,
@@ -33,7 +33,7 @@ class GatewayExecutionProtocolError(ValueError):
         super().__init__(self.code)
 
 
-def _fail() -> None:
+def _fail() -> NoReturn:
     raise GatewayExecutionProtocolError("INVALID_RETURN_FACT")
 
 

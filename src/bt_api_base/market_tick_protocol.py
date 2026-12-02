@@ -8,7 +8,7 @@ from dataclasses import dataclass, fields
 from datetime import UTC, date, datetime
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from bt_api_base.market_protocol import MarketInstrumentKey, MarketSourceDescriptor
 
@@ -70,7 +70,7 @@ def _text(value: Any, field: str, *, optional: bool = False) -> str | None:
     if len(_TEXT_OK) >= _MEMO_LIMIT:
         _TEXT_OK.clear()
     _TEXT_OK.add(value)
-    return value
+    return cast("str | None", value)
 
 
 def _checked_text(value: Any) -> str:

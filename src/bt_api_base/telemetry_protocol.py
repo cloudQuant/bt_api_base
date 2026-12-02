@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
-from typing import Any, ClassVar, NoReturn
+from typing import Any, ClassVar, NoReturn, cast
 
 TELEMETRY_SCHEMA_VERSION = 1
 MAX_TELEMETRY_SAMPLE_BYTES = 8192
@@ -98,7 +98,7 @@ def _check_observed_at(value: Any) -> int | float:
         _EPOCH + timedelta(seconds=value)
     except (OverflowError, TypeError, ValueError):
         _error("invalid_observed_at")
-    return value
+    return cast("int | float", value)
 
 
 def _check_metric_name(value: Any) -> str:

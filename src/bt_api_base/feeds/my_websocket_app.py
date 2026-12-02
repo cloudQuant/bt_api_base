@@ -10,7 +10,7 @@ import ssl
 import threading
 import time
 import traceback
-from typing import Any
+from typing import Any, cast
 
 import websocket
 from websocket import _app as websocket_app_module
@@ -257,7 +257,7 @@ class MyWebsocketApp:
             )
 
     def _safe_failure(self, error: Any) -> str:
-        return sanitize_text(error, sensitive_values=self._credential_values())
+        return cast("str", sanitize_text(error, sensitive_values=self._credential_values()))
 
     def _safe_traceback(self) -> str:
         return sanitize_text(traceback.format_exc(), sensitive_values=self._credential_values())

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time as _time
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base.exceptions import RequestError, RequestFailedError, RequestTimeoutError
 from bt_api_base.feeds.capability import CapabilityMixin
@@ -42,7 +42,7 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
         )
 
     def _is_sensitive_key(self, key: Any) -> bool:
-        return is_sensitive_key(key)
+        return cast("bool", is_sensitive_key(key))
 
     def _sanitize_for_log(self, value: Any) -> Any:
         return sanitize_value(value)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import cast
 
 from bt_api_base.account_protocol import AccountBalance, AccountOpenOrder, AccountPosition
 from bt_api_base.account_session_protocol import AccountSessionSnapshot
@@ -58,7 +59,7 @@ class AccountExecutionSnapshot:
 
     @property
     def source_ref(self) -> str | None:
-        return self.receipt.source_ref
+        return cast("str | None", self.receipt.source_ref)
 
     @property
     def generation(self) -> str | None:
@@ -66,7 +67,7 @@ class AccountExecutionSnapshot:
 
     @property
     def receipt_digest(self) -> str:
-        return self.receipt.receipt_digest
+        return cast("str", self.receipt.receipt_digest)
 
     @property
     def session_ref(self) -> str | None:

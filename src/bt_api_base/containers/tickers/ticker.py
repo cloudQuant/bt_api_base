@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base.containers.auto_init_mixin import AutoInitMixin
 from bt_api_base.containers.semantics import VOLUME_UNKNOWN
@@ -155,7 +155,7 @@ class TickerData(AutoInitMixin):
         ``delta``, ``cumulative``, ``last_trade``, ``rolling_24h`` or
         ``unknown`` (default).
         """
-        return VOLUME_UNKNOWN
+        return cast("str", VOLUME_UNKNOWN)
 
     def get_cumulative_volume(self) -> float | None:
         """Session/trading-day cumulative volume, or None when unknown."""

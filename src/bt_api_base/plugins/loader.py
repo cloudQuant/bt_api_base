@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from importlib import metadata as importlib_metadata
-from typing import Any
+from typing import Any, cast
 
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
@@ -39,7 +39,7 @@ class PluginLoader:
     @staticmethod
     def _failure_key(entry_name: str, info: Any) -> str:
         if isinstance(info, PluginInfo):
-            return info.name
+            return cast("str", info.name)
         return entry_name
 
     def load_all(self, group: str = "bt_api.plugins") -> None:

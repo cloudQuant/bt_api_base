@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from typing import NoReturn
 
 from bt_api_base.market_protocol import MarketInstrumentKey
 
@@ -176,7 +177,7 @@ class RiskServiceProtocolError(ValueError):
         super().__init__(code)
 
 
-def _fail(code: str) -> None:
+def _fail(code: str) -> NoReturn:
     raise RiskServiceProtocolError(code)
 
 

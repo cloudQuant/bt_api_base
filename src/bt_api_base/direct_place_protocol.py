@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base.direct_write_protocol import NativeOrderIdentity
 from bt_api_base.gateway_direct_protocol import (
@@ -35,7 +35,7 @@ def _text(value: object, limit: int = 256) -> bool:
 
 def _identity_data(identity: NativeOrderIdentity) -> dict[str, Any]:
     validate_gateway_native_identity(identity)
-    return identity.to_dict()
+    return cast("dict[str, Any]", identity.to_dict())
 
 
 def _freeze_fields(
@@ -157,8 +157,10 @@ class PreparedPlaceRequest:
     def __eq__(self, other: object) -> bool:
         if type(other) is not PreparedPlaceRequest:
             return NotImplemented
-        return canonical_gateway_payload(self.to_mapping()) == canonical_gateway_payload(
-            other.to_mapping()
+        return cast(
+            "bool",
+            canonical_gateway_payload(self.to_mapping())
+            == canonical_gateway_payload(other.to_mapping()),
         )
 
     __hash__ = None

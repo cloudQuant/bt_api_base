@@ -17,7 +17,7 @@ from __future__ import annotations
 import importlib
 from dataclasses import dataclass, field
 from enum import Enum, unique
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from bt_api_base._compat import StrEnum
 from bt_api_base.exceptions import (
@@ -180,7 +180,7 @@ class UnifiedError(BtApiError):
             "original_error": self.original_error,
             "context": self.context,
         }
-        return sanitize_value(payload)
+        return cast("dict[str, Any]", sanitize_value(payload))
 
 
 # ──  ──────────────────────────────────────────────
@@ -460,7 +460,7 @@ def __getattr__(name: str) -> type[Any]:
             module = importlib.import_module(module_name)
             value = getattr(module, attr)
             globals()[name] = value
-            return value
+            return cast("type[Any]", value)
         except (ImportError, AttributeError):
             if name.endswith("ErrorTranslator"):
                 value = type(name, (ErrorTranslator,), {})

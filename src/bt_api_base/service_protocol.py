@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, NoReturn, Protocol, Union, runtime_checkable
+from typing import Any, NoReturn, Protocol, Union, cast, runtime_checkable
 
 WIRE_PROTOCOL_VERSION = 3
 MAX_WIRE_MESSAGE_BYTES = 1024 * 1024
@@ -187,7 +187,7 @@ def _check_repeated_text(value: Any, field: WireField) -> str | None:
     if len(_CHECKED_TEXT) >= _CHECKED_TEXT_LIMIT:
         _CHECKED_TEXT.clear()
     _CHECKED_TEXT.add(value)
-    return value
+    return cast("str | None", value)
 
 
 @dataclass(frozen=True)
@@ -382,7 +382,10 @@ def _freeze_json_value(value: Any, *, depth: int) -> JsonValue:
         _fail(WireErrorCode.INVALID_VALUE, WireField.PAYLOAD)
     kind = type(value)
     if value is None or kind is bool or kind is int:
-        return value
+        return cast(
+            "bool | int | float | str | None | tuple[JsonValue, ...] | Mapping[str, JsonValue]",
+            value,
+        )
     if kind is float:
         if not math.isfinite(value):
             _fail(WireErrorCode.NON_FINITE_NUMBER, WireField.PAYLOAD)
@@ -743,7 +746,9 @@ def encode_wire_value(value: Any) -> bytes:
 
     frozen = _freeze_json_value(value, depth=0)
     try:
-        return _msgpack().packb(_canonical(_thaw_json_value(frozen)), use_bin_type=True)
+        return cast(
+            "bytes", _msgpack().packb(_canonical(_thaw_json_value(frozen)), use_bin_type=True)
+        )
     except (TypeError, ValueError, OverflowError, RecursionError, UnicodeEncodeError):
         _fail(WireErrorCode.INVALID_VALUE, WireField.PAYLOAD)
 

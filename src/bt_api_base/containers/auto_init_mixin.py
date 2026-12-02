@@ -53,7 +53,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from enum import Enum
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 __all__ = ["AutoInitMixin", "FrozenContainerError", "container_class", "container_fingerprint"]
 
@@ -149,7 +149,7 @@ _IMMUTABLE_VALUES = frozenset(
 def _instance_state(instance: Any) -> dict:
     # Access the underlying slot directly: the frozen subclass exposes only a
     # mapping proxy through the public ``__dict__`` attribute.
-    return _INSTANCE_DICT.__get__(instance)
+    return cast("dict[Any, Any]", _INSTANCE_DICT.__get__(instance))
 
 
 def _read_only(value: Any, depth: int = 0, *, allow_opaque: bool = False) -> Any:
@@ -271,7 +271,7 @@ def container_class(container: Any) -> type:
     kind = type(container)
     base = kind.__dict__.get("_frozen_variant_of")
     if base is not None and _FROZEN_VARIANTS.get(base) is kind:
-        return base
+        return cast("type", base)
     return kind
 
 

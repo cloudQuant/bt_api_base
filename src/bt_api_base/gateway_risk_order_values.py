@@ -15,7 +15,7 @@ import hashlib
 import json
 import re
 from decimal import Decimal, InvalidOperation
-from typing import NamedTuple
+from typing import Any, NamedTuple, cast
 
 from bt_api_base.gateway_direct_protocol import canonical_gateway_payload
 from bt_api_base.market_protocol import MarketInstrumentKey
@@ -184,7 +184,7 @@ def validate_gateway_risk_order_values(
         checked_view = _view_snapshot(view)
         canonical = canonical_gateway_payload(snapshot)
         digest = hashlib.sha256(canonical.encode("ascii")).hexdigest()
-        payload = json.loads(canonical)
+        payload = cast("dict[str, Any]", json.loads(canonical))
         if (
             set(payload) != _FIELDS
             or any(type(payload[k]) is not str for k in _REQUIRED)
@@ -214,21 +214,21 @@ def validate_gateway_risk_order_values(
             raise GatewayRiskOrderValuesError()
         # This exercises the existing exact Risk-view encoding guard as well.
         view_digest = checked_view.digest()
-        view = checked_view
+        checked = checked_view
         if (
-            payload["account_id"] != view.account_scope
-            or payload["idempotency_key"] != view.request_key
-            or payload["symbol"] != view.instrument.native_symbol
-            or payload["exchange_id"] != view.instrument.venue
-            or quantity != view.quantity
-            or price != view.limit_price
-            or payload["side"].upper() != view.side
-            or payload["order_type"].upper() != view.order_type
-            or (None if payload["offset"] is None else payload["offset"].upper()) != view.offset
+            payload["account_id"] != checked.account_scope
+            or payload["idempotency_key"] != checked.request_key
+            or payload["symbol"] != checked.instrument.native_symbol
+            or payload["exchange_id"] != checked.instrument.venue
+            or quantity != checked.quantity
+            or price != checked.limit_price
+            or payload["side"].upper() != checked.side
+            or payload["order_type"].upper() != checked.order_type
+            or (None if payload["offset"] is None else payload["offset"].upper()) != checked.offset
             or ("NET" if payload["position_side"] is None else payload["position_side"].upper())
-            != view.position_side
-            or payload["quantity_unit"] != view.quantity_unit
-            or payload["time_in_force"] != view.time_in_force
+            != checked.position_side
+            or payload["quantity_unit"] != checked.quantity_unit
+            or payload["time_in_force"] != checked.time_in_force
         ):
             raise GatewayRiskOrderValuesError()
         return GatewayRiskOrderValues(canonical, digest, view_digest)

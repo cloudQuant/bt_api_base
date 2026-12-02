@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from bt_api_base._wire_v1.common import canonical_decimal, parse_decimal
 from bt_api_base._wire_v1.errors import WireCodecError
@@ -104,7 +104,7 @@ def encode_account(payload: AccountObservation) -> dict[str, Any]:
     for row, name in account_decimal_fields(data):
         if row[name] is not None:
             row[name] = canonical_decimal(row[name])
-    return data
+    return cast("dict[str, Any]", data)
 
 
 def decode_account(data: Mapping[str, Any]) -> AccountObservation:

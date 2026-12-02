@@ -11,6 +11,7 @@ import json
 import math
 from decimal import Decimal
 from enum import Enum
+from typing import cast
 
 from .order_observation_contracts import NormalizationProvenance
 
@@ -147,7 +148,7 @@ def provenance_snapshot_matches(
             }
         )
     )
-    return value.get("source_sha256") == expected
+    return cast("bool", value.get("source_sha256") == expected)
 
 
 __all__ = ("project_order_source_provenance", "provenance_snapshot_matches")
