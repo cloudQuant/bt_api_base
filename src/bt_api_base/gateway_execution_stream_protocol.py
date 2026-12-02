@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, fields
-from typing import Any
+from typing import Any, NoReturn
 
 from bt_api_base.direct_write_protocol import (
     DirectExecutionEventKind,
@@ -30,7 +30,7 @@ class GatewayExecutionStreamProtocolError(ValueError):
         super().__init__(self.code)
 
 
-def _fail(code: str = "INVALID_STREAM") -> None:
+def _fail(code: str = "INVALID_STREAM") -> NoReturn:
     raise GatewayExecutionStreamProtocolError(code)
 
 

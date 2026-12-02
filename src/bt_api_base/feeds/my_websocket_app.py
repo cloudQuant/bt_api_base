@@ -62,7 +62,8 @@ if not getattr(websocket_app_module.WebSocket, "_btapi_redirects_disabled", Fals
     # WebSocketApp resolves this module global whenever it creates its socket.
     # Installing the fail-closed transport once covers all SDK streams without
     # changing websocket-client or holding a lock for the connection lifetime.
-    websocket_app_module.WebSocket = _NoRedirectWebSocket
+    # setattr makes the deliberate class replacement explicit for type checkers.
+    setattr(websocket_app_module, "WebSocket", _NoRedirectWebSocket)  # noqa: B010
 
 
 class WebSocketSubscriptionError(RuntimeError):

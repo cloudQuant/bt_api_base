@@ -1190,12 +1190,12 @@ class FuturesMarketSnapshotCoverage:
             "missing_depth_instruments",
             "unclassified_instruments",
         ):
-            values = _check_exact_tuple(
+            checked: tuple[Any, ...] = _check_exact_tuple(
                 getattr(self, field_name),
                 MarketInstrumentKey,
                 field_name,
             )
-            identities = tuple(_instrument_identity(item) for item in values)
+            identities = tuple(_instrument_identity(item) for item in checked)
             if len(set(identities)) != len(identities):
                 raise ValueError(f"{field_name} contains duplicate instruments")
             object.__setattr__(self, field_name, values)

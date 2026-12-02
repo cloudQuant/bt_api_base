@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any
+from typing import Any, NoReturn
 
 from bt_api_base.gateway_cancel_protocol import GatewayCancelRecord
 from bt_api_base.gateway_direct_protocol import GatewayCommandBinding, GatewayDirectProtocolError
@@ -28,7 +28,7 @@ class GatewayCancelAttemptEventError(ValueError):
         super().__init__(code)
 
 
-def _invalid() -> None:
+def _invalid() -> NoReturn:
     raise GatewayCancelAttemptEventError()
 
 

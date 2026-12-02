@@ -34,12 +34,12 @@ def canonical_decimal(value: Any) -> str:
     # Bound the exponent before formatting: a huge exponent would otherwise
     # expand into an enormous string before the length check (plan §8.2).
     sign_digits_exponent = number.as_tuple()
+    exponent = sign_digits_exponent.exponent
+    if not isinstance(exponent, int):  # non-finite: unreachable after is_finite()
+        raise ValueError("non-finite decimal")
     digits = sign_digits_exponent.digits
     trailing = len(digits) - len(bytes(digits).rstrip(b"\x00"))
-    if (
-        number.adjusted() >= MAX_DECIMAL_CHARS
-        or sign_digits_exponent.exponent + trailing < -MAX_DECIMAL_CHARS
-    ):
+    if number.adjusted() >= MAX_DECIMAL_CHARS or exponent + trailing < -MAX_DECIMAL_CHARS:
         raise WireCodecError("WIRE_DECIMAL_INVALID")
     text = format(number, "f")
     if "." in text:

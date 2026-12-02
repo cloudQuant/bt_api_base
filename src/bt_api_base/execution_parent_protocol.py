@@ -58,6 +58,8 @@ def _positive_decimal(value: object) -> bool:
     if type(value) is not Decimal or not value.is_finite() or value <= 0:
         return False
     _, digits, exponent = value.as_tuple()
+    if not isinstance(exponent, int):  # non-finite: unreachable after is_finite()
+        return False
     # Compute the fixed-point length before formatting: large exponents must
     # not allocate the string that will be rejected. No context arithmetic.
     if exponent >= 0:

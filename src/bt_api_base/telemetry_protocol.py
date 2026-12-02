@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NoReturn
 
 TELEMETRY_SCHEMA_VERSION = 1
 MAX_TELEMETRY_SAMPLE_BYTES = 8192
@@ -63,7 +63,7 @@ class TelemetryProtocolError(ValueError):
         super().__init__(code)
 
 
-def _error(code: str) -> None:
+def _error(code: str) -> NoReturn:
     raise TelemetryProtocolError(code)
 
 

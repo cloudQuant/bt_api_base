@@ -11,10 +11,12 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import wraps
 from types import TracebackType
-from typing import Any, TypeVar
+from typing import Any, ParamSpec, TypeVar
 
-from bt_api_base._compat import ParamSpec
-
+# ParamSpec is imported from typing directly: mypy only recognises a
+# ParamSpec when it is bound from typing (or typing_extensions) directly,
+# not when re-exported through bt_api_base._compat. The public _compat
+# surface is unchanged; this module simply does not need the indirection.
 T = TypeVar("T")
 P = ParamSpec("P")
 

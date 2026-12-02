@@ -231,6 +231,8 @@ def _decimal_text(value: Decimal) -> str:
     if type(value) is not Decimal or not value.is_finite():
         _fail("RISK_DECIMAL_ENCODING_INVALID")
     sign, digits, exponent = value.as_tuple()
+    if not isinstance(exponent, int):  # non-finite: unreachable after is_finite()
+        _fail("RISK_DECIMAL_ENCODING_INVALID")
     count = len(digits)
     if count > _DECIMAL_MAX_DIGITS or abs(exponent) > _DECIMAL_MAX_EXPONENT:
         _fail("RISK_DECIMAL_ENCODING_INVALID")

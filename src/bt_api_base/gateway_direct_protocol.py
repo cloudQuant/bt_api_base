@@ -12,7 +12,7 @@ import json
 import math
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any
+from typing import Any, NoReturn
 
 from bt_api_base.direct_write_protocol import NativeOrderIdentity
 
@@ -25,7 +25,7 @@ class GatewayDirectProtocolError(ValueError):
         super().__init__(code)
 
 
-def _fail(code: str) -> None:
+def _fail(code: str) -> NoReturn:
     raise GatewayDirectProtocolError(code)
 
 
