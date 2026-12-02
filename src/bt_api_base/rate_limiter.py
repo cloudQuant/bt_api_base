@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import fnmatch
+import math
 import threading
 import time
 from collections import deque
@@ -60,8 +61,12 @@ class RateLimitRule:
     weight: int = 1  #
 
     def match(self, method: str, path: str) -> bool:
-        """."""
-        if self.scope == RateLimitScope.GLOBAL:
+        """Whether this rule applies to the call (scope + endpoint glob).
+
+        ``RateLimitScope.IP`` rules apply to every call; the bucket is selected
+        per client address by :meth:`RateLimiter.acquire` (``client_ip``).
+        """
+        if self.scope in (RateLimitScope.GLOBAL, RateLimitScope.IP):
             return True
         if self.scope == RateLimitScope.ENDPOINT and self.endpoint:
             return fnmatch.fnmatch(path, self.endpoint)
@@ -174,6 +179,63 @@ class FixedWindowLimiter:
             return self._window_count
 
 
+class TokenBucketLimiter:
+    """Token bucket: ``limit`` capacity refilled continuously at ``limit/interval``.
+
+    QA-04: ``RateLimitType.TOKEN_BUCKET`` was accepted in configuration but
+    never produced a limiter, so such rules silently allowed every request.
+    """
+
+    def __init__(self, interval: float, limit: int) -> None:
+        """__init__ method"""
+        if interval <= 0 or limit <= 0:
+            raise ValueError("interval and limit must be > 0")
+        self.interval = float(interval)
+        self.limit = int(limit)
+        self._tokens = float(limit)
+        self._last = time.monotonic()
+        self._lock = threading.Lock()
+
+    def _refill(self) -> None:
+        now = time.monotonic()
+        elapsed = now - self._last
+        if elapsed > 0:
+            self._tokens = min(
+                float(self.limit), self._tokens + elapsed * self.limit / self.interval
+            )
+            self._last = now
+
+    def acquire(self, weight: int = 1) -> bool:
+        """acquire method"""
+        with self._lock:
+            self._refill()
+            if self._tokens >= weight:
+                self._tokens -= weight
+                return True
+            return False
+
+    def release(self, weight: int = 1) -> None:
+        """release method"""
+        with self._lock:
+            self._tokens = min(float(self.limit), self._tokens + weight)
+
+    def wait_time(self, weight: int = 1) -> float:
+        """wait_time method"""
+        with self._lock:
+            self._refill()
+            missing = weight - self._tokens
+            if missing <= 0:
+                return 0.0
+            return missing / (self.limit / self.interval)
+
+    @property
+    def current_usage(self) -> int:
+        """current_usage method"""
+        with self._lock:
+            self._refill()
+            return int(math.ceil(self.limit - self._tokens))
+
+
 class RateLimiter:
     """.
 
@@ -206,24 +268,56 @@ class RateLimiter:
     """
 
     def __init__(self, rules: list[RateLimitRule] | None = None) -> None:
-        """__init__ method"""
+        """__init__ method
+
+        Every rule must map to a limiter. An unsupported ``RateLimitType`` is a
+        configuration error and is rejected here instead of being skipped
+        silently (QA-04). IP-scoped rules get one bucket per client address,
+        created lazily under ``("name", ip)``.
+        """
         self.rules = rules or []
-        self._limiters: dict[str, Any] = {}
+        self._limiters: dict[Any, Any] = {}
         self._lock = threading.Lock()
 
         for rule in self.rules:
-            if rule.type == RateLimitType.SLIDING_WINDOW:
-                self._limiters[rule.name] = SlidingWindowLimiter(rule.interval, rule.limit)
-            elif rule.type == RateLimitType.FIXED_WINDOW:
-                self._limiters[rule.name] = FixedWindowLimiter(rule.interval, rule.limit)
+            if rule.scope == RateLimitScope.IP:
+                # Validated eagerly so a bad type still fails at construction;
+                # the per-address buckets themselves are created on first use.
+                self._new_limiter(rule)
+                continue
+            self._limiters[rule.name] = self._new_limiter(rule)
 
     def _get_matched_rules(self, method: str, path: str) -> list[RateLimitRule]:
         return [rule for rule in self.rules if rule.match(method, path)]
 
-    def _get_max_wait_time(self, method: str, path: str) -> float:
+    def _bucket_key(self, rule: RateLimitRule, client_ip: str | None) -> Any:
+        if rule.scope == RateLimitScope.IP:
+            return (rule.name, client_ip or "unknown")
+        return rule.name
+
+    def _get_limiter(self, rule: RateLimitRule, client_ip: str | None) -> Any:
+        """Return the limiter for ``rule`` (and ``client_ip`` for IP rules)."""
+        key = self._bucket_key(rule, client_ip)
+        limiter = self._limiters.get(key)
+        if limiter is None and rule.scope == RateLimitScope.IP:
+            limiter = self._new_limiter(rule)
+            self._limiters[key] = limiter
+        return limiter
+
+    @staticmethod
+    def _new_limiter(rule: RateLimitRule) -> Any:
+        if rule.type == RateLimitType.SLIDING_WINDOW:
+            return SlidingWindowLimiter(rule.interval, rule.limit)
+        if rule.type == RateLimitType.FIXED_WINDOW:
+            return FixedWindowLimiter(rule.interval, rule.limit)
+        if rule.type == RateLimitType.TOKEN_BUCKET:
+            return TokenBucketLimiter(rule.interval, rule.limit)
+        raise ValueError(f"unsupported rate limit type {rule.type!r} for rule {rule.name!r}")
+
+    def _get_max_wait_time(self, method: str, path: str, client_ip: str | None = None) -> float:
         max_wait = 0.0
         for rule in self._get_matched_rules(method, path):
-            limiter = self._limiters.get(rule.name)
+            limiter = self._get_limiter(rule, client_ip)
             if limiter is not None:
                 max_wait = max(max_wait, limiter.wait_time())
         return max_wait
@@ -241,8 +335,18 @@ class RateLimiter:
         """."""
         return False
 
-    def acquire(self, method: str = "", path: str = "", weight: int = 1) -> bool:
-        """（）."""
+    def acquire(
+        self,
+        method: str = "",
+        path: str = "",
+        weight: int = 1,
+        client_ip: str | None = None,
+    ) -> bool:
+        """Try to acquire ``weight`` on every matching rule.
+
+        ``client_ip`` selects the bucket for ``RateLimitScope.IP`` rules; when
+        it is omitted all such calls share the ``"unknown"`` bucket.
+        """
         if not self.rules:
             return True
 
@@ -253,7 +357,7 @@ class RateLimiter:
         with self._lock:
             acquired_limiters: list[tuple[Any, int]] = []
             for rule in matched_rules:
-                limiter = self._limiters.get(rule.name)
+                limiter = self._get_limiter(rule, client_ip)
                 if limiter is None:
                     continue
                 request_weight = rule.get_weight(method, path) * weight
@@ -273,13 +377,14 @@ class RateLimiter:
         path: str = "",
         weight: int = 1,
         timeout: float | None = None,
+        client_ip: str | None = None,
     ) -> bool:
         """."""
         start = time.monotonic()
         while True:
-            if self.acquire(method, path, weight):
+            if self.acquire(method, path, weight, client_ip=client_ip):
                 return True
-            wait_interval = self._get_max_wait_time(method, path)
+            wait_interval = self._get_max_wait_time(method, path, client_ip)
             effective_wait = wait_interval if wait_interval > 0 else 0.05
             if timeout is not None and (time.monotonic() - start + effective_wait) > timeout:
                 return False
@@ -291,13 +396,14 @@ class RateLimiter:
         path: str = "",
         weight: int = 1,
         timeout: float | None = None,
+        client_ip: str | None = None,
     ) -> bool:
         """（）."""
         start = time.monotonic()
         while True:
-            if self.acquire(method, path, weight):
+            if self.acquire(method, path, weight, client_ip=client_ip):
                 return True
-            wait_interval = self._get_max_wait_time(method, path)
+            wait_interval = self._get_max_wait_time(method, path, client_ip)
             effective_wait = wait_interval if wait_interval > 0 else 0.05
             if timeout is not None and (time.monotonic() - start + effective_wait) > timeout:
                 return False
@@ -307,13 +413,17 @@ class RateLimiter:
     def get_status(self) -> dict[str, dict]:
         """（）."""
         status = {}
-        for rule in self.rules:
-            limiter = self._limiters.get(rule.name)
-            if limiter:
-                status[rule.name] = {
-                    "type": rule.type.value,
-                    "limit": rule.limit,
-                    "interval": rule.interval,
-                    "current": limiter.current_usage,
-                }
+        for key, limiter in self._limiters.items():
+            name = key if isinstance(key, str) else f"{key[0]}/{key[1]}"
+            rule = next(
+                (r for r in self.rules if r.name == (key if isinstance(key, str) else key[0])), None
+            )
+            if rule is None:
+                continue
+            status[name] = {
+                "type": rule.type.value,
+                "limit": rule.limit,
+                "interval": rule.interval,
+                "current": limiter.current_usage,
+            }
         return status
