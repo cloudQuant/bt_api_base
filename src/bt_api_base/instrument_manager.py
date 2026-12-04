@@ -34,27 +34,36 @@ class InstrumentManager:
             for inst in instruments:
                 self._register_unlocked(inst)
 
-    def _register_unlocked(self, instrument: Instrument) -> None:
-        previous = self._instruments.get(instrument.internal)
-        if previous is not None:
-            venue_instruments = self._by_venue.get(previous.venue)
-            if venue_instruments is not None:
+    def _evict_unlocked(self, previous: Instrument) -> None:
+        self._instruments.pop(previous.internal, None)
+        venue_instruments = self._by_venue.get(previous.venue)
+        if venue_instruments is not None:
+            if venue_instruments.get(previous.venue_symbol) is previous:
                 venue_instruments.pop(previous.venue_symbol, None)
-                if not venue_instruments:
-                    self._by_venue.pop(previous.venue, None)
+            if not venue_instruments:
+                self._by_venue.pop(previous.venue, None)
 
-            if previous.underlying:
-                underlying_instruments = self._by_underlying.get(previous.underlying)
-                if underlying_instruments is not None:
-                    filtered = [
-                        inst
-                        for inst in underlying_instruments
-                        if inst.internal != previous.internal
-                    ]
-                    if filtered:
-                        self._by_underlying[previous.underlying] = filtered
-                    else:
-                        self._by_underlying.pop(previous.underlying, None)
+        if previous.underlying:
+            underlying_instruments = self._by_underlying.get(previous.underlying)
+            if underlying_instruments is not None:
+                filtered = [
+                    inst
+                    for inst in underlying_instruments
+                    if inst.internal != previous.internal and inst is not previous
+                ]
+                if filtered:
+                    self._by_underlying[previous.underlying] = filtered
+                else:
+                    self._by_underlying.pop(previous.underlying, None)
+
+    def _register_unlocked(self, instrument: Instrument) -> None:
+        previous_by_internal = self._instruments.get(instrument.internal)
+        if previous_by_internal is not None:
+            self._evict_unlocked(previous_by_internal)
+
+        previous_by_venue = self._by_venue.get(instrument.venue, {}).get(instrument.venue_symbol)
+        if previous_by_venue is not None and previous_by_venue is not previous_by_internal:
+            self._evict_unlocked(previous_by_venue)
 
         self._instruments[instrument.internal] = instrument
         self._by_venue.setdefault(instrument.venue, {})[instrument.venue_symbol] = instrument
@@ -80,13 +89,16 @@ class InstrumentManager:
     ) -> list[Instrument]:
         """find method"""
         with self._lock:
-            results = list(self._instruments.values())
+            if venue is not None:
+                results = list(self._by_venue.get(venue, {}).values())
+            elif underlying is not None:
+                results = list(self._by_underlying.get(underlying, ()))
+            else:
+                results = list(self._instruments.values())
 
-        if venue:
-            results = [i for i in results if i.venue == venue]
-        if underlying:
+        if venue is not None and underlying is not None:
             results = [i for i in results if i.underlying == underlying]
-        if asset_type:
+        if asset_type is not None:
             results = [i for i in results if i.asset_type == asset_type]
         if active_only:
             results = [i for i in results if i.is_listed]

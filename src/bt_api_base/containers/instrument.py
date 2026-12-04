@@ -30,6 +30,12 @@ class AssetType(StrEnum):
     INDEX = "index"
 
 
+def _now_matching_tz(target: datetime) -> datetime:
+    if target.tzinfo is not None and target.tzinfo.utcoffset(target) is not None:
+        return datetime.now(target.tzinfo)
+    return datetime.now()
+
+
 @dataclass(frozen=True)
 class Instrument:
     """（，）"""
@@ -71,14 +77,16 @@ class Instrument:
         """is_expired method"""
         if self.expiry is None:
             return False
-        return datetime.now() > self.expiry
+        return _now_matching_tz(self.expiry) > self.expiry
 
     @property
     def is_listed(self) -> bool:
         """is_listed method"""
         if self.status != "active":
             return False
-        return not (self.delist_time and datetime.now() > self.delist_time)
+        return not (
+            self.delist_time is not None and _now_matching_tz(self.delist_time) > self.delist_time
+        )
 
     def with_params(self, **kwargs: Any) -> Instrument:
         """Create a copy with updated parameters.
