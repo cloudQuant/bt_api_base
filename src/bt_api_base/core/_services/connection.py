@@ -53,15 +53,20 @@ class ConnectionService(IConnectionManager):
         async with self._lock:
             if exchange_name not in self._pools:
                 await self._create_pool(exchange_name)
-
-            pool = self._pools[exchange_name]
             semaphore = self._semaphores[exchange_name]
 
-            # Acquire semaphore to limit concurrent connections
-            await semaphore.acquire()
+        # Acquire per-exchange permit outside _lock so saturation on one venue
+        # never starves other venues or deadlocks close_all().
+        await semaphore.acquire()
 
-            try:
-                # For HTTP exchanges, we return the client session
+        try:
+            async with self._lock:
+                pool = self._pools.get(exchange_name)
+                current_semaphore = self._semaphores.get(exchange_name)
+                if pool is None or current_semaphore is not semaphore:
+                    raise RuntimeError(
+                        f"Connection pool for {exchange_name} was closed while waiting"
+                    )
                 if "session" in pool and pool["session"] is not None:
                     self._stats[exchange_name]["active_connections"] += 1
                     return pool["session"]
@@ -69,39 +74,42 @@ class ConnectionService(IConnectionManager):
                     self._stats[exchange_name]["active_connections"] += 1
                     return pool["connection"]
                 raise RuntimeError(f"Connection pool for {exchange_name} is not configured")
-            except BaseException:
-                semaphore.release()
-                raise
+        except BaseException:
+            semaphore.release()
+            raise
 
     async def release_connection(self, exchange_name: str, connection: Any) -> None:
         """Release a connection back to the pool."""
-        if exchange_name not in self._semaphores:
-            return
+        async with self._lock:
+            if exchange_name not in self._semaphores:
+                return
 
-        pool = self._pools.get(exchange_name, {})
-        managed_connection = None
-        if "session" in pool:
-            managed_connection = pool["session"]
-        elif "connection" in pool:
-            managed_connection = pool["connection"]
+            pool = self._pools.get(exchange_name, {})
+            managed_connection = None
+            if "session" in pool:
+                managed_connection = pool["session"]
+            elif "connection" in pool:
+                managed_connection = pool["connection"]
 
-        if managed_connection is not connection:
-            return
+            if managed_connection is not connection:
+                return
 
-        self._semaphores[exchange_name].release()
-        self._stats[exchange_name]["active_connections"] = max(
-            0, self._stats[exchange_name]["active_connections"] - 1
-        )
+            self._semaphores[exchange_name].release()
+            self._stats[exchange_name]["active_connections"] = max(
+                0, self._stats[exchange_name]["active_connections"] - 1
+            )
 
     async def close_all(self) -> None:
         """Close all connections."""
         async with self._lock:
             for exchange_name, pool in self._pools.items():
                 try:
-                    if "session" in pool:
-                        await pool["session"].close()
-                    elif "connection" in pool:
-                        await pool["connection"].close()
+                    session = pool.get("session")
+                    connection = pool.get("connection")
+                    if session is not None:
+                        await session.close()
+                    elif connection is not None:
+                        await connection.close()
                     self.logger.info(f"Closed connections for {exchange_name}")
                 except Exception as e:
                     self.logger.error(f"Error closing {exchange_name}: {e}")
