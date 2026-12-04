@@ -64,6 +64,8 @@ def _parse_env_bool(name: str, default: bool) -> bool:
 
 def get_public_ip() -> str | None:
     """Return the current public IP address, or ``None`` if both services fail."""
+    if requests is None:
+        return None
     try:
         response = requests.get("https://api.ipify.org", timeout=10)
         if response.status_code == 200:
@@ -154,6 +156,8 @@ def read_yaml_file(file_name: str, data_root: str | Path | None = None) -> Any:
         or ".." in Path(file_name).parts
     ):
         raise ValueError(f"Invalid YAML file_name: {file_name!r}")
+    if yaml is None:
+        raise ImportError("PyYAML is required to read YAML configuration files")
 
     configs_dir = (_resolve_config_root(data_root) / "configs").resolve()
     file_path = (configs_dir / file_name).resolve()
@@ -168,19 +172,22 @@ def read_yaml_file(file_name: str, data_root: str | Path | None = None) -> Any:
 
 def read_account_config(*, override_env: bool = False) -> dict[str, Any]:
     """Load account configuration from ``.env`` without clobbering existing process env by default."""
-    env_loaded = False
-    package_path = get_package_path("bt_api_base")
-    if package_path:
-        pkg_dir = Path(package_path).resolve()
-        candidates = [pkg_dir.parent.parent / ".env", pkg_dir.parent / ".env"]
-        for env_file in candidates:
-            if env_file.exists():
-                load_dotenv(env_file, override=override_env)
-                env_loaded = True
-                break
+    if load_dotenv is not None:
+        env_loaded = False
+        package_path = get_package_path("bt_api_base")
+        if package_path:
+            pkg_dir = Path(package_path).resolve()
+            candidates = [pkg_dir.parent.parent / ".env", pkg_dir.parent / ".env"]
+            for env_file in candidates:
+                if env_file.exists():
+                    load_dotenv(env_file, override=override_env)
+                    env_loaded = True
+                    break
 
-    if not env_loaded:
-        load_dotenv(find_dotenv(usecwd=True), override=override_env)
+        if not env_loaded and find_dotenv is not None:
+            dotenv_path = find_dotenv(usecwd=True)
+            if dotenv_path:
+                load_dotenv(dotenv_path, override=override_env)
 
     if os.environ.get("CTP_ENV"):
         try:
