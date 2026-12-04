@@ -29,6 +29,21 @@ from bt_api_base.feeds.transport_safety import (
 )
 from bt_api_base.logging_factory import get_logger
 
+_MAX_DECOMPRESSED_MESSAGE_BYTES = 10 * 1024 * 1024
+
+
+def _decompress_bounded(
+    data: bytes, max_bytes: int = _MAX_DECOMPRESSED_MESSAGE_BYTES
+) -> bytes:
+    decompressor = zlib.decompressobj()
+    out = decompressor.decompress(data, max_bytes + 1)
+    if len(out) > max_bytes or decompressor.unconsumed_tail:
+        raise ValueError("Decompressed WebSocket message exceeds maximum allowed size")
+    tail = decompressor.flush()
+    if len(out) + len(tail) > max_bytes:
+        raise ValueError("Decompressed WebSocket message exceeds maximum allowed size")
+    return out + tail
+
 
 @dataclass
 class WebSocketConfig:
@@ -298,7 +313,7 @@ class WebSocketConnection:
                     and isinstance(raw_message, bytes)
                     and raw_message.startswith(b"\x78\x9c")
                 ):
-                    raw_message = zlib.decompress(raw_message)
+                    raw_message = _decompress_bounded(raw_message)
 
                 # Parse message
                 if isinstance(raw_message, bytes):
@@ -313,7 +328,7 @@ class WebSocketConnection:
                 self.logger.warning("WebSocket connection closed")
                 await self._handle_disconnect()
                 break
-            except (json.JSONDecodeError, KeyError, ValueError, TypeError) as e:
+            except (json.JSONDecodeError, KeyError, ValueError, TypeError, zlib.error) as e:
                 self.logger.error(f"Message processing error: {e}")
             except OSError as e:
                 self.logger.error(f"Network error during message processing: {e}")

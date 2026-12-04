@@ -12,10 +12,12 @@ import fnmatch
 import math
 import threading
 import time
-from collections import deque
+from collections import OrderedDict as _OrderedDict, deque
 from dataclasses import dataclass
 from enum import StrEnum, unique
 from typing import Any, Literal
+
+_DEFAULT_MAX_IP_BUCKETS = 4096
 
 __all__ = [
     "RateLimitType",
@@ -265,16 +267,25 @@ class RateLimiter:
             ...
     """
 
-    def __init__(self, rules: list[RateLimitRule] | None = None) -> None:
+    def __init__(
+        self,
+        rules: list[RateLimitRule] | None = None,
+        *,
+        max_ip_buckets: int = _DEFAULT_MAX_IP_BUCKETS,
+    ) -> None:
         """__init__ method
 
         Every rule must map to a limiter. An unsupported ``RateLimitType`` is a
         configuration error and is rejected here instead of being skipped
         silently (QA-04). IP-scoped rules get one bucket per client address,
-        created lazily under ``("name", ip)``.
+        created lazily under ``("name", ip)`` with bounded LRU eviction.
         """
+        if isinstance(max_ip_buckets, bool) or not isinstance(max_ip_buckets, int) or max_ip_buckets <= 0:
+            raise ValueError("max_ip_buckets must be a positive integer")
         self.rules = rules or []
         self._limiters: dict[Any, Any] = {}
+        self._ip_bucket_order: _OrderedDict[Any, None] = _OrderedDict()
+        self._max_ip_buckets = max_ip_buckets
         self._lock = threading.Lock()
 
         for rule in self.rules:
@@ -297,9 +308,17 @@ class RateLimiter:
         """Return the limiter for ``rule`` (and ``client_ip`` for IP rules)."""
         key = self._bucket_key(rule, client_ip)
         limiter = self._limiters.get(key)
-        if limiter is None and rule.scope == RateLimitScope.IP:
+        if rule.scope == RateLimitScope.IP:
+            if limiter is not None:
+                if key in self._ip_bucket_order:
+                    self._ip_bucket_order.move_to_end(key)
+                return limiter
+            while len(self._ip_bucket_order) >= self._max_ip_buckets:
+                evicted_key, _ = self._ip_bucket_order.popitem(last=False)
+                self._limiters.pop(evicted_key, None)
             limiter = self._new_limiter(rule)
             self._limiters[key] = limiter
+            self._ip_bucket_order[key] = None
         return limiter
 
     @staticmethod

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import math as _math
 from contextlib import suppress
 from typing import Any, cast
 
@@ -279,7 +280,9 @@ class HttpClient:
             retry_after = response.headers.get("Retry-After")
             if retry_after is not None:
                 with suppress(ValueError, TypeError):
-                    err.retry_after = float(retry_after)
+                    parsed_retry = float(retry_after)
+                    if _math.isfinite(parsed_retry) and parsed_retry >= 0:
+                        err.retry_after = parsed_retry
             return cast("Exception", err)
         elif status in (401, 403):
             message = body.get("msg", body.get("message", "Auth error"))

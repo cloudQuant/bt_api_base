@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import math as _math
 import time as _time
 from collections.abc import Mapping
+
+_MAX_RETRY_AFTER_SECONDS = 60.0
 from typing import Any, cast
 
 from bt_api_base.exceptions import RequestError, RequestFailedError, RequestTimeoutError
@@ -162,10 +165,12 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
     def _retry_backoff(self, attempt: int, exception: Exception) -> None:
         """按 Retry-After（若异常携带）或指数退避等待。"""
         retry_after = getattr(exception, "retry_after", None)
-        if retry_after is not None:
+        if retry_after is not None and not isinstance(retry_after, bool):
             try:
-                _time.sleep(float(retry_after))
-                return
+                delay = float(retry_after)
+                if _math.isfinite(delay) and delay >= 0:
+                    _time.sleep(min(delay, _MAX_RETRY_AFTER_SECONDS))
+                    return
             except (TypeError, ValueError):
                 pass
         _time.sleep(min(0.5 * (2**attempt), 2.0))

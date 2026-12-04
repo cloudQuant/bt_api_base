@@ -42,6 +42,7 @@ WIRE_PROTOCOL_VERSION = 3
 MAX_WIRE_MESSAGE_BYTES = 1024 * 1024
 MAX_JSON_DEPTH = 64
 MAX_REFERENCE_BYTES = 256
+_MAX_ENVELOPE_CONTAINER_LEN = 65536
 
 JsonScalar = Union[None, bool, int, float, str]
 JsonValue = Union[JsonScalar, tuple["JsonValue", ...], Mapping[str, "JsonValue"]]
@@ -859,6 +860,10 @@ def decode_envelope(data: bytes, *, max_bytes: int = MAX_WIRE_MESSAGE_BYTES) -> 
             strict_map_key=True,
             object_pairs_hook=_unique_map,
             ext_hook=_reject_extension,
+            max_str_len=max_bytes,
+            max_array_len=_MAX_ENVELOPE_CONTAINER_LEN,
+            max_map_len=_MAX_ENVELOPE_CONTAINER_LEN,
+            max_ext_len=0,
         )
     except _DuplicateKeyError:
         _fail(WireErrorCode.DUPLICATE_KEY, WireField.MESSAGE)
