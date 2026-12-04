@@ -157,3 +157,79 @@ def test_stop_wakes_the_cleanup_loop_quickly() -> None:
     pool.stop()
     assert time.monotonic() - t0 < 2.0, "stop() waited for the 60s sleep instead of waking the loop"
     assert threading.active_count() >= 1
+
+
+class _FalsyConn:
+    def __init__(self) -> None:
+        self.closed = False
+
+    def __bool__(self) -> bool:
+        return False
+
+    def close(self) -> None:
+        self.closed = True
+
+
+async def test_bug09_falsy_connection_is_released_by_context_managers() -> None:
+    from bt_api_base.connection_pool import AsyncPooledConnection, PooledConnection
+
+    sync_pool: ConnectionPool[_FalsyConn] = ConnectionPool(_FalsyConn, max_size=1, min_size=0)
+    with PooledConnection(sync_pool) as conn:
+        assert not bool(conn)
+    assert sync_pool.size() == (1, 0)
+
+    async_pool: AsyncConnectionPool[_FalsyConn] = AsyncConnectionPool(
+        _FalsyConn, max_size=1, min_size=0
+    )
+    async with AsyncPooledConnection(async_pool) as aconn:
+        assert not bool(aconn)
+    assert len(async_pool._pool) == 1 and len(async_pool._in_use) == 0
+
+
+def test_bug09_sync_factory_and_health_check_run_outside_pool_lock() -> None:
+    lock_states: list[bool] = []
+    pool_ref: list[ConnectionPool[_Conn]] = []
+
+    def factory() -> _Conn:
+        if pool_ref:
+            lock_states.append(pool_ref[0]._lock.locked())
+        return _Conn()
+
+    def health_check(_c: _Conn) -> bool:
+        lock_states.append(pool_ref[0]._lock.locked())
+        return True
+
+    pool = ConnectionPool(factory, max_size=2, min_size=0, health_check=health_check)
+    pool_ref.append(pool)
+    c = pool.acquire()
+    pool.release(c)
+    c2 = pool.acquire()
+    pool.release(c2)
+    assert lock_states and all(state is False for state in lock_states)
+
+
+async def test_bug09_async_pool_validates_bounds_evicts_idle_and_acloses(monkeypatch) -> None:
+    import bt_api_base.connection_pool as cp_mod
+
+    for bad_kwargs in (
+        {"max_size": 0},
+        {"max_size": True},
+        {"max_size": 2, "min_size": 3},
+        {"max_size": 2, "min_size": -1},
+        {"max_size": 2, "max_idle_time": -0.1},
+    ):
+        with pytest.raises(ValueError):
+            AsyncConnectionPool(_Conn, **bad_kwargs)  # type: ignore[arg-type]
+
+    clock = {"t": 100.0}
+    monkeypatch.setattr(cp_mod.time, "monotonic", lambda: clock["t"])
+    pool = AsyncConnectionPool(_Conn, max_size=2, min_size=0, max_idle_time=5.0)
+    first = await pool.acquire()
+    await pool.release(first)
+    clock["t"] += 10.0  # expire idle connection
+    second = await pool.acquire()
+    assert first.closed is True
+    assert second is not first
+    await pool.release(second)
+    await pool.aclose()
+    assert second.closed is True
