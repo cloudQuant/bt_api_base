@@ -171,17 +171,52 @@ class AsyncBase:
         """Close the aiohttp session (if any) and stop the background loop thread."""
         loop = getattr(self, "loop", None)
         session = getattr(self, "session", None)
-        if (
-            loop is not None
-            and not loop.is_closed()
-            and session is not None
-            and not session.closed
-        ):
-            with _contextlib.suppress(Exception):
-                fut = asyncio.run_coroutine_threadsafe(session.close(), loop)
-                fut.result(timeout=2.0)
         self.session = None
-        self.release()
+        defer_release = False
+        if session is not None and not session.closed:
+            session_loop = getattr(session, "_loop", None) or loop
+            running_loop: asyncio.AbstractEventLoop | None = None
+            with _contextlib.suppress(RuntimeError):
+                running_loop = asyncio.get_running_loop()
+            with _contextlib.suppress(Exception):
+                if session_loop is not None and session_loop is running_loop:
+                    close_task = session_loop.create_task(session.close())
+
+                    def _finalize_same_loop(_task: asyncio.Task[Any]) -> None:
+                        if not session.closed:
+                            connector = getattr(session, "connector", None)
+                            if connector is not None and not getattr(connector, "closed", True):
+                                with _contextlib.suppress(Exception):
+                                    close_sync = getattr(connector, "_close", None)
+                                    if callable(close_sync):
+                                        close_sync()
+                                session._connector = None  # type: ignore[attr-defined]
+                            session._closed = True  # type: ignore[attr-defined]
+                        if session_loop is loop:
+                            self.release()
+
+                    close_task.add_done_callback(_finalize_same_loop)
+                    if session_loop is loop:
+                        defer_release = True
+                elif (
+                    session_loop is not None
+                    and not session_loop.is_closed()
+                    and session_loop.is_running()
+                ):
+                    fut = asyncio.run_coroutine_threadsafe(session.close(), session_loop)
+                    fut.result(timeout=2.0)
+                elif session_loop is not None and not session_loop.is_closed():
+                    session_loop.run_until_complete(session.close())
+                else:
+                    connector = getattr(session, "connector", None)
+                    if connector is not None and not getattr(connector, "closed", True):
+                        close_sync = getattr(connector, "_close", None)
+                        if callable(close_sync):
+                            close_sync()
+                    session._connector = None  # type: ignore[attr-defined]
+                    session._closed = True  # type: ignore[attr-defined]
+        if not defer_release:
+            self.release()
 
     async def _decode_async_response(self, resp: Any) -> dict[Any, Any]:
         from bt_api_base.feeds.transport_safety import sanitize_text

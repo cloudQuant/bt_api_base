@@ -93,7 +93,8 @@ class MyWebsocketApp:
         self._params = kwargs.get("exchange_data")
         self.wss_url = kwargs.get("wss_url")
         if self.wss_url is None:
-            assert self._params is not None, "exchange_data required when wss_url not provided"
+            if self._params is None:
+                raise ValueError("exchange_data required when wss_url not provided")
             self.wss_url = self._params.get_wss_url()
         self.ping_interval = kwargs.get("ping_interval", 10)
         self.ping_timeout = kwargs.get("ping_timeout", 5)
@@ -107,7 +108,12 @@ class MyWebsocketApp:
             "ping_timeout": self.ping_timeout,
             "sslopt": self.sslopt,
         }
-        self.restart_gap = kwargs.get("restart_gap", 0)
+        raw_restart_gap = kwargs.get("restart_gap", 0)
+        if isinstance(raw_restart_gap, bool) or not isinstance(raw_restart_gap, (int, float)):
+            raise ValueError("restart_gap must be a finite nonnegative number")
+        if not math.isfinite(float(raw_restart_gap)) or raw_restart_gap < 0:
+            raise ValueError("restart_gap must be a finite nonnegative number")
+        self.restart_gap = raw_restart_gap
         self.http_proxy_host = kwargs.get("http_proxy_host")
         self.http_proxy_port = kwargs.get("http_proxy_port")
         if self.http_proxy_host is None:
@@ -600,7 +606,7 @@ class MyWebsocketApp:
                 worker.join(timeout=max(0.0, deadline - time.monotonic()))
                 if worker.is_alive():
                     raise RuntimeError("WebSocket worker did not stop within shutdown_timeout")
-            self.ws = None
+        self.ws = None
 
     def _readiness_watchdog(self):
         """Reconnect a transport that never completes login or subscription setup."""
