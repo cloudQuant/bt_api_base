@@ -134,19 +134,21 @@ def read_yaml_file(file_name: str, data_root: str | Path | None = None) -> Any:
         return yaml.safe_load(file)
 
 
-def read_account_config() -> dict[str, Any]:
-    """Load account configuration from ``.env`` using the project's expected schema."""
+def read_account_config(*, override_env: bool = False) -> dict[str, Any]:
+    """Load account configuration from ``.env`` without clobbering existing process env by default."""
     env_loaded = False
     package_path = get_package_path("bt_api_base")
     if package_path:
-        project_root = Path(package_path).parent
-        env_file = project_root / ".env"
-        if env_file.exists():
-            load_dotenv(env_file, override=True)
-            env_loaded = True
+        pkg_dir = Path(package_path).resolve()
+        candidates = [pkg_dir.parent.parent / ".env", pkg_dir.parent / ".env"]
+        for env_file in candidates:
+            if env_file.exists():
+                load_dotenv(env_file, override=override_env)
+                env_loaded = True
+                break
 
     if not env_loaded:
-        load_dotenv(find_dotenv(usecwd=True), override=True)
+        load_dotenv(find_dotenv(usecwd=True), override=override_env)
 
     if os.environ.get("CTP_ENV"):
         try:
@@ -173,11 +175,12 @@ def read_account_config() -> dict[str, Any]:
         "okx": {
             "public_key": os.environ.get("OKX_API_KEY", ""),
             "private_key": os.environ.get("OKX_SECRET", ""),
-            "passphrase": os.environ.get("OKX_PASSWORD", ""),
+            "passphrase": os.environ.get("OKX_PASSPHRASE") or os.environ.get("OKX_PASSWORD", ""),
         },
         "binance": {
             "public_key": os.environ.get("BINANCE_API_KEY", ""),
-            "private_key": os.environ.get("BINANCE_PASSWORD", ""),
+            "private_key": os.environ.get("BINANCE_SECRET")
+            or os.environ.get("BINANCE_PASSWORD", ""),
         },
         "htx": {
             "public_key": os.environ.get("HTX_API_KEY", ""),
@@ -209,8 +212,8 @@ def read_account_config() -> dict[str, Any]:
             "password": os.environ.get("IB_WEB_PASSWORD", ""),
             "login_mode": os.environ.get("IB_WEB_LOGIN_MODE", "paper"),
             "login_browser": os.environ.get("IB_WEB_LOGIN_BROWSER", "chrome"),
-            "login_headless": os.environ.get("IB_WEB_LOGIN_HEADLESS", "false").lower() == "true",
-            "login_timeout": int(os.environ.get("IB_WEB_LOGIN_TIMEOUT", "180")),
+            "login_headless": _parse_env_bool("IB_WEB_LOGIN_HEADLESS", False),
+            "login_timeout": _parse_env_int("IB_WEB_LOGIN_TIMEOUT", 180),
             "cookie_output": os.environ.get("IB_WEB_COOKIE_OUTPUT", ""),
             "cookie_source": os.environ.get("IB_WEB_COOKIE_SOURCE", ""),
             "cookie_browser": os.environ.get("IB_WEB_COOKIE_BROWSER", "chrome"),

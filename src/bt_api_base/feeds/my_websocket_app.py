@@ -457,7 +457,6 @@ class MyWebsocketApp:
 
     def run(self):
         """Run the socket, reconnecting only while the stream remains active."""
-        websocket.setdefaulttimeout(self.ping_timeout)
         if self.wss_url is None:
             raise ValueError("wss_url is required for WebSocket connection")
         stop_event = self._stop_event
@@ -475,7 +474,7 @@ class MyWebsocketApp:
             try:
                 ws = self._create_websocket_app()
                 self.ws = ws
-                run_kwargs = {
+                run_kwargs: dict[str, Any] = {
                     "ping_interval": self.ping_interval,
                     "ping_timeout": self.ping_timeout,
                     "sslopt": self.sslopt,
@@ -486,7 +485,6 @@ class MyWebsocketApp:
                     if self.http_proxy_port:
                         run_kwargs["http_proxy_port"] = self.http_proxy_port
                 elif self.http_proxy_host == "":
-                    self._clear_proxy_env()
                     run_kwargs["http_no_proxy"] = ["*"]
                 if not stop_event.is_set():
                     ws.run_forever(**run_kwargs)

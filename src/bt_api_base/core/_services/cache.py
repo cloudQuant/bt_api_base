@@ -18,16 +18,28 @@ from bt_api_base.logging_factory import get_logger
 class CacheService(ICache):
     """Distributed cache service with Redis support."""
 
-    def __init__(self, redis_url: str | None = None, logger: Any | None = None) -> None:
+    def __init__(
+        self,
+        redis_url: str | None = None,
+        logger: Any | None = None,
+        *,
+        key_prefix: str = "bt_api_cache:",
+    ) -> None:
         """__init__ method"""
+        if not isinstance(key_prefix, str) or not key_prefix.strip():
+            raise ValueError("key_prefix must be a non-empty string")
         self.logger = logger or get_logger("cache_service")
-        self._redis_client = None
+        self._key_prefix = key_prefix
+        self._redis_client: Any = None
         self._local_cache: dict[str, Any] = {}
         self._local_ttl: dict[str, float] = {}
         self._lock = asyncio.Lock()
 
         if redis_url:
             self._init_redis(redis_url)
+
+    def _redis_key(self, key: str) -> str:
+        return f"{self._key_prefix}{key}"
 
     def _init_redis(self, redis_url: str) -> None:
         """Initialize Redis client."""
@@ -43,7 +55,7 @@ class CacheService(ICache):
         """Get value by key."""
         if self._redis_client:
             try:
-                value = await self._redis_client.get(key)
+                value = await self._redis_client.get(self._redis_key(key))
                 if value:
                     return json.loads(value)
             except Exception as e:
@@ -67,11 +79,12 @@ class CacheService(ICache):
         serialized = json.dumps(value, default=str)
 
         if self._redis_client:
+            rkey = self._redis_key(key)
             try:
                 if ttl is not None:
-                    await self._redis_client.setex(key, ttl, serialized)
+                    await self._redis_client.setex(rkey, ttl, serialized)
                 else:
-                    await self._redis_client.set(key, serialized)
+                    await self._redis_client.set(rkey, serialized)
             except Exception as e:
                 self.logger.error(f"Redis set error: {e}")
 
@@ -87,7 +100,7 @@ class CacheService(ICache):
         """Delete key."""
         if self._redis_client:
             try:
-                await self._redis_client.delete(key)
+                await self._redis_client.delete(self._redis_key(key))
             except Exception as e:
                 self.logger.error(f"Redis delete error: {e}")
 
@@ -96,16 +109,39 @@ class CacheService(ICache):
             self._local_ttl.pop(key, None)
 
     async def clear(self) -> None:
-        """Clear all cache."""
+        """Clear only keys owned by this CacheService namespace prefix."""
         if self._redis_client:
             try:
-                await self._redis_client.flushdb()
+                batch: list[Any] = []
+                async for rkey in self._redis_client.scan_iter(match=f"{self._key_prefix}*"):
+                    batch.append(rkey)
+                    if len(batch) >= 500:
+                        await self._redis_client.delete(*batch)
+                        batch.clear()
+                if batch:
+                    await self._redis_client.delete(*batch)
             except Exception as e:
                 self.logger.error(f"Redis clear error: {e}")
 
         async with self._lock:
             self._local_cache.clear()
             self._local_ttl.clear()
+
+    async def aclose(self) -> None:
+        """Close underlying Redis connection if initialized."""
+        client = self._redis_client
+        self._redis_client = None
+        if client is None:
+            return
+        aclose_fn = getattr(client, "aclose", None)
+        if callable(aclose_fn):
+            await aclose_fn()
+            return
+        close_fn = getattr(client, "close", None)
+        if callable(close_fn):
+            res = close_fn()
+            if asyncio.iscoroutine(res):
+                await res
 
 
 @singleton(IRateLimiter)  # type: ignore[type-abstract]
