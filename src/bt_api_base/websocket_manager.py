@@ -8,10 +8,11 @@ import asyncio
 import contextlib
 import inspect
 import json
+import math as _math
 import time
 import zlib
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping as _Mapping
 from dataclasses import dataclass, field
 from typing import Any, cast
 from urllib.parse import urlparse
@@ -68,15 +69,37 @@ class WebSocketConfig:
             raise ValueError("url must be a valid ws/wss URL")
         if not isinstance(self.exchange_name, str) or not self.exchange_name.strip():
             raise ValueError("exchange_name must be a non-empty string")
-        if not isinstance(self.max_connections, int) or self.max_connections <= 0:
+        if (
+            isinstance(self.max_connections, bool)
+            or not isinstance(self.max_connections, int)
+            or self.max_connections <= 0
+        ):
             raise ValueError("max_connections must be a positive integer")
-        if self.heartbeat_interval <= 0:
+        if (
+            isinstance(self.heartbeat_interval, bool)
+            or not isinstance(self.heartbeat_interval, (int, float))
+            or not _math.isfinite(self.heartbeat_interval)
+            or self.heartbeat_interval <= 0
+        ):
             raise ValueError("heartbeat_interval must be > 0")
-        if self.reconnect_interval <= 0:
+        if (
+            isinstance(self.reconnect_interval, bool)
+            or not isinstance(self.reconnect_interval, (int, float))
+            or not _math.isfinite(self.reconnect_interval)
+            or self.reconnect_interval <= 0
+        ):
             raise ValueError("reconnect_interval must be > 0")
-        if not isinstance(self.max_reconnect_attempts, int) or self.max_reconnect_attempts < 0:
+        if (
+            isinstance(self.max_reconnect_attempts, bool)
+            or not isinstance(self.max_reconnect_attempts, int)
+            or self.max_reconnect_attempts < 0
+        ):
             raise ValueError("max_reconnect_attempts must be >= 0")
-        if not isinstance(self.message_queue_size, int) or self.message_queue_size <= 0:
+        if (
+            isinstance(self.message_queue_size, bool)
+            or not isinstance(self.message_queue_size, int)
+            or self.message_queue_size <= 0
+        ):
             raise ValueError("message_queue_size must be a positive integer")
 
 
@@ -336,18 +359,22 @@ class WebSocketConnection:
                 await self._handle_disconnect()
                 break
 
-    async def _handle_message(self, message: dict[str, Any]) -> None:
+    async def _handle_message(self, message: Any) -> None:
         """Handle incoming message."""
+        if not isinstance(message, _Mapping):
+            self.logger.debug(f"Ignoring non-mapping WebSocket message: {type(message).__name__}")
+            return
+        msg_dict = dict(message)
         # Handle different message types
-        if "result" in message or "data" in message:
+        if "result" in msg_dict or "data" in msg_dict:
             # Data message
-            await self._handle_data_message(message)
-        elif "event" in message:
+            await self._handle_data_message(msg_dict)
+        elif "event" in msg_dict:
             # Event message (subscription confirmation, etc.)
-            await self._handle_event_message(message)
+            await self._handle_event_message(msg_dict)
         else:
             # Unknown message type
-            self.logger.debug(f"Unknown message type: {message.keys()}")
+            self.logger.debug(f"Unknown message type: {msg_dict.keys()}")
 
     async def _handle_data_message(self, message: dict[str, Any]) -> None:
         """Handle data message."""
@@ -388,14 +415,21 @@ class WebSocketConnection:
         # Exchange-specific parsing
         if self.config.exchange_name.startswith("BINANCE") and "stream" in message:
             stream = message["stream"]
-            parts = stream.split("@")
-            if len(parts) == 2:
-                symbol = parts[0].upper()
-                topic = parts[1]
-                return topic, symbol
+            if isinstance(stream, str):
+                parts = stream.split("@")
+                if len(parts) == 2:
+                    symbol = parts[0].upper()
+                    topic = parts[1]
+                    return topic, symbol
         elif self.config.exchange_name.startswith("OKX") and "arg" in message and "data" in message:
             arg = message["arg"]
-            return arg.get("channel"), arg.get("instId")
+            if isinstance(arg, _Mapping):
+                channel = arg.get("channel")
+                inst_id = arg.get("instId")
+                return (
+                    channel if isinstance(channel, str) else None,
+                    inst_id if isinstance(inst_id, str) else None,
+                )
 
         return None, None
 
@@ -552,6 +586,11 @@ class WebSocketManager(IConnectionManager):
                     candidate = pool[index]
                     self._round_robin[exchange_name] += 1
                     await candidate.connect()
+                    try:
+                        await candidate._restore_subscriptions()
+                    except WebSocketError:
+                        await candidate.disconnect()
+                        raise
                     await self._task_group.create_task(self._monitor_connection(candidate))
                     available_connection = candidate
                 else:
