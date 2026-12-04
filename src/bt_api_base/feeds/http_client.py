@@ -103,6 +103,23 @@ class HttpClient:
         return self._async_client
 
     @staticmethod
+    def _build_cookie_header(cookies: dict[str, str]) -> str:
+        parts: list[str] = []
+        for key, value in cookies.items():
+            if (
+                not isinstance(key, str)
+                or not key
+                or any(ord(ch) <= 0x20 or ord(ch) == 0x7F or ch in {";", "="} for ch in key)
+            ):
+                raise ValueError("Invalid cookie name")
+            if not isinstance(value, str) or any(
+                ord(ch) < 0x20 or ord(ch) == 0x7F or ch == ";" for ch in value
+            ):
+                raise ValueError("Invalid cookie value")
+            parts.append(f"{key}={value}")
+        return "; ".join(parts)
+
+    @staticmethod
     def _request_sensitive_values(
         headers: dict[str, str] | None,
         params: dict[str, Any] | None,
@@ -147,7 +164,7 @@ class HttpClient:
             req_kwargs["timeout"] = timeout
 
         if cookies:
-            cookie_header = "; ".join(f"{k}={v}" for k, v in cookies.items())
+            cookie_header = self._build_cookie_header(cookies)
             copied_headers = req_kwargs.setdefault("headers", {})
             existing_key = next(
                 (k for k in copied_headers if k.lower() == "cookie"),
@@ -211,7 +228,7 @@ class HttpClient:
             req_kwargs["timeout"] = timeout
 
         if cookies:
-            cookie_header = "; ".join(f"{k}={v}" for k, v in cookies.items())
+            cookie_header = self._build_cookie_header(cookies)
             copied_headers = req_kwargs.setdefault("headers", {})
             existing_key = next(
                 (k for k in copied_headers if k.lower() == "cookie"),

@@ -112,8 +112,24 @@ def get_project_log_path(log_filename: str) -> str:
 
 
 def read_yaml_file(file_name: str, data_root: str | Path | None = None) -> Any:
-    """Read a YAML file from the package ``configs`` directory."""
-    file_path = _resolve_config_root(data_root) / "configs" / file_name
+    """Read a YAML file strictly confined to the ``configs`` directory."""
+    if (
+        not isinstance(file_name, str)
+        or not file_name
+        or "\x00" in file_name
+        or "\\" in file_name
+        or Path(file_name).is_absolute()
+        or ".." in Path(file_name).parts
+    ):
+        raise ValueError(f"Invalid YAML file_name: {file_name!r}")
+
+    configs_dir = (_resolve_config_root(data_root) / "configs").resolve()
+    file_path = (configs_dir / file_name).resolve()
+    try:
+        file_path.relative_to(configs_dir)
+    except ValueError as exc:
+        raise ValueError(f"Invalid YAML file_name: {file_name!r}") from exc
+
     with file_path.open(encoding="utf-8") as file:
         return yaml.safe_load(file)
 

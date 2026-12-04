@@ -260,6 +260,21 @@ class ExchangeConfig(BaseModel):
 # ──  ──────────────────────────────────────────────────
 
 
+def _validate_config_filename(filename: str) -> str:
+    if (
+        not isinstance(filename, str)
+        or not filename
+        or "\x00" in filename
+        or "/" in filename
+        or "\\" in filename
+        or filename in {".", ".."}
+        or Path(filename).is_absolute()
+        or Path(filename).name != filename
+    ):
+        raise ValueError(f"Invalid config filename: {filename!r}")
+    return filename
+
+
 def get_exchange_config_path(filename: str) -> Path:
     """Return the path a caller should read an exchange YAML config from.
 
@@ -278,10 +293,13 @@ def get_exchange_config_path(filename: str) -> Path:
     The function never raises for a missing file and never falls back to the
     plugin for any name other than ``binance.yaml``.
     """
+    safe_name = _validate_config_filename(filename)
     binance_filename = "binance.yaml"
-    if filename == binance_filename:
+    if safe_name == binance_filename:
         with suppress(Exception):
-            plugin_path = Path(str(resources.files("bt_api_binance").joinpath("configs", filename)))
+            plugin_path = Path(
+                str(resources.files("bt_api_binance").joinpath("configs", safe_name))
+            )
             if plugin_path.exists():
                 warnings.warn(
                     (
@@ -293,7 +311,13 @@ def get_exchange_config_path(filename: str) -> Path:
                 )
                 return plugin_path
 
-    return Path(__file__).resolve().parent / "configs" / filename
+    configs_root = (Path(__file__).resolve().parent / "configs").resolve()
+    candidate = (configs_root / safe_name).resolve()
+    try:
+        candidate.relative_to(configs_root)
+    except ValueError as exc:
+        raise ValueError(f"Invalid config filename: {filename!r}") from exc
+    return Path(__file__).resolve().parent / "configs" / safe_name
 
 
 def load_exchange_config(config_path: str) -> ExchangeConfig:
