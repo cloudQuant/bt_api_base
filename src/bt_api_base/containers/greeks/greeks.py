@@ -37,7 +37,7 @@ class GreeksData:
                 "asset_type": self.asset_type,
                 "server_time": self.server_time,
             }
-        return self.all_data
+        return dict(self.all_data)
 
     def get_exchange_name(self):
         """Exchange name."""

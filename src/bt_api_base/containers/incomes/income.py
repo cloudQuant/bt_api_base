@@ -52,7 +52,7 @@ class IncomeData(AutoInitMixin):
                 "income_value": self.income_value,
                 "income_asset": self.income_asset,
             }
-        return self.all_data
+        return dict(self.all_data)
 
     def get_exchange_name(self) -> str:
         """get_exchange_name method"""

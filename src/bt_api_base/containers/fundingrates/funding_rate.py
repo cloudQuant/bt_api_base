@@ -70,7 +70,7 @@ class FundingRateData(AutoInitMixin):
                 "settlement_status": self.settlement_status,
                 "method": self.method,
             }
-        return self.all_data
+        return dict(self.all_data)
 
     def get_exchange_name(self) -> str:
         """get_exchange_name method"""

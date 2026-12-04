@@ -63,16 +63,18 @@ class TestAccountData:
         assert result["total_wallet_balance"] == 10000.0
 
     def test_get_all_data_cached(self):
-        """Test get_all_data is cached."""
+        """Test get_all_data uses memoized all_data while returning defensive copies."""
         account = AccountData({})
         # Set _initialized to prevent AutoInitMixin from calling init_data
         account._initialized = True
-        # Set all_data directly to avoid AutoInitMixin issues
+        # Set all_data directly to verify memoized cache is used rather than rebuilt
         account.all_data = {"test": "data"}
         result1 = account.get_all_data()
         result2 = account.get_all_data()
 
-        assert result1 is result2
+        assert result1 == {"test": "data"}
+        assert result2 == {"test": "data"}
+        assert result1 is not result2
 
     def test_get_exchange_name_raises_not_implemented(self):
         """Test get_exchange_name raises NotImplementedError."""

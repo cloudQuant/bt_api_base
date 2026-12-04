@@ -85,8 +85,12 @@ class AccountData(AutoInitMixin):
                 "total_position_initial_margin": self.total_position_initial_margin,
                 "total_unrealized_profit": self.total_unrealized_profit,
                 "total_wallet_balance": self.total_wallet_balance,
-                "balances": self.balances,
-                "positions": self.positions,
+                "balances": list(self.balances)
+                if isinstance(self.balances, list)
+                else self.balances,
+                "positions": list(self.positions)
+                if isinstance(self.positions, list)
+                else self.positions,
                 "spot_maker_commission_rate": self.spot_maker_commission_rate,
                 "spot_taker_commission_rate": self.spot_taker_commission_rate,
                 "future_maker_commission_rate": self.future_maker_commission_rate,
@@ -94,7 +98,10 @@ class AccountData(AutoInitMixin):
                 "option_maker_commission_rate": self.option_maker_commission_rate,
                 "option_taker_commission_rate": self.option_taker_commission_rate,
             }
-        return self.all_data
+        return {
+            key: list(val) if isinstance(val, list) else val
+            for key, val in self.all_data.items()
+        }
 
     def get_exchange_name(self) -> str:
         """get_exchange_name method"""

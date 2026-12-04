@@ -46,7 +46,7 @@ class MarkPriceData(AutoInitMixin):
                 "index_price": self.index_price,
                 "settlement_price": self.settlement_price,
             }
-        return self.all_data
+        return dict(self.all_data)
 
     def get_event(self) -> str:
         """get_event method"""

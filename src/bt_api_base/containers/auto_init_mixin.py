@@ -239,32 +239,36 @@ def _reduce_frozen(self: Any, protocol: int = 2) -> tuple:
 
 def _frozen_variant(cls: type) -> type:
     variant = _FROZEN_VARIANTS.get(cls)
-    if variant is None:
-        namespace = {
-            "__module__": cls.__module__,
-            "__qualname__": cls.__qualname__,
-            "__setattr__": _deny_write,
-            "__delattr__": _deny_delete,
-            "__reduce_ex__": _reduce_frozen,
-            "__dict__": property(lambda self: MappingProxyType(_instance_state(self))),
-            "_frozen_variant_of": cls,
-        }
-        original = getattr(cls, "get_all_data", None)
-        if callable(original):
+    if variant is not None:
+        return variant
+    with _INIT_LOCK:
+        variant = _FROZEN_VARIANTS.get(cls)
+        if variant is None:
+            namespace = {
+                "__module__": cls.__module__,
+                "__qualname__": cls.__qualname__,
+                "__setattr__": _deny_write,
+                "__delattr__": _deny_delete,
+                "__reduce_ex__": _reduce_frozen,
+                "__dict__": property(lambda self: MappingProxyType(_instance_state(self))),
+                "_frozen_variant_of": cls,
+            }
+            original = getattr(cls, "get_all_data", None)
+            if callable(original):
 
-            def get_all_data(self, *args, _original=original, **kwargs):
-                previous = getattr(_CACHE_CONTEXT, "container", None)
-                _CACHE_CONTEXT.container = self
-                try:
-                    return _thawed(_original(self, *args, **kwargs))
-                finally:
-                    _CACHE_CONTEXT.container = previous
+                def get_all_data(self, *args, _original=original, **kwargs):
+                    previous = getattr(_CACHE_CONTEXT, "container", None)
+                    _CACHE_CONTEXT.container = self
+                    try:
+                        return _thawed(_original(self, *args, **kwargs))
+                    finally:
+                        _CACHE_CONTEXT.container = previous
 
-            get_all_data.__doc__ = original.__doc__
-            namespace["get_all_data"] = get_all_data
-        variant = type(cls.__name__, (cls,), namespace)
-        _FROZEN_VARIANTS[cls] = variant
-    return variant
+                get_all_data.__doc__ = original.__doc__
+                namespace["get_all_data"] = get_all_data
+            variant = type(cls.__name__, (cls,), namespace)
+            _FROZEN_VARIANTS[cls] = variant
+        return variant
 
 
 def container_class(container: Any) -> type:
