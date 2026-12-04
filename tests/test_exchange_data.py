@@ -35,8 +35,9 @@ class TestExchangeData:
         }
         exchange = ExchangeData(config)
 
-        assert exchange.exchange_name == ""
-        # Note: ExchangeData doesn't use config in __init__
+        assert exchange.exchange_name == "BINANCE"
+        assert exchange.rest_url == "https://api.binance.com"
+        assert exchange.wss_url == "wss://stream.binance.com"
 
     def test_get_wss_url(self):
         """Test get_wss_url method."""

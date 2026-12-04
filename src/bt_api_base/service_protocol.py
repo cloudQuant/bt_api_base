@@ -31,6 +31,7 @@ import hashlib
 import json
 import math
 import re
+import threading as _threading
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -173,7 +174,36 @@ def _check_optional_text(value: Any, field: WireField) -> str | None:
 # found here passes again with the same result. Only stream-constant header
 # fields use it (operation, schema, stream identity); per-message values such
 # as ``message_id`` are never remembered. Bounded: cleared when full.
-_CHECKED_TEXT: set[str] = set()
+class _ThreadLocalCheckedText:
+    """Thread-local bounded set for stream-constant validated header text."""
+
+    def __init__(self) -> None:
+        self._local = _threading.local()
+
+    def _bucket(self) -> set[str]:
+        bucket = getattr(self._local, "items", None)
+        if bucket is None:
+            bucket = set()
+            self._local.items = bucket
+        return cast("set[str]", bucket)
+
+    def __contains__(self, item: object) -> bool:
+        return item in self._bucket()
+
+    def __len__(self) -> int:
+        return len(self._bucket())
+
+    def __iter__(self) -> Any:
+        return iter(self._bucket())
+
+    def add(self, item: str) -> None:
+        self._bucket().add(item)
+
+    def clear(self) -> None:
+        self._bucket().clear()
+
+
+_CHECKED_TEXT = _ThreadLocalCheckedText()
 _CHECKED_TEXT_LIMIT = 4096
 
 
@@ -560,7 +590,7 @@ def _parse_scope(value: Any) -> WireScope:
 
 
 class _DecodedClaimCache:
-    """Last parsed identity/scope of strictly decoded headers (decode path only).
+    """Thread-local last parsed identity/scope of strictly decoded headers (decode path only).
 
     A stream repeats the same identity and scope maps on every message. The
     raw map of the last successful parse is kept with its result; a new raw
@@ -572,11 +602,26 @@ class _DecodedClaimCache:
     pass other objects (``envelope_from_wire_mapping``) do not use it.
     """
 
-    __slots__ = ("identity", "scope")
+    __slots__ = ("_local",)
 
     def __init__(self) -> None:
-        self.identity: tuple[dict[str, Any], WireIdentity] | None = None
-        self.scope: tuple[dict[str, Any], WireScope] | None = None
+        self._local = _threading.local()
+
+    @property
+    def identity(self) -> tuple[dict[str, Any], WireIdentity] | None:
+        return cast("tuple[dict[str, Any], WireIdentity] | None", getattr(self._local, "identity", None))
+
+    @identity.setter
+    def identity(self, value: tuple[dict[str, Any], WireIdentity] | None) -> None:
+        self._local.identity = value
+
+    @property
+    def scope(self) -> tuple[dict[str, Any], WireScope] | None:
+        return cast("tuple[dict[str, Any], WireScope] | None", getattr(self._local, "scope", None))
+
+    @scope.setter
+    def scope(self, value: tuple[dict[str, Any], WireScope] | None) -> None:
+        self._local.scope = value
 
 
 _DECODED_CLAIMS = _DecodedClaimCache()

@@ -90,47 +90,53 @@ class EventBus:
             handlers = list(self._handlers.get(event_type, []))
 
         errors: list[Exception] = []
-        self._last_errors = []
+        recorded_errors: list[tuple[str, Callable[..., Any], Exception]] = []
 
-        for handler in handlers:
-            try:
-                handler(data)
-            except Exception as e:
-                handler_name = getattr(handler, "__name__", repr(handler))
-                error_info = (event_type, handler, e)
-                self._last_errors.append(error_info)
-                errors.append(e)
+        try:
+            for handler in handlers:
+                try:
+                    handler(data)
+                except Exception as e:
+                    handler_name = getattr(handler, "__name__", repr(handler))
+                    error_info = (event_type, handler, e)
+                    recorded_errors.append(error_info)
+                    errors.append(e)
 
-                if self.error_mode == ErrorHandlerMode.RAISE:
-                    raise
+                    if self.error_mode == ErrorHandlerMode.RAISE:
+                        raise
 
-                severity = _classify_error(e)
-                severity_label = {
-                    ErrorSeverity.USER_ERROR: "handler error",
-                    ErrorSeverity.BUSINESS_ERROR: "business error",
-                    ErrorSeverity.SYSTEM_ERROR: "system error",
-                }[severity]
+                    severity = _classify_error(e)
+                    severity_label = {
+                        ErrorSeverity.USER_ERROR: "handler error",
+                        ErrorSeverity.BUSINESS_ERROR: "business error",
+                        ErrorSeverity.SYSTEM_ERROR: "system error",
+                    }[severity]
 
-                log_msg = (
-                    f"EventBus {severity_label}: "
-                    f"event={event_type}, handler={handler_name}, error={e}\n"
-                    f"{traceback.format_exc()}"
-                )
+                    log_msg = (
+                        f"EventBus {severity_label}: "
+                        f"event={event_type}, handler={handler_name}, error={e}\n"
+                        f"{traceback.format_exc()}"
+                    )
 
-                if severity == ErrorSeverity.SYSTEM_ERROR:
-                    self.logger.error(log_msg)
-                else:
-                    self.logger.warning(log_msg)
+                    if severity == ErrorSeverity.SYSTEM_ERROR:
+                        self.logger.error(log_msg)
+                    else:
+                        self.logger.warning(log_msg)
+        finally:
+            with self._lock:
+                self._last_errors = list(recorded_errors)
 
         return errors
 
     def get_last_errors(self) -> list[tuple[str, Callable[..., Any], Exception]]:
         """get_last_errors method"""
-        return list(self._last_errors)
+        with self._lock:
+            return list(self._last_errors)
 
     def clear_errors(self) -> None:
         """clear_errors method"""
-        self._last_errors = []
+        with self._lock:
+            self._last_errors = []
 
     def has_handlers(self, event_type: str) -> bool:
         """has_handlers method"""

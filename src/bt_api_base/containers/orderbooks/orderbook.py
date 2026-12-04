@@ -49,14 +49,29 @@ class OrderBookData(AutoInitMixin):
                 "order_book_symbol_name": self.order_book_symbol_name,
                 "local_update_time": self.local_update_time,
                 "server_time": self.server_time,
-                "bid_price_list": self.bid_price_list,
-                "ask_price_list": self.ask_price_list,
-                "bid_volume_list": self.bid_volume_list,
-                "ask_volume_list": self.ask_volume_list,
-                "bid_trade_nums": self.bid_trade_nums,
-                "ask_trade_nums": self.ask_trade_nums,
+                "bid_price_list": list(self.bid_price_list)
+                if isinstance(self.bid_price_list, list)
+                else self.bid_price_list,
+                "ask_price_list": list(self.ask_price_list)
+                if isinstance(self.ask_price_list, list)
+                else self.ask_price_list,
+                "bid_volume_list": list(self.bid_volume_list)
+                if isinstance(self.bid_volume_list, list)
+                else self.bid_volume_list,
+                "ask_volume_list": list(self.ask_volume_list)
+                if isinstance(self.ask_volume_list, list)
+                else self.ask_volume_list,
+                "bid_trade_nums": list(self.bid_trade_nums)
+                if isinstance(self.bid_trade_nums, list)
+                else self.bid_trade_nums,
+                "ask_trade_nums": list(self.ask_trade_nums)
+                if isinstance(self.ask_trade_nums, list)
+                else self.ask_trade_nums,
             }
-        return self.all_data
+        return {
+            key: list(val) if isinstance(val, list) else val
+            for key, val in self.all_data.items()
+        }
 
     def get_exchange_name(self) -> str:
         """get_exchange_name method"""
