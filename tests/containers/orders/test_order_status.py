@@ -50,9 +50,19 @@ class TestOrderStatus:
         assert OrderStatus.from_value("mmp_canceled") == OrderStatus.MMP_CANCELED
         assert OrderStatus.from_value("EXPIRED_IN_MATCH") == OrderStatus.EXPIRED_IN_MATCH
 
-    def test_from_value_none_returns_rejected(self):
-        """Test from_value with None returns REJECTED."""
-        assert OrderStatus.from_value(None) == OrderStatus.REJECTED
+    def test_from_value_none_returns_unknown(self):
+        """BUG-05: None status maps to UNKNOWN rather than terminal REJECTED."""
+        assert OrderStatus.from_value(None) == OrderStatus.UNKNOWN
+
+    def test_from_value_round_trip_all_members_and_british_cancelled(self):
+        """BUG-05: every OrderStatus round-trips via str(status) and name."""
+        for member in OrderStatus:
+            assert OrderStatus.from_value(str(member)) == member
+            assert OrderStatus.from_value(member.value) == member
+            assert OrderStatus.from_value(member.name) == member
+            assert OrderStatus.from_value(member) == member
+        assert OrderStatus.from_value("cancelled") == OrderStatus.CANCELED
+        assert OrderStatus.from_value("CANCELLED") == OrderStatus.CANCELED
 
     def test_from_value_invalid_status(self):
         """Test from_value with invalid status raises ValueError."""

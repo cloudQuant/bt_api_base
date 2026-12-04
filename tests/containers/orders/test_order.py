@@ -32,9 +32,9 @@ class TestOrderStatus:
         assert OrderStatus.from_value("filled") == OrderStatus.COMPLETED
         assert OrderStatus.from_value("canceled") == OrderStatus.CANCELED
 
-    def test_from_value_none_returns_rejected(self):
-        """Test from_value with None returns REJECTED."""
-        assert OrderStatus.from_value(None) == OrderStatus.REJECTED
+    def test_from_value_none_returns_unknown(self):
+        """BUG-05: from_value(None) returns UNKNOWN."""
+        assert OrderStatus.from_value(None) == OrderStatus.UNKNOWN
 
     def test_from_value_invalid_raises_value_error(self):
         """Test from_value with invalid value raises ValueError."""

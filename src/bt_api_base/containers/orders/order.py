@@ -33,37 +33,60 @@ class OrderStatus(Enum):
 
     @classmethod
     def get_static_dict(cls) -> dict[str, OrderStatus]:
-        """get_static_dict method"""
+        """Return canonical case-complete lookup table for OrderStatus."""
         return {
+            "SUBMITTED": cls.SUBMITTED,
             "submitted": cls.SUBMITTED,
+            "ACCEPTED": cls.ACCEPTED,
             "accepted": cls.ACCEPTED,
-            "margin": cls.MARGIN,
             "NEW": cls.ACCEPTED,
             "new": cls.ACCEPTED,
+            "LIVE": cls.ACCEPTED,
             "live": cls.ACCEPTED,
+            "PARTIAL": cls.PARTIAL,
+            "partial": cls.PARTIAL,
             "PARTIALLY_FILLED": cls.PARTIAL,
             "partially_filled": cls.PARTIAL,
+            "COMPLETED": cls.COMPLETED,
+            "completed": cls.COMPLETED,
             "FILLED": cls.COMPLETED,
             "filled": cls.COMPLETED,
             "CANCELED": cls.CANCELED,
             "canceled": cls.CANCELED,
+            "CANCELLED": cls.CANCELED,
+            "cancelled": cls.CANCELED,
             "REJECTED": cls.REJECTED,
+            "rejected": cls.REJECTED,
+            "MARGIN": cls.MARGIN,
+            "margin": cls.MARGIN,
             "EXPIRED": cls.EXPIRED,
-            "EXPIRED_IN_MATCH": cls.EXPIRED_IN_MATCH,
+            "expired": cls.EXPIRED,
+            "MMP_CANCELED": cls.MMP_CANCELED,
             "mmp_canceled": cls.MMP_CANCELED,
+            "MMP_CANCELLED": cls.MMP_CANCELED,
+            "mmp_cancelled": cls.MMP_CANCELED,
+            "EXPIRED_IN_MATCH": cls.EXPIRED_IN_MATCH,
+            "expired_in_match": cls.EXPIRED_IN_MATCH,
             "UNKNOWN": cls.UNKNOWN,
             "unknown": cls.UNKNOWN,
         }
 
     @classmethod
-    def from_value(cls, status_value: str | None) -> OrderStatus:
-        """from_value method"""
+    def from_value(cls, status_value: OrderStatus | str | None) -> OrderStatus:
+        """Resolve an exchange or wire status value into OrderStatus."""
         if status_value is None:
-            return cls.REJECTED
-        try:
-            return cls.get_static_dict()[status_value]
-        except KeyError as err:
-            raise ValueError(f"Invalid order status value: {status_value}") from err
+            return cls.UNKNOWN
+        if isinstance(status_value, cls):
+            return status_value
+        if not isinstance(status_value, str):
+            raise ValueError(f"Invalid order status value: {status_value}")
+        static_dict = cls.get_static_dict()
+        resolved = static_dict.get(status_value)
+        if resolved is None:
+            resolved = static_dict.get(status_value.strip())
+        if resolved is None:
+            raise ValueError(f"Invalid order status value: {status_value}")
+        return resolved
 
 
 class OrderData(AutoInitMixin):
