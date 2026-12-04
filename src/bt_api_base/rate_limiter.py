@@ -117,13 +117,22 @@ class SlidingWindowLimiter:
             if self._requests and self._requests[-1][1] == weight:
                 self._requests.pop()
 
-    def wait_time(self) -> float:
-        """wait_time method"""
+    def wait_time(self, weight: int = 1) -> float:
+        """Return seconds until ``weight`` fits in the sliding window."""
         with self._lock:
-            if not self._requests:
+            now = time.time()
+            self._prune_expired_locked(now)
+            current_weight = sum(w for _, w in self._requests)
+            if current_weight + weight <= self.limit:
                 return 0.0
-            oldest, _ = self._requests[0]
-            return max(0.0, oldest + self.interval - time.time())
+            if weight > self.limit:
+                return float(self.interval)
+            freed = 0
+            for req_ts, req_weight in self._requests:
+                freed += req_weight
+                if current_weight - freed + weight <= self.limit:
+                    return max(0.0, req_ts + self.interval - now)
+            return float(self.interval)
 
     @property
     def current_usage(self) -> int:
@@ -165,10 +174,15 @@ class FixedWindowLimiter:
         with self._lock:
             self._window_count = max(0, self._window_count - weight)
 
-    def wait_time(self) -> float:
-        """wait_time method"""
+    def wait_time(self, weight: int = 1) -> float:
+        """Return seconds until ``weight`` fits in the fixed window."""
         with self._lock:
             now = time.time()
+            window_start = int(now // self.interval) * self.interval
+            if window_start != self._window_start:
+                return 0.0
+            if self._window_count + weight <= self.limit:
+                return 0.0
             window_end = self._window_start + self.interval
             return max(0.0, window_end - now)
 
@@ -331,12 +345,19 @@ class RateLimiter:
             return TokenBucketLimiter(rule.interval, rule.limit)
         raise ValueError(f"unsupported rate limit type {rule.type!r} for rule {rule.name!r}")
 
-    def _get_max_wait_time(self, method: str, path: str, client_ip: str | None = None) -> float:
+    def _get_max_wait_time(
+        self,
+        method: str,
+        path: str,
+        client_ip: str | None = None,
+        weight: int = 1,
+    ) -> float:
         max_wait = 0.0
         for rule in self._get_matched_rules(method, path):
             limiter = self._get_limiter(rule, client_ip)
             if limiter is not None:
-                max_wait = max(max_wait, limiter.wait_time())
+                request_weight = rule.get_weight(method, path) * weight
+                max_wait = max(max_wait, limiter.wait_time(request_weight))
         return max_wait
 
     def __enter__(self) -> RateLimiter:
@@ -401,7 +422,7 @@ class RateLimiter:
         while True:
             if self.acquire(method, path, weight, client_ip=client_ip):
                 return True
-            wait_interval = self._get_max_wait_time(method, path, client_ip)
+            wait_interval = self._get_max_wait_time(method, path, client_ip, weight=weight)
             effective_wait = wait_interval if wait_interval > 0 else 0.05
             if timeout is not None and (time.monotonic() - start + effective_wait) > timeout:
                 return False
@@ -420,7 +441,7 @@ class RateLimiter:
         while True:
             if self.acquire(method, path, weight, client_ip=client_ip):
                 return True
-            wait_interval = self._get_max_wait_time(method, path, client_ip)
+            wait_interval = self._get_max_wait_time(method, path, client_ip, weight=weight)
             effective_wait = wait_interval if wait_interval > 0 else 0.05
             if timeout is not None and (time.monotonic() - start + effective_wait) > timeout:
                 return False

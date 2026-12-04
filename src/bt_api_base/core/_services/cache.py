@@ -51,7 +51,7 @@ class CacheService(ICache):
 
         # Fallback to local cache
         async with self._lock:
-            if key in self._local_ttl and time.time() < self._local_ttl[key]:
+            if key in self._local_ttl and time.monotonic() < self._local_ttl[key]:
                 return copy.deepcopy(self._local_cache.get(key))
             else:
                 self._local_cache.pop(key, None)
@@ -59,12 +59,16 @@ class CacheService(ICache):
                 return None
 
     async def set(self, key: str, value: Any, ttl: int | None = None) -> None:
-        """Set value with optional TTL."""
+        """Set value with optional TTL (ttl <= 0 expires immediately; ttl is None never expires)."""
+        if ttl is not None and ttl <= 0:
+            await self.delete(key)
+            return
+
         serialized = json.dumps(value, default=str)
 
         if self._redis_client:
             try:
-                if ttl:
+                if ttl is not None:
                     await self._redis_client.setex(key, ttl, serialized)
                 else:
                     await self._redis_client.set(key, serialized)
@@ -74,8 +78,8 @@ class CacheService(ICache):
         # Always update local cache as fallback
         async with self._lock:
             self._local_cache[key] = copy.deepcopy(value)
-            if ttl:
-                self._local_ttl[key] = time.time() + ttl
+            if ttl is not None:
+                self._local_ttl[key] = time.monotonic() + ttl
             else:
                 self._local_ttl[key] = float("inf")
 
@@ -141,33 +145,33 @@ class RateLimitService(IRateLimiter):
             await limiter.acquire()
 
     def get_remaining_tokens(self, resource: str) -> int:
-        """Get remaining tokens for a resource."""
+        """Get remaining tokens for a resource without mutating active limiter state."""
         limiter = self._limiters.get(resource)
         if limiter is None:
             configured_limit = self._limits.get(resource)
             if configured_limit is not None:
                 return int(configured_limit["max_requests"])
-            return 0
+            return 10
 
-        now = time.time()
-        limiter.requests = [
-            req_time for req_time in limiter.requests if now - req_time < limiter.time_window
+        now = time.monotonic()
+        active_requests = [
+            req_time for req_time in list(limiter.requests) if now - req_time < limiter.time_window
         ]
-        remaining: int = int(limiter.max_requests) - len(limiter.requests)
+        remaining: int = int(limiter.max_requests) - len(active_requests)
         return max(0, remaining)
 
     def get_reset_time(self, resource: str) -> float | None:
-        """Get reset time for a resource."""
+        """Get monotonic reset timestamp for a resource."""
         limiter = self._limiters.get(resource)
         if limiter is None:
             return None
 
-        now = time.time()
-        limiter.requests = [
-            req_time for req_time in limiter.requests if now - req_time < limiter.time_window
+        now = time.monotonic()
+        active_requests = [
+            req_time for req_time in list(limiter.requests) if now - req_time < limiter.time_window
         ]
-        if limiter.requests:
-            reset_at: float = float(limiter.requests[0]) + float(limiter.time_window)
+        if active_requests:
+            reset_at: float = float(active_requests[0]) + float(limiter.time_window)
             return reset_at
         return None
 

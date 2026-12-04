@@ -107,11 +107,11 @@ class EventService(IEventBus):
             self._async_handlers[event_type].remove(handler)
 
     async def _process_events(self) -> None:
-        """Process events from the queue."""
+        """Process events from the queue, draining queued items until stop sentinel."""
         queue = self._event_queue
         if queue is None:
             return
-        while self._running:
+        while True:
             try:
                 event_data = await queue.get()
                 if event_data is None:  # Stop signal
@@ -122,6 +122,8 @@ class EventService(IEventBus):
 
             except Exception as e:
                 self.logger.error(f"Error processing event: {e}")
+                if not self._running and queue.empty():
+                    break
 
     def _emit_sync(self, event_type: str, data: Any) -> None:
         """Emit event to sync handlers."""
