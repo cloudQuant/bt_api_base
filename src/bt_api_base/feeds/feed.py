@@ -5,8 +5,6 @@ from __future__ import annotations
 import math as _math
 import time as _time
 from collections.abc import Mapping
-
-_MAX_RETRY_AFTER_SECONDS = 60.0
 from typing import Any, cast
 
 from bt_api_base.exceptions import RequestError, RequestFailedError, RequestTimeoutError
@@ -21,6 +19,8 @@ from bt_api_base.feeds.transport_safety import (
 )
 from bt_api_base.functions.async_base import AsyncBase
 from bt_api_base.logging_factory import get_logger
+
+_MAX_RETRY_AFTER_SECONDS = 60.0
 
 
 class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
@@ -268,6 +268,7 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
     def disconnect(self) -> None:
         """disconnect method"""
         self._http_client.close()
+        self.close()
         ConnectionMixin.disconnect(self)
 
     def cancel_all(self, symbol: Any, extra_data: Any = None, **kwargs: Any) -> Any:

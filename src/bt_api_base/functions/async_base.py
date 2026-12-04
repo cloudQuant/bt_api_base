@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib as _contextlib
 import json
+import math as _math
 import ssl
+import threading as _threading
 import traceback
 from collections.abc import Callable, Coroutine, Mapping
 from threading import Thread
 from typing import Any, cast
 
-# import aiohttp
-# from aiohttp import ClientTimeout
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
 
+from bt_api_base.error import (
+    ServerError as _ServerError,
+    UnifiedAuthError as _UnifiedAuthError,
+    UnifiedError as _UnifiedError,
+    UnifiedRateLimitError as _UnifiedRateLimitError,
+)
 from bt_api_base.exceptions import ConfigurationError, RequestFailedError
 from bt_api_base.functions.calculate_time import get_string_tz_time
 from bt_api_base.logging_factory import get_logger
@@ -27,6 +34,8 @@ class AsyncBase:
     def __init__(self, **kwargs: Any) -> None:
         """__init__ method"""
         self.loop: asyncio.AbstractEventLoop | None = None
+        self._loop_thread: Thread | None = None
+        self._stopping = False
         self.keepalive_timeout = 30
         self.client_timeout = 5
         self.limit = 100
@@ -43,9 +52,20 @@ class AsyncBase:
 
     def start_loop(self) -> tuple[asyncio.AbstractEventLoop, Thread]:
         """start_loop method"""
-        if self.loop is None:
+        existing_thread = getattr(self, "_loop_thread", None)
+        if (
+            self.loop is not None
+            and not self.loop.is_closed()
+            and existing_thread is not None
+            and existing_thread.is_alive()
+        ):
+            return self.loop, existing_thread
+
+        self._stopping = False
+        if self.loop is None or self.loop.is_closed():
             self.loop = asyncio.new_event_loop()
         loop_thread = Thread(target=self._start_thread_loop, daemon=True)
+        self._loop_thread = loop_thread
         loop_thread.start()
         return self.loop, loop_thread
 
@@ -54,24 +74,40 @@ class AsyncBase:
         if loop is None:
             return
         asyncio.set_event_loop(loop)
-        while True:
-            try:
-                if loop.is_closed():
-                    loop = asyncio.new_event_loop()
-                    asyncio.set_event_loop(loop)
-                    self.loop = loop
-                loop.run_forever()
-            except Exception:
-                from bt_api_base.feeds.transport_safety import sanitize_text
+        try:
+            while not getattr(self, "_stopping", False):
+                try:
+                    if loop.is_closed():
+                        loop = asyncio.new_event_loop()
+                        asyncio.set_event_loop(loop)
+                        self.loop = loop
+                    loop.run_forever()
+                except Exception:
+                    from bt_api_base.feeds.transport_safety import sanitize_text
 
-                self.async_base_logger.error(sanitize_text(traceback.format_exc()))
-                if not loop.is_closed():
+                    self.async_base_logger.error(sanitize_text(traceback.format_exc()))
+                    if not loop.is_closed():
+                        loop.close()
+        finally:
+            if not loop.is_closed():
+                with _contextlib.suppress(Exception):
                     loop.close()
 
     def release(self) -> None:
-        """release method"""
-        if self.loop is not None:
-            self.loop.stop()
+        """Stop the background event loop thread deterministically."""
+        self._stopping = True
+        loop = getattr(self, "loop", None)
+        if loop is not None and not loop.is_closed():
+            with _contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(loop.stop)
+        thread = getattr(self, "_loop_thread", None)
+        if (
+            thread is not None
+            and thread is not _threading.current_thread()
+            and thread.is_alive()
+        ):
+            thread.join(timeout=2.0)
+        self._loop_thread = None
 
     def submit(
         self,
@@ -80,7 +116,8 @@ class AsyncBase:
     ) -> None:
         """submit method"""
         loop = self.loop
-        if loop is None:
+        if loop is None or loop.is_closed() or getattr(self, "_stopping", False):
+            func.close()
             return
         future = asyncio.run_coroutine_threadsafe(func, loop)
         if callback is not None:
@@ -93,7 +130,9 @@ class AsyncBase:
             if key in options and options[key] is not True:
                 raise ConfigurationError(f"{key} cannot disable TLS certificate verification")
 
-        configured = [options[key] for key in ("ssl", "async_ssl", "ssl_context") if key in options]
+        configured = [
+            options[key] for key in ("ssl", "async_ssl", "ssl_context") if key in options
+        ]
         if any(value is False for value in configured):
             raise ConfigurationError("TLS certificate verification cannot be disabled")
         contexts = [value for value in configured if isinstance(value, ssl.SSLContext)]
@@ -129,10 +168,76 @@ class AsyncBase:
         return session
 
     def close(self) -> None:
-        """close method"""
-        if self.loop is not None and self.session is not None:
-            self.submit(self.session.close())
-            self.release()
+        """Close the aiohttp session (if any) and stop the background loop thread."""
+        loop = getattr(self, "loop", None)
+        session = getattr(self, "session", None)
+        if (
+            loop is not None
+            and not loop.is_closed()
+            and session is not None
+            and not session.closed
+        ):
+            with _contextlib.suppress(Exception):
+                fut = asyncio.run_coroutine_threadsafe(session.close(), loop)
+                fut.result(timeout=2.0)
+        self.session = None
+        self.release()
+
+    async def _decode_async_response(self, resp: Any) -> dict[Any, Any]:
+        from bt_api_base.feeds.transport_safety import sanitize_text
+
+        venue = str(getattr(self, "exchange_name", ""))
+        status = int(getattr(resp, "status", 200))
+
+        if 200 <= status < 300:
+            try:
+                parsed = await resp.json(content_type=None)
+                if isinstance(parsed, Mapping):
+                    return dict(parsed)
+                return {"data": parsed, "status_code": status}
+            except Exception:
+                text = await resp.text()
+                return {"text": text, "status_code": status}
+
+        if 400 <= status < 500 and status not in (404, 410, 429):
+            try:
+                parsed_4xx = await resp.json(content_type=None)
+                if isinstance(parsed_4xx, Mapping):
+                    return dict(parsed_4xx)
+            except Exception:
+                pass
+
+        try:
+            err_body = await resp.json(content_type=None)
+        except Exception:
+            err_body = {"text": await resp.text()}
+
+        msg_dict = err_body if isinstance(err_body, Mapping) else {}
+        if status == 429:
+            err = _UnifiedRateLimitError(venue=venue, response=err_body)
+            resp_headers = getattr(resp, "headers", None) or {}
+            retry_after = resp_headers.get("Retry-After")
+            if retry_after is not None:
+                with _contextlib.suppress(ValueError, TypeError):
+                    parsed_retry = float(retry_after)
+                    if _math.isfinite(parsed_retry) and parsed_retry >= 0:
+                        err.retry_after = parsed_retry
+            raise err
+        if status in (401, 403):
+            detail = msg_dict.get("msg", msg_dict.get("message", "Auth error"))
+            raise _UnifiedAuthError(
+                venue=venue,
+                response=err_body,
+                message=f"HTTP {status}: {sanitize_text(detail)}",
+            )
+        if status >= 500:
+            raise _ServerError(venue=venue, status=status, response=err_body)
+        detail = msg_dict.get("msg", msg_dict.get("message", "Request failed"))
+        raise RequestFailedError(
+            venue=venue,
+            status_code=status,
+            message=f"HTTP {status}: {sanitize_text(detail)}",
+        )
 
     async def async_http_request(
         self,
@@ -143,7 +248,7 @@ class AsyncBase:
         timeout: float | None = None,
     ) -> dict[Any, Any]:
         """async_http_request method"""
-        failure: RequestFailedError | None = None
+        failure: Exception | None = None
         try:
             session = self.session
             if session is None or session.closed:
@@ -161,10 +266,13 @@ class AsyncBase:
                 )
             if self.async_proxy:
                 params["proxy"] = self.async_proxy
-            func = getattr(session, method.lower())
+            func = getattr(session, method.lower(), None)
+            if not callable(func):
+                raise ValueError(f"Unsupported HTTP method: {method}")
             async with func(url, **params) as resp:
-                ret = await resp.json(content_type=None)
-            return cast("dict[Any, Any]", ret)
+                return await self._decode_async_response(resp)
+        except (_UnifiedError, RequestFailedError) as structured_err:
+            failure = structured_err
         except Exception as error:
             from bt_api_base.feeds.transport_safety import (
                 sanitize_text,
@@ -186,17 +294,20 @@ class AsyncBase:
 
         # Raise outside the except block so Python does not retain the raw
         # aiohttp exception (and its signed request URL) as __context__.
-        raise failure
+        raise failure from None
 
 
 def _main() -> None:
     r = AsyncBase()
-    _loop = asyncio.get_event_loop()
-    _loop.run_until_complete(
-        r.async_http_request(
-            "get", "https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=10"
+    try:
+        _loop = asyncio.new_event_loop()
+        _loop.run_until_complete(
+            r.async_http_request(
+                "get", "https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=10"
+            )
         )
-    )
+    finally:
+        r.close()
 
 
 if __name__ == "__main__":
