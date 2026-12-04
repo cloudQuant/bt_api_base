@@ -93,6 +93,7 @@ select = [
     "B",
     "C4",
     "SIM",
+    "S",
     "RUF100",
 ]
 ignore = [
@@ -111,12 +112,20 @@ ignore = [
     "SIM102", # collapsible-if rewrites touch validation order in protocol checks
     "SIM103", # needless-bool rewrite in a validator; kept for explicitness
     "C401",   # set(generator) in a hot path; equivalent, kept
+    # --- Reviewed Bandit (S) exclusions (SEC-07, 2026-12-04); high-signal S rules
+    # (S102/S104/S108/S113/S301/S307/S324/S501/S506/S602/S605/S608) stay active.
+    "S101",   # internal type-narrowing asserts in protocol modules
+    "S105",   # enum/constant names containing 'password'/'token'/'key' (e.g. AuthType.PASSWORD)
+    "S110",   # reviewed defensive fallback blocks (wire _unique_map fast-path, close cleanup)
+    "S112",   # reviewed defensive continue in sanitizer & AST inventory scanner
+    "S311",   # non-cryptographic reconnect backoff jitter in MyWebsocketApp
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S106", "S105", "S311", "E402", "PERF401", "N806", "S108"]
+"tests/**" = ["S106", "S105", "S311", "E402", "PERF401", "N806", "S108", "S603", "S607"]
 "examples/**" = ["S106", "S105", "S311", "E402", "PERF401", "N806", "S108"]
 "scripts/**" = ["S106", "S105", "S311", "E402", "PERF401", "N806", "S108"]
+"tools/**" = ["S603", "S607"]
 
 
 

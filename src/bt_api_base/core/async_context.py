@@ -343,7 +343,7 @@ class AsyncRateLimiter:
     async def acquire(self) -> None:
         """Acquire rate limit permission."""
         async with self._lock:
-            now = time.monotonic()
+            now = time.time()
             # Remove old requests
             self.requests = [
                 req_time for req_time in self.requests if now - req_time < self.time_window
@@ -355,7 +355,7 @@ class AsyncRateLimiter:
                 if sleep_time > 0:
                     await asyncio.sleep(sleep_time)
                     # Clean up old requests after sleep
-                    now = time.monotonic()
+                    now = time.time()
                     self.requests = [
                         req_time for req_time in self.requests if now - req_time < self.time_window
                     ]
@@ -408,7 +408,7 @@ class AsyncQueue:
     def __init__(self, maxsize: int = 0) -> None:
         """__init__ method"""
         if isinstance(maxsize, bool) or not isinstance(maxsize, int) or maxsize < 0:
-            raise ValueError("maxsize must be an integer >= 0")
+            raise ValueError("maxsize must be >= 0")
         self._queue: asyncio.Queue[Any] = asyncio.Queue(maxsize=maxsize)
 
     async def put(self, item: Any, timeout: float | None = None) -> None:

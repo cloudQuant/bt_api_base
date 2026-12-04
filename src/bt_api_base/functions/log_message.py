@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os as _os
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -41,15 +42,25 @@ def _load_spdlog(*, require_stdout: bool = False) -> Any:
     return module
 
 
+def _resolve_logs_dir_from_pkg(pkg_path: Path) -> Path:
+    env_dir = _os.environ.get("BT_API_LOG_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser()
+    parent = pkg_path.parent
+    if parent.name == "src" and (parent.parent / "pyproject.toml").exists():
+        return parent.parent / "logs"
+    if (parent / "pyproject.toml").exists():
+        return parent / "logs"
+    return Path.cwd() / "logs"
+
+
 def _get_project_logs_dir() -> str:
-    """logs/ 。
-    = bt_api_base 。
-    """
+    """Resolve the default ``logs/`` directory without writing inside ``src/`` or ``site-packages``."""
     try:
         import bt_api_base
 
         pkg_path = Path(bt_api_base.__file__).resolve().parent
-        return str(pkg_path.parent / "logs")
+        return str(_resolve_logs_dir_from_pkg(pkg_path))
     except Exception as e:
         # Fallback when package context unavailable (e.g. during early import)
         logging.getLogger(__name__).debug("Using cwd for logs dir: %s", e)

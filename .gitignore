@@ -59,8 +59,10 @@ cover/
 *.mo
 *.pot
 
-# Django stuff:
+# Runtime logs
 *.log
+logs/
+src/logs/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal

@@ -8,9 +8,21 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import requests
-import yaml
-from dotenv import find_dotenv, load_dotenv
+try:
+    import requests
+except ImportError:  # pragma: no cover - bare stdlib cold-start environments
+    requests = None  # type: ignore[assignment]
+
+try:
+    import yaml
+except ImportError:  # pragma: no cover
+    yaml = None  # type: ignore[assignment]
+
+try:
+    from dotenv import find_dotenv, load_dotenv
+except ImportError:  # pragma: no cover
+    find_dotenv = None  # type: ignore[assignment]
+    load_dotenv = None  # type: ignore[assignment]
 
 
 def _get_logger() -> Any:
@@ -105,10 +117,30 @@ def _resolve_config_root(data_root: str | Path | None = None) -> Path:
 
 
 def get_project_log_path(log_filename: str) -> str:
-    """Return the path to a log file under the project-level ``logs`` directory."""
+    """Return the path to a log file under the project-level (or cwd) ``logs`` directory."""
+    if (
+        not isinstance(log_filename, str)
+        or not log_filename
+        or "\x00" in log_filename
+        or "\\" in log_filename
+        or Path(log_filename).is_absolute()
+        or ".." in Path(log_filename).parts
+    ):
+        raise ValueError(f"Invalid log_filename: {log_filename!r}")
+
+    env_dir = os.environ.get("BT_API_LOG_DIR", "").strip()
+    if env_dir:
+        return str(Path(env_dir).expanduser() / log_filename)
+
     package_path = get_package_path("bt_api_base")
-    project_root = Path(package_path).parent if package_path else Path.cwd()
-    return str(project_root / "logs" / log_filename)
+    if package_path:
+        pkg_dir = Path(package_path).resolve()
+        parent = pkg_dir.parent
+        if parent.name == "src" and (parent.parent / "pyproject.toml").exists():
+            return str(parent.parent / "logs" / log_filename)
+        if (parent / "pyproject.toml").exists():
+            return str(parent / "logs" / log_filename)
+    return str(Path.cwd() / "logs" / log_filename)
 
 
 def read_yaml_file(file_name: str, data_root: str | Path | None = None) -> Any:

@@ -189,7 +189,7 @@ class RateLimitService(IRateLimiter):
                 return int(configured_limit["max_requests"])
             return 10
 
-        now = time.monotonic()
+        now = time.time()
         active_requests = [
             req_time for req_time in list(limiter.requests) if now - req_time < limiter.time_window
         ]
@@ -197,12 +197,12 @@ class RateLimitService(IRateLimiter):
         return max(0, remaining)
 
     def get_reset_time(self, resource: str) -> float | None:
-        """Get monotonic reset timestamp for a resource."""
+        """Get reset timestamp for a resource."""
         limiter = self._limiters.get(resource)
         if limiter is None:
             return None
 
-        now = time.monotonic()
+        now = time.time()
         active_requests = [
             req_time for req_time in list(limiter.requests) if now - req_time < limiter.time_window
         ]
