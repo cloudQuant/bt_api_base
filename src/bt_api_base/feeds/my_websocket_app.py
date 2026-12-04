@@ -273,6 +273,9 @@ class MyWebsocketApp:
             "secret_key",
             "passphrase",
             "listen_key",
+            "password",
+            "auth_code",
+            "access_token",
         ):
             for owner in (self, params):
                 value = getattr(owner, name, None) if owner is not None else None
@@ -374,7 +377,7 @@ class MyWebsocketApp:
     # noinspection PyMethodMayBeStatic
     def message_rsp(self, message):
         """message_rsp method"""
-        self.wss_logger.debug(message)
+        self.wss_logger.debug(self._safe_failure(message))
 
     def on_error(self, _ws, error):
         """on_error method"""

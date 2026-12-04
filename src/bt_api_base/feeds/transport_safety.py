@@ -21,6 +21,10 @@ _SENSITIVE_KEY_PARTS = (
     "privatekey",
     "publickey",
     "listenkey",
+    "cookie",
+    "setcookie",
+    "session",
+    "authcode",
 )
 _SENSITIVE_EXACT_KEYS = {"nonce", "timestamp"}
 _URL_PATTERN = re.compile(r"(?:https?|wss?)://[^\s<>\"']+", re.IGNORECASE)
@@ -29,6 +33,7 @@ _KEY_VALUE_PATTERN = re.compile(
     r"(?P<prefix>"
     r"(?:api[-_ ]?key|access[-_ ]?key|secret|token|signature|password|passphrase|"
     r"authorization|private[-_ ]?key|public[-_ ]?key|listen[-_ ]?key|nonce|timestamp|"
+    r"cookie|set[-_ ]?cookie|session(?:[-_ ]?id)?|auth[-_ ]?code|"
     r"x-mbx-apikey|ok-access-sign|kc-api-sign|cb-access-sign)"
     r"\s*[\"']?\s*[:=]\s*[\"']?"
     r")"

@@ -101,6 +101,18 @@ class HttpClient:
             self._async_client = httpx.AsyncClient(**self._async_kwargs)
         return self._async_client
 
+    @staticmethod
+    def _request_sensitive_values(
+        headers: dict[str, str] | None,
+        params: dict[str, Any] | None,
+        cookies: dict[str, str] | None,
+    ) -> tuple[Any, ...]:
+        values: list[Any] = list(sensitive_mapping_values(headers))
+        values.extend(sensitive_mapping_values(params))
+        if cookies:
+            values.extend(v for v in cookies.values() if v is not None)
+        return tuple(values)
+
     def request(
         self,
         method: str,
@@ -141,16 +153,17 @@ class HttpClient:
             req_kwargs["headers"]["Cookie"] = cookie_header
 
         failure: RequestFailedError | None = None
+        sensitive = self._request_sensitive_values(headers, params, cookies)
         try:
             response = self._sync_client.request(method, url, **req_kwargs)
         except httpx.TimeoutException as e:
-            message = sanitize_text(str(e), sensitive_values=sensitive_mapping_values(headers))
+            message = sanitize_text(str(e), sensitive_values=sensitive)
             failure = RequestFailedError(venue=self._venue, message=f"Request timeout: {message}")
         except httpx.ConnectError as e:
-            message = sanitize_text(str(e), sensitive_values=sensitive_mapping_values(headers))
+            message = sanitize_text(str(e), sensitive_values=sensitive)
             failure = RequestFailedError(venue=self._venue, message=f"Connection error: {message}")
         except httpx.RequestError as e:
-            message = sanitize_text(str(e), sensitive_values=sensitive_mapping_values(headers))
+            message = sanitize_text(str(e), sensitive_values=sensitive)
             failure = RequestFailedError(venue=self._venue, message=f"HTTP client error: {message}")
 
         if failure is not None:
@@ -199,20 +212,21 @@ class HttpClient:
             req_kwargs["headers"]["Cookie"] = cookie_header
 
         failure: RequestFailedError | None = None
+        sensitive = self._request_sensitive_values(headers, params, cookies)
         try:
             response = await client.request(method, url, **req_kwargs)
         except httpx.TimeoutException as e:
-            message = sanitize_text(str(e), sensitive_values=sensitive_mapping_values(headers))
+            message = sanitize_text(str(e), sensitive_values=sensitive)
             failure = RequestFailedError(
                 venue=self._venue, message=f"Async request timeout: {message}"
             )
         except httpx.ConnectError as e:
-            message = sanitize_text(str(e), sensitive_values=sensitive_mapping_values(headers))
+            message = sanitize_text(str(e), sensitive_values=sensitive)
             failure = RequestFailedError(
                 venue=self._venue, message=f"Async connection error: {message}"
             )
         except httpx.RequestError as e:
-            message = sanitize_text(str(e), sensitive_values=sensitive_mapping_values(headers))
+            message = sanitize_text(str(e), sensitive_values=sensitive)
             failure = RequestFailedError(
                 venue=self._venue, message=f"Async HTTP client error: {message}"
             )

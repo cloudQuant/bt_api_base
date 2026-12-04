@@ -55,9 +55,24 @@ class AuthConfig:
         """get_exchange_name method"""
         return f"{self.exchange}___{self.asset_type}"
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, *, redact_secrets: bool = False) -> dict[str, Any]:
         """to_dict method"""
-        return {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
+        raw = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
+        if not redact_secrets:
+            return raw
+        from bt_api_base.feeds.transport_safety import sanitize_value
+
+        sanitized: dict[str, Any] = sanitize_value(raw)
+        return sanitized
+
+    def to_redacted_dict(self) -> dict[str, Any]:
+        """Return a dictionary representation with all credential fields redacted."""
+        return self.to_dict(redact_secrets=True)
+
+    def __repr__(self) -> str:
+        safe = self.to_dict(redact_secrets=True)
+        fields = ", ".join(f"{k}={v!r}" for k, v in safe.items())
+        return f"{type(self).__name__}({fields})"
 
 
 class CryptoAuthConfig(AuthConfig):

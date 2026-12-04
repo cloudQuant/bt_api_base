@@ -23,6 +23,10 @@ from bt_api_base.core.async_context import AsyncTaskGroup
 from bt_api_base.core.dependency_injection import inject, singleton
 from bt_api_base.core.interfaces import IConnectionManager, IEventBus
 from bt_api_base.exceptions import RateLimitError, WebSocketError
+from bt_api_base.feeds.transport_safety import (
+    sanitize_text as _sanitize_text,
+    sanitize_url as _sanitize_url,
+)
 from bt_api_base.logging_factory import get_logger
 
 
@@ -143,11 +147,12 @@ class WebSocketConnection:
             # Start message processing
             self._processing_task = asyncio.create_task(self._process_messages())
 
-            self.logger.info(f"Connected to {self.config.url}")
+            self.logger.info(f"Connected to {_sanitize_url(self.config.url)}")
 
         except (OSError, WebSocketException) as e:
-            self.logger.error(f"Connection failed: {e}")
-            raise WebSocketError(self.config.exchange_name, detail=str(e)) from e
+            safe_detail = _sanitize_text(e)
+            self.logger.error(f"Connection failed: {safe_detail}")
+            raise WebSocketError(self.config.exchange_name, detail=safe_detail) from None
 
     async def disconnect(self) -> None:
         """Disconnect from WebSocket."""
