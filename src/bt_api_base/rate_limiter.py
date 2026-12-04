@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
+import contextlib  # noqa: F401 - retained implicit module attribute
 import fnmatch
 import math
 import threading
@@ -83,11 +83,30 @@ class RateLimitRule:
         return self.weight
 
 
+def _validate_limiter_bounds(interval: float, limit: int) -> None:
+    if (
+        isinstance(interval, bool)
+        or not isinstance(interval, (int, float))
+        or not math.isfinite(interval)
+        or interval <= 0
+    ):
+        raise ValueError("interval and limit must be > 0")
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise ValueError("interval and limit must be > 0")
+
+
+def _validate_weight(weight: int) -> int:
+    if isinstance(weight, bool) or not isinstance(weight, int) or weight <= 0:
+        raise ValueError("weight must be a positive integer")
+    return weight
+
+
 class SlidingWindowLimiter:
     """."""
 
     def __init__(self, interval: int, limit: int) -> None:
         """__init__ method"""
+        _validate_limiter_bounds(interval, limit)
         self.interval = interval
         self.limit = limit
         self._requests: deque[tuple[float, int]] = deque()
@@ -100,6 +119,7 @@ class SlidingWindowLimiter:
 
     def acquire(self, weight: int = 1) -> bool:
         """acquire method"""
+        _validate_weight(weight)
         with self._lock:
             now = time.time()
             self._prune_expired_locked(now)
@@ -119,6 +139,7 @@ class SlidingWindowLimiter:
 
     def wait_time(self, weight: int = 1) -> float:
         """Return seconds until ``weight`` fits in the sliding window."""
+        _validate_weight(weight)
         with self._lock:
             now = time.time()
             self._prune_expired_locked(now)
@@ -148,6 +169,7 @@ class FixedWindowLimiter:
 
     def __init__(self, interval: int, limit: int) -> None:
         """__init__ method"""
+        _validate_limiter_bounds(interval, limit)
         self.interval = interval
         self.limit = limit
         self._window_start = 0.0
@@ -156,6 +178,7 @@ class FixedWindowLimiter:
 
     def acquire(self, weight: int = 1) -> bool:
         """acquire method"""
+        _validate_weight(weight)
         with self._lock:
             now = time.time()
             window_start = int(now // self.interval) * self.interval
@@ -176,6 +199,7 @@ class FixedWindowLimiter:
 
     def wait_time(self, weight: int = 1) -> float:
         """Return seconds until ``weight`` fits in the fixed window."""
+        _validate_weight(weight)
         with self._lock:
             now = time.time()
             window_start = int(now // self.interval) * self.interval
@@ -190,6 +214,10 @@ class FixedWindowLimiter:
     def current_usage(self) -> int:
         """current_usage method"""
         with self._lock:
+            now = time.time()
+            window_start = int(now // self.interval) * self.interval
+            if window_start != self._window_start:
+                return 0
             return self._window_count
 
 
@@ -202,8 +230,7 @@ class TokenBucketLimiter:
 
     def __init__(self, interval: float, limit: int) -> None:
         """__init__ method"""
-        if interval <= 0 or limit <= 0:
-            raise ValueError("interval and limit must be > 0")
+        _validate_limiter_bounds(interval, limit)
         self.interval = float(interval)
         self.limit = int(limit)
         self._tokens = float(limit)
@@ -352,12 +379,19 @@ class RateLimiter:
         client_ip: str | None = None,
         weight: int = 1,
     ) -> float:
+        _validate_weight(weight)
+        matched = self._get_matched_rules(method, path)
+        if not matched:
+            return 0.0
+        pairs: list[tuple[Any, int]] = []
+        with self._lock:
+            for rule in matched:
+                limiter = self._get_limiter(rule, client_ip)
+                if limiter is not None:
+                    pairs.append((limiter, rule.get_weight(method, path) * weight))
         max_wait = 0.0
-        for rule in self._get_matched_rules(method, path):
-            limiter = self._get_limiter(rule, client_ip)
-            if limiter is not None:
-                request_weight = rule.get_weight(method, path) * weight
-                max_wait = max(max_wait, limiter.wait_time(request_weight))
+        for limiter, request_weight in pairs:
+            max_wait = max(max_wait, limiter.wait_time(request_weight))
         return max_wait
 
     def __enter__(self) -> RateLimiter:
@@ -385,6 +419,7 @@ class RateLimiter:
         ``client_ip`` selects the bucket for ``RateLimitScope.IP`` rules; when
         it is omitted all such calls share the ``"unknown"`` bucket.
         """
+        _validate_weight(weight)
         if not self.rules:
             return True
 
@@ -418,6 +453,7 @@ class RateLimiter:
         client_ip: str | None = None,
     ) -> bool:
         """."""
+        _validate_weight(weight)
         start = time.monotonic()
         while True:
             if self.acquire(method, path, weight, client_ip=client_ip):
@@ -426,7 +462,7 @@ class RateLimiter:
             effective_wait = wait_interval if wait_interval > 0 else 0.05
             if timeout is not None and (time.monotonic() - start + effective_wait) > timeout:
                 return False
-            threading.Event().wait(min(effective_wait, 1.0))
+            time.sleep(min(effective_wait, 1.0))
 
     async def async_acquire(
         self,
@@ -437,6 +473,7 @@ class RateLimiter:
         client_ip: str | None = None,
     ) -> bool:
         """（）."""
+        _validate_weight(weight)
         start = time.monotonic()
         while True:
             if self.acquire(method, path, weight, client_ip=client_ip):
@@ -445,17 +482,18 @@ class RateLimiter:
             effective_wait = wait_interval if wait_interval > 0 else 0.05
             if timeout is not None and (time.monotonic() - start + effective_wait) > timeout:
                 return False
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(asyncio.Event().wait(), timeout=effective_wait)
+            await asyncio.sleep(effective_wait)
 
     def get_status(self) -> dict[str, dict]:
         """（）."""
+        rule_by_name = {r.name: r for r in self.rules}
+        with self._lock:
+            snapshot = list(self._limiters.items())
         status = {}
-        for key, limiter in self._limiters.items():
+        for key, limiter in snapshot:
             name = key if isinstance(key, str) else f"{key[0]}/{key[1]}"
-            rule = next(
-                (r for r in self.rules if r.name == (key if isinstance(key, str) else key[0])), None
-            )
+            rule_name = key if isinstance(key, str) else key[0]
+            rule = rule_by_name.get(rule_name)
             if rule is None:
                 continue
             status[name] = {
