@@ -136,3 +136,34 @@
 ## 3. 验收汇总
 
 见 `docs/quality/ACCEPTANCE_RECORD_20261202.md`（AC-01～AC-16 逐项）。
+
+## 4. 代码缺陷与安全审计专项治理（2026-12-04，基线 `18c1ed0`）
+
+来源计划：`docs/ITERATION_BUG_SECURITY_AUDIT_PLAN_20261204.md`。全部 **19 项问题（SEC-01～07、BUG-01～12）** 按“一问题一原子提交”逐项修复并验证：
+
+| 提交顺序 | 编号 | 提交 SHA | 修改范围 | 回归测试与门禁结果 |
+| ---: | --- | --- | --- | --- |
+| 1 | SEC-01 | `ae28064` | `security.py`、`tests/test_security.py` | `btenc:v1:<salt>:<token>` 盐持久化、无密钥警告与 `require_encryption` 门禁（22 passed） |
+| 2 | BUG-01 | `8acc8c2` | `websocket_manager.py`、`tests/test_websocket_subscription_consistency.py` | 消除重连订阅恢复失败后的 `_process_messages` 同步死循环与池满断连分派（36 passed） |
+| 3 | BUG-02 | `416cc71` | `feeds/feed.py`、`tests/test_http_retry.py` | `max_retries=0` 精确单次请求、非幂等 `POST` 超时不盲目重发、移除 `"404"` 子串误判（5 passed） |
+| 4 | SEC-02 | `4e2bacb` | `auth_config.py`、`functions/utils.py`、`tests/test_auth_config_tls.py` | `IbWebAuthConfig` 与 `IB_WEB_VERIFY_SSL` 默认开启 TLS 校验（2 passed） |
+| 5 | SEC-03 | `3ffea7e` | `transport_safety.py`、`http_client.py`、`my_websocket_app.py`、`websocket_manager.py`、`auth_config.py`、`tests/test_sec03_redaction.py` | 补齐 Cookie/Set-Cookie/session/auth_code、WS URL、调试报文与 `AuthConfig` 脱敏（20 passed） |
+| 6 | SEC-04 | `5f6e039` | `websocket_manager.py`、`rate_limiter.py`、`service_protocol.py`、`http_client.py`、`feeds/feed.py`、`tests/test_sec04_resource_bounds.py` | 限定 WS zlib 解压上限、IP 限流桶 LRU 上限、MessagePack 容器长度与 `Retry-After` 上限（67 passed） |
+| 7 | BUG-03 | `e59ee2a` | `functions/async_base.py`、`feeds/feed.py`、`tests/test_async_base_lifecycle.py` | `call_soon_threadsafe(loop.stop)` 终止后台事件循环线程并对齐异步 HTTP 错误分类（16 passed） |
+| 8 | BUG-06 | `b7243ec` | `feeds/http_client.py`、`tests/test_http_client_boundaries.py` | 拷贝 `headers` 防止 Cookie 原地污染，安全解析数组/标量错误 JSON（27 passed） |
+| 9 | BUG-08 | `f245eb7` | `websocket/exchange_adapters.py`、`websocket_manager.py`、`tests/test_exchange_adapters_bug08.py` | 修复未登记主题限流 `KeyError`、OKX 空字段与缺 `channel`、工厂签名识别与全级别 zlib 压缩头（40 passed） |
+| 10 | BUG-04 | `682e901` | `my_websocket_app.py`、`utils/time.py`、`functions/calculate_time.py`、`tests/test_time.py`、`tests/test_calculate_time.py` | 消除本地时区 `mktime` 偏移与 Python 3.12+ `utcfromtimestamp` 弃用告警（26 passed，`-W error::DeprecationWarning`） |
+| 11 | BUG-05 | `ba4e291` | `containers/orders/order.py`、`tests/containers/orders/test_order*.py` | 补全 `OrderStatus` 全部成员往返映射并将 `None` 修正为 `UNKNOWN`（34 passed） |
+| 12 | BUG-07 | `71a6b7c` | `core/async_context.py`、`tests/test_async_retry_circuit_breaker.py` | 单调时钟熔断器、`HALF_OPEN` 单探针并发门控、命名共享熔断状态及 `bool`/`NaN`/`inf` 拦截（46 passed） |
+| 13 | BUG-09 | `648a8c4` | `connection_pool.py`、`tests/test_connection_pool_capacity.py` | 锁外执行慢速工厂/健康检查、修复假值连接泄漏、补齐异步池空闲淘汰与 `aclose()`（31 passed） |
+| 14 | BUG-10 | `1d4fa1b` | `rate_limiter.py`、`core/_services/cache.py`、`core/_services/events.py`、`tests/test_bug10_rate_cache_events.py` | 限流 `wait_time` 计入请求权重、`CacheService(ttl<=0)` 立即过期、`EventService.stop()` 排空队列（45 passed） |
+| 15 | BUG-11 | `4701b46` | `event_bus.py`、`service_protocol.py`、`orderbook.py`、`exchange_data.py`、`tests/test_bug11_concurrency_and_containers.py` | `EventBus` 与 `service_protocol` 热路径缓存线程安全、`OrderBookData` 防御性拷贝、`ExchangeData` 配置生效与可序列化 `to_dict`（38 passed） |
+| 16 | BUG-12 | `3ded2d4` | `functions/utils.py`、`auth_config.py`、`cache.py`、`dependency_injection.py`、`plugins/loader.py`、`registry.py`、`tests/test_bug12_runtime_contracts.py` | `None` 字符串与 `bool` 整数边界、`@cached` 防碰撞键、DI 循环依赖检测、预发布版本插件兼容与幂等、注销清理（132 passed） |
+| 17 | SEC-05 | `1cda19a` | `config_loader.py`、`functions/utils.py`、`http_client.py`、`tests/test_sec05_path_cookie_safety.py` | 拦截配置文件名路径穿越及 Cookie 键值 CRLF/分号注入（44 passed） |
+| 18 | SEC-06 | `0f0b818` | `core/_services/cache.py`、`functions/utils.py`、`my_websocket_app.py`、`tests/test_sec06_isolation.py` | Redis 前缀扫描清理替代 `flushdb()`、`.env` 默认不覆盖进程环境变量、消除 WebSocket 全局代理/超时污染（71 passed） |
+| 19 | SEC-07 | `df7ebd2` | `pyproject.toml`、`log_message.py`、`functions/utils.py`、`.gitignore`、`.github/workflows/ci.yml`、`tests/test_sec07_logs_and_ac10_wire_minors.py` | 修复 `src/` 布局与 `site-packages` 日志路径偏移、启用 Ruff Bandit `S` 规则、固定 PyPI Action `v1.12.4`、补齐 `AC-10` 合成帧测试（215 passed） |
+
+- **承接门禁闭环**：
+  - `AC-10`：鉴于 Git 历史与 PyPI 历史版本无独立 minor 1～3 制品，已在 `tests/test_sec07_logs_and_ac10_wire_minors.py` 按 `wire_codec_v1` 规范补齐 minor 0～4 完整合成帧正反兼容矩阵并通过验证；`compat_probe.py --mode verify` 52/52 golden 帧逐字节一致，`schema_digest()` 未漂移。
+  - `AC-12`：空闲环境复跑 `tools/quality/codec_benchmark.py`（5 轮 × 500 次迭代），中位往返耗时稳定（`tick` 192.29 µs、`strategy_submit` 253.41 µs、`account` 510.16 µs，轮间抖动 <5%），无解码退化。
+  - **全仓离线回归**：`pytest -m "not network" tests/ -q` 共 **3,206 passed, 8 skipped, 0 failed**。
