@@ -136,7 +136,7 @@ class HttpClient:
             raise TypeError("_include_status must be a bool")
         req_kwargs: dict[str, Any] = {}
         if headers:
-            req_kwargs["headers"] = headers
+            req_kwargs["headers"] = dict(headers)
         if params is not None:
             req_kwargs["params"] = params
         if json_data is not None:
@@ -146,12 +146,17 @@ class HttpClient:
         if timeout is not None:
             req_kwargs["timeout"] = timeout
 
-        #  cookies  Cookie header  httpx
         if cookies:
             cookie_header = "; ".join(f"{k}={v}" for k, v in cookies.items())
-            if "headers" not in req_kwargs:
-                req_kwargs["headers"] = {}
-            req_kwargs["headers"]["Cookie"] = cookie_header
+            copied_headers = req_kwargs.setdefault("headers", {})
+            existing_key = next(
+                (k for k in copied_headers if k.lower() == "cookie"),
+                None,
+            )
+            if existing_key is not None and copied_headers[existing_key]:
+                copied_headers[existing_key] = f"{copied_headers[existing_key]}; {cookie_header}"
+            else:
+                copied_headers[existing_key or "Cookie"] = cookie_header
 
         failure: RequestFailedError | None = None
         sensitive = self._request_sensitive_values(headers, params, cookies)
@@ -195,7 +200,7 @@ class HttpClient:
 
         req_kwargs: dict[str, Any] = {}
         if headers:
-            req_kwargs["headers"] = headers
+            req_kwargs["headers"] = dict(headers)
         if params is not None:
             req_kwargs["params"] = params
         if json_data is not None:
@@ -205,12 +210,17 @@ class HttpClient:
         if timeout is not None:
             req_kwargs["timeout"] = timeout
 
-        #  cookies  Cookie header  httpx
         if cookies:
             cookie_header = "; ".join(f"{k}={v}" for k, v in cookies.items())
-            if "headers" not in req_kwargs:
-                req_kwargs["headers"] = {}
-            req_kwargs["headers"]["Cookie"] = cookie_header
+            copied_headers = req_kwargs.setdefault("headers", {})
+            existing_key = next(
+                (k for k in copied_headers if k.lower() == "cookie"),
+                None,
+            )
+            if existing_key is not None and copied_headers[existing_key]:
+                copied_headers[existing_key] = f"{copied_headers[existing_key]}; {cookie_header}"
+            else:
+                copied_headers[existing_key or "Cookie"] = cookie_header
 
         failure: RequestFailedError | None = None
         sensitive = self._request_sensitive_values(headers, params, cookies)
@@ -267,6 +277,16 @@ class HttpClient:
         # 5xx server errors, 404/410, and non-JSON 4xx: raise
         raise self._handle_error(response)
 
+    @staticmethod
+    def _extract_error_message(body: Any, default: str) -> Any:
+        if isinstance(body, dict):
+            return body.get("msg", body.get("message", default))
+        if isinstance(body, list) and body and isinstance(body[0], dict):
+            return body[0].get("msg", body[0].get("message", default))
+        if isinstance(body, str) and body.strip():
+            return body
+        return default
+
     def _handle_error(self, response: httpx.Response) -> Exception:
         """"""
         status = response.status_code
@@ -285,7 +305,7 @@ class HttpClient:
                         err.retry_after = parsed_retry
             return cast("Exception", err)
         elif status in (401, 403):
-            message = body.get("msg", body.get("message", "Auth error"))
+            message = self._extract_error_message(body, "Auth error")
             return UnifiedAuthError(
                 venue=self._venue,
                 response=body,
@@ -294,7 +314,7 @@ class HttpClient:
         elif status >= 500:
             return ServerError(venue=self._venue, status=status, response=body)
         else:
-            message = body.get("msg", body.get("message", "Request failed"))
+            message = self._extract_error_message(body, "Request failed")
             return RequestFailedError(
                 venue=self._venue,
                 status_code=status,
