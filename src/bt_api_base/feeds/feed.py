@@ -179,6 +179,7 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
         timeout: float = 10,
         max_retries: int = 3,
         *,
+        retry_non_idempotent: bool = False,
         _include_status: bool = False,
     ) -> Any:
         """
@@ -188,15 +189,25 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
         :param headers: dict, request headers
         :param body: dict, body
         :param timeout: int, request timeout
-        :param max_retries: int, max retry count for transient errors
+        :param max_retries: int, max retry attempts (0 means single attempt with no retries)
+        :param retry_non_idempotent: bool, allow retrying POST/PATCH after ambiguous failures
         :return: json, http response
         """
         if type(_include_status) is not bool:
             raise TypeError("_include_status must be a bool")
+        if type(retry_non_idempotent) is not bool:
+            raise TypeError("retry_non_idempotent must be a bool")
+        if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
+            raise ValueError("max_retries must be a non-negative integer")
         if headers is None:
             headers = {}
+
+        total_attempts = 1 if max_retries == 0 else max_retries
+        upper_method = method.upper()
+        is_non_idempotent = upper_method in {"POST", "PATCH"}
         terminal_error: RequestError | None = None
-        for attempt in range(max_retries):
+
+        for attempt in range(total_attempts):
             try:
                 return self._http_client.request(
                     method=method,
@@ -209,27 +220,38 @@ class Feed(AsyncBase, ConnectionMixin, CapabilityMixin):
             except RequestFailedError as e:
                 msg = str(e)
                 status_code = getattr(e, "status_code", None)
-                if status_code in (404, 410) or "404" in msg or "410" in msg:
+                if status_code in (404, 410):
                     terminal_error = RequestError(
                         self.exchange_name,
                         detail=(f"endpoint gone/not found: {self._sanitize_url_for_log(url)}"),
                     )
                     break
-                if attempt < max_retries - 1:
+                is_timeout = "timeout" in msg.lower()
+                can_retry = attempt < total_attempts - 1 and (
+                    not is_non_idempotent or retry_non_idempotent or not is_timeout
+                )
+                if can_retry:
                     self.logger.warning(
-                        f"Retry {attempt + 1}/{max_retries} for "
+                        f"Retry {attempt + 1}/{total_attempts} for "
                         f"{self._sanitize_url_for_log(url)}: {sanitize_text(e)}"
                     )
                     self._retry_backoff(attempt, e)
                     continue
-                if "timeout" in msg.lower():
+                if is_timeout:
                     self.handle_timeout_exception(url, method, body, timeout, e)
                 else:
                     self.handle_request_exception(url, method, body, e)
             except Exception as e:
-                if attempt < max_retries - 1:
+                from bt_api_base.exceptions import RateLimitError
+
+                can_retry = attempt < total_attempts - 1 and (
+                    not is_non_idempotent
+                    or retry_non_idempotent
+                    or isinstance(e, RateLimitError)
+                )
+                if can_retry:
                     self.logger.warning(
-                        f"Retry {attempt + 1}/{max_retries} unexpected error for "
+                        f"Retry {attempt + 1}/{total_attempts} unexpected error for "
                         f"{self._sanitize_url_for_log(url)}: {sanitize_text(e)}"
                     )
                     self._retry_backoff(attempt, e)
