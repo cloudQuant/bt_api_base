@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import inspect as _inspect
 import json
 import time
 from abc import ABC, abstractmethod
@@ -131,12 +132,13 @@ class ExchangeWebSocketAdapter(ABC):
     async def check_rate_limits(self, topic: str) -> None:
         """Check if subscription request complies with rate limits."""
         limits = self.get_subscription_limits()
+        limit = limits.get(topic, 100)
         current_count = self._subscription_counts.get(topic, 0)
 
-        if current_count >= limits.get(topic, 100):
+        if current_count >= limit:
             raise RateLimitError(
                 self.exchange_name,
-                detail=f"Subscription limit exceeded for {topic}: {current_count}/{limits[topic]}",
+                detail=f"Subscription limit exceeded for {topic}: {current_count}/{limit}",
             )
 
     def increment_subscription_count(self, topic: str) -> None:
@@ -151,6 +153,24 @@ class ExchangeWebSocketAdapter(ABC):
 _PLUGIN_ADAPTERS = {
     "BINANCE": ("bt_api_binance.websocket.exchange_adapters", "BinanceWebSocketAdapter"),
 }
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    if value is None or value == "" or isinstance(value, bool):
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_int(value: Any, default: int = 0) -> int:
+    if value is None or value == "" or isinstance(value, bool):
+        return default
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
 
 
 def _normalize_exchange_key(exchange_name: str) -> str:
@@ -290,21 +310,23 @@ class OKXWebSocketAdapter(ExchangeWebSocketAdapter):
 
     def extract_topic_symbol(self, message: dict[str, Any]) -> tuple[str | None, str | None]:
         """Extract topic and symbol from OKX message."""
-        if "arg" in message:
-            arg = message["arg"]
+        arg = message.get("arg")
+        if isinstance(arg, dict):
             channel = arg.get("channel")
             inst_id = arg.get("instId")
+            symbol = inst_id if isinstance(inst_id, str) else None
+            if not isinstance(channel, str) or not channel:
+                return None, symbol
 
-            # Convert OKX channel back to generic topic
             topic = self._convert_okx_channel_to_generic(channel)
-            symbol = inst_id
-
             return topic, symbol
 
         return None, None
 
-    def _convert_okx_channel_to_generic(self, channel: str) -> str:
+    def _convert_okx_channel_to_generic(self, channel: str | None) -> str:
         """Convert OKX channel to generic topic."""
+        if not isinstance(channel, str) or not channel:
+            return ""
         if channel == "tickers":
             return "ticker"
         elif channel == "books":
@@ -325,7 +347,6 @@ class OKXWebSocketAdapter(ExchangeWebSocketAdapter):
     def normalize_message(self, message: dict[str, Any]) -> dict[str, Any]:
         """Normalize OKX message format."""
         if "data" in message and "arg" in message:
-            message["arg"]
             data = message["data"]
 
             # Handle array data (most OKX messages)
@@ -333,56 +354,64 @@ class OKXWebSocketAdapter(ExchangeWebSocketAdapter):
                 data = data[0]
 
             topic, symbol = self.extract_topic_symbol(message)
+            fallback_ts = int(time.time() * 1000)
+            raw_ts = data.get("ts") if isinstance(data, dict) else None
 
             normalized = {
                 "exchange": "OKX",
                 "symbol": symbol,
                 "topic": topic,
                 "data": data,
-                "timestamp": int(
-                    float(data.get("ts", time.time() * 1000))
-                    if isinstance(data, dict)
-                    else int(time.time() * 1000)
-                ),
+                "timestamp": _safe_int(raw_ts, default=fallback_ts),
             }
 
             # Add topic-specific fields
             if topic == "ticker" and isinstance(data, dict):
                 normalized.update(
                     {
-                        "last_price": float(data.get("last", 0)),
-                        "volume": float(data.get("vol24h", 0)),
-                        "high_24h": float(data.get("high24h", 0)),
-                        "low_24h": float(data.get("low24h", 0)),
-                        "change_24h": float(data.get("chg", 0)),
+                        "last_price": _safe_float(data.get("last")),
+                        "volume": _safe_float(data.get("vol24h")),
+                        "high_24h": _safe_float(data.get("high24h")),
+                        "low_24h": _safe_float(data.get("low24h")),
+                        "change_24h": _safe_float(data.get("chg")),
                     }
                 )
             elif topic == "depth" and isinstance(data, dict):
+                raw_bids = data.get("bids") or []
+                raw_asks = data.get("asks") or []
                 normalized.update(
                     {
-                        "bids": [[float(p), float(s)] for p, s in data.get("bids", [])],
-                        "asks": [[float(p), float(s)] for p, s in data.get("asks", [])],
+                        "bids": [
+                            [_safe_float(row[0]), _safe_float(row[1])]
+                            for row in raw_bids
+                            if isinstance(row, (list, tuple)) and len(row) >= 2
+                        ],
+                        "asks": [
+                            [_safe_float(row[0]), _safe_float(row[1])]
+                            for row in raw_asks
+                            if isinstance(row, (list, tuple)) and len(row) >= 2
+                        ],
                         "checksum": data.get("checksum"),
                     }
                 )
             elif topic == "trades" and isinstance(data, dict):
                 normalized.update(
                     {
-                        "price": float(data.get("px", 0)),
-                        "quantity": float(data.get("sz", 0)),
-                        "trade_time": int(data.get("ts", 0)),
+                        "price": _safe_float(data.get("px")),
+                        "quantity": _safe_float(data.get("sz")),
+                        "trade_time": _safe_int(data.get("ts")),
                         "side": data.get("side"),
                     }
                 )
             elif topic == "kline" and isinstance(data, dict):
                 normalized.update(
                     {
-                        "open_time": int(data.get("ts", 0)),
-                        "open": float(data.get("o", 0)),
-                        "high": float(data.get("h", 0)),
-                        "low": float(data.get("l", 0)),
-                        "close": float(data.get("c", 0)),
-                        "volume": float(data.get("vol", 0)),
+                        "open_time": _safe_int(data.get("ts")),
+                        "open": _safe_float(data.get("o")),
+                        "high": _safe_float(data.get("h")),
+                        "low": _safe_float(data.get("l")),
+                        "close": _safe_float(data.get("c")),
+                        "volume": _safe_float(data.get("vol")),
                     }
                 )
 
@@ -438,7 +467,8 @@ class WebSocketAdapterFactory:
         ):
             resolved_exchange_type = inferred_exchange_type
 
-        if adapter_class.__init__ is ExchangeWebSocketAdapter.__init__:
+        init_params = list(_inspect.signature(adapter_class.__init__).parameters.values())[1:]
+        if init_params and init_params[0].name == "exchange_name":
             return adapter_class(exchange_name, credentials)
         return adapter_class(resolved_exchange_type, credentials)  # type: ignore[arg-type]
 

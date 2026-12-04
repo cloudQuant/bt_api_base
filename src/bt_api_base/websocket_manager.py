@@ -30,6 +30,7 @@ from bt_api_base.feeds.transport_safety import (
 from bt_api_base.logging_factory import get_logger
 
 _MAX_DECOMPRESSED_MESSAGE_BYTES = 10 * 1024 * 1024
+_ZLIB_HEADERS = (b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda")
 
 
 def _decompress_bounded(
@@ -311,7 +312,7 @@ class WebSocketConnection:
                 if (
                     self.config.compression
                     and isinstance(raw_message, bytes)
-                    and raw_message.startswith(b"\x78\x9c")
+                    and raw_message.startswith(_ZLIB_HEADERS)
                 ):
                     raw_message = _decompress_bounded(raw_message)
 
