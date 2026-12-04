@@ -149,6 +149,8 @@ class ConnectionPool(Generic[T]):
             need_create = False
 
             with self._condition:
+                if self._stopped:
+                    raise RuntimeError("Connection pool is stopped")
                 if self._pool:
                     candidate, _ = self._pool.popleft()
                     has_candidate = True
@@ -337,6 +339,7 @@ class AsyncConnectionPool(Generic[T]):
 
         self._pool: deque[tuple[T, float]] = deque()
         self._in_use: set[T] = set()
+        self._reclaimed_on_close: set[T] = set()
         self._lock = asyncio.Lock()
         self._semaphore = asyncio.Semaphore(max_size)
         self._closed = False
@@ -431,19 +434,43 @@ class AsyncConnectionPool(Generic[T]):
     async def release(self, conn: T) -> None:
         """release method"""
         should_close = False
+        needs_health_check = False
         async with self._lock:
+            if conn in self._reclaimed_on_close:
+                self._reclaimed_on_close.discard(conn)
+                self._semaphore.release()
+                return
             if conn not in self._in_use:
                 _logger.warning("AsyncConnectionPool.release called with unknown connection")
                 return
             self._in_use.remove(conn)
             if self._closed:
                 should_close = True
-            else:
+                self._semaphore.release()
+            elif self._health_check is None:
                 self._pool.append((conn, time.monotonic()))
-            self._semaphore.release()
+                self._semaphore.release()
+                return
+            else:
+                needs_health_check = True
 
         if should_close:
             await self._close_connection_async(conn)
+            return
+
+        if needs_health_check:
+            healthy = False
+            close_after = True
+            try:
+                healthy = await self._is_healthy_async(conn)
+            finally:
+                async with self._lock:
+                    if healthy and not self._closed:
+                        self._pool.append((conn, time.monotonic()))
+                        close_after = False
+                    self._semaphore.release()
+                if close_after:
+                    await self._close_connection_async(conn)
 
     async def aclose(self) -> None:
         """Close all idle and in-use connections and mark pool closed."""
@@ -453,6 +480,7 @@ class AsyncConnectionPool(Generic[T]):
             while self._pool:
                 conn, _ = self._pool.popleft()
                 to_close.append(conn)
+            self._reclaimed_on_close.update(self._in_use)
             to_close.extend(self._in_use)
             self._in_use.clear()
 
