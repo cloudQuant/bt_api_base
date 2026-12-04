@@ -58,6 +58,13 @@ class TestConvertUtcLocalDatetime:
 
         assert result.tzinfo is not None
 
+    def test_convert_naive_utc_datetime_treats_input_as_utc(self):
+        """BUG-04: naive datetime passed to convert_utc_local_datetime is treated as UTC."""
+        naive_utc = datetime(2024, 1, 15, 10, 0, 0)
+        result = convert_utc_local_datetime(naive_utc)
+        assert result.hour == 18
+        assert result.day == 15
+
 
 class TestGetStringTzTime:
     """Tests for get_string_tz_time function."""

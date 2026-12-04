@@ -1,29 +1,52 @@
-"""Module-level docstring."""
+"""UTC timestamp conversion utilities."""
 
 from __future__ import annotations
 
+import math as _math
 from datetime import datetime
 
+from bt_api_base._compat import UTC as _UTC
 
-def convert_utc_timestamp(timestamp):
-    """Convert millisecond timestamp to datetime object
 
-    Args: timestamp: Millisecond timestamp (int or string)
+def convert_utc_timestamp(timestamp: int | float | str | None) -> datetime | None:
+    """Convert Unix timestamp (s, ms, us, or ns) into naive UTC datetime.
 
-    Returns: datetime: UTC datetime object
+    Args:
+        timestamp: Unix timestamp in seconds, milliseconds, microseconds, or nanoseconds
+            (as ``int``, ``float``, or numeric ``str``).
+
+    Returns:
+        Naive UTC ``datetime`` truncated to whole seconds, or ``None`` for invalid input.
     """
-    if timestamp is None:
+    if timestamp is None or isinstance(timestamp, bool):
         return None
 
-    # Convert to int if it's a string
+    ts: float
     if isinstance(timestamp, str):
+        stripped = timestamp.strip()
+        if not stripped:
+            return None
         try:
-            timestamp = int(timestamp)
+            ts = float(stripped)
         except ValueError:
             return None
+    elif isinstance(timestamp, (int, float)):
+        ts = float(timestamp)
+    else:
+        return None
 
-    # Convert milliseconds to seconds if needed
-    if timestamp > 1000000000000:  # Millisecond timestamp
-        timestamp = timestamp / 1000
+    if not _math.isfinite(ts):
+        return None
 
-    return datetime.utcfromtimestamp(timestamp).replace(microsecond=0)
+    abs_ts = abs(ts)
+    if abs_ts >= 1e17:  # Nanosecond timestamp
+        ts /= 1e9
+    elif abs_ts >= 1e14:  # Microsecond timestamp
+        ts /= 1e6
+    elif abs_ts >= 1e11:  # Millisecond timestamp
+        ts /= 1e3
+
+    try:
+        return datetime.fromtimestamp(ts, tz=_UTC).replace(tzinfo=None, microsecond=0)
+    except (OverflowError, OSError, ValueError):
+        return None

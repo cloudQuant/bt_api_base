@@ -16,6 +16,7 @@ import websocket
 from websocket import _app as websocket_app_module
 from websocket._handshake import SUPPORTED_REDIRECT_STATUSES
 
+from bt_api_base._compat import UTC as _UTC
 from bt_api_base.feeds.transport_safety import (
     sanitize_text,
     sanitize_url,
@@ -170,11 +171,15 @@ class MyWebsocketApp:
         self._event_bus = kwargs.get("event_bus")
 
     # noinspection PyMethodMayBeStatic
-    def get_timestamp(self, time_str) -> Any:
-        """get_timestamp method"""
-        dt = datetime.datetime.strptime(time_str, "%Y-%m-%dT%H:%M:%S.%fZ")
-        timestamp = int((time.mktime(dt.timetuple()) + dt.microsecond / 1000000) * 1000)
-        return timestamp
+    def get_timestamp(self, time_str: str) -> int:
+        """Parse ISO-8601 UTC Z timestamp into epoch milliseconds independent of host timezone."""
+        try:
+            dt = datetime.datetime.strptime(time_str, "%Y-%m-%dT%H:%M:%S.%fZ")
+        except ValueError:
+            dt = datetime.datetime.strptime(time_str, "%Y-%m-%dT%H:%M:%SZ")
+        dt_utc = dt.replace(tzinfo=_UTC)
+        epoch_seconds = int(dt_utc.replace(microsecond=0).timestamp())
+        return epoch_seconds * 1000 + dt_utc.microsecond // 1000
 
     def subscribe(self, **kwargs):
         """subscribe method"""

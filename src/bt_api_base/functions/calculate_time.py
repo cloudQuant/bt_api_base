@@ -27,6 +27,8 @@ def convert_utc_local_datetime(
 
     Returns: A datetime object in the local timezone.
     """
+    if datetime_utc.tzinfo is None or datetime_utc.tzinfo.utcoffset(datetime_utc) is None:
+        datetime_utc = datetime_utc.replace(tzinfo=UTC)
     dtime_local = datetime_utc.astimezone(timezone)
     return dtime_local
 
