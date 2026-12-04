@@ -231,3 +231,78 @@ def test_create_env_template_writes_expected_content(tmp_path) -> None:
     content = env_template.read_text(encoding="utf-8")
     assert "BINANCE_API_KEY=your_binance_api_key_here" in content
     assert "ENCRYPTION_KEY=your_encryption_key_here" in content
+
+
+def test_cross_instance_salted_encryption_roundtrip_and_tamper_rejection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SEC-01: credentials encrypted by one instance must decrypt in a fresh instance."""
+    import hashlib
+    import hmac
+
+    class _SaltedMacCipher:
+        def __init__(self, key: bytes) -> None:
+            self._key = key
+
+        def encrypt(self, data: bytes) -> bytes:
+            tag = hmac.new(self._key, data, hashlib.sha256).digest()
+            return tag + data
+
+        def decrypt(self, token: bytes) -> bytes:
+            if len(token) < 32:
+                raise security_module.InvalidToken("short token")
+            tag, payload = token[:32], token[32:]
+            expected = hmac.new(self._key, payload, hashlib.sha256).digest()
+            if not hmac.compare_digest(tag, expected):
+                raise security_module.InvalidToken("bad key or corrupted token")
+            return payload
+
+    def _fake_create_cipher(password: str, salt: bytes | None = None):
+        actual_salt = salt if salt is not None else b"0123456789abcdef"
+        derived = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), actual_salt, 1000)
+        return _SaltedMacCipher(derived), actual_salt
+
+    monkeypatch.setattr(security_module, "CRYPTO_AVAILABLE", True)
+    monkeypatch.setattr(
+        SecureCredentialManager, "_create_cipher", staticmethod(_fake_create_cipher)
+    )
+
+    writer = SecureCredentialManager("correct-horse-battery-staple", salt=b"fedcba9876543210")
+    ciphertext = writer.encrypt_credential("live-exchange-secret")
+    assert ciphertext.startswith("btenc:v1:")
+
+    reader = SecureCredentialManager("correct-horse-battery-staple", salt=b"abcdef0123456789")
+    assert reader.decrypt_credential(ciphertext) == "live-exchange-secret"
+
+    env_values = {
+        "BINANCE_API_KEY": writer.encrypt_credential("bn-key-123"),
+        "BINANCE_SECRET": ciphertext,
+        "BINANCE_TESTNET": "true",
+    }
+    monkeypatch.setattr(
+        reader, "load_from_env", lambda key, default=None: env_values.get(key, default)
+    )
+    assert reader.get_exchange_credentials("BINANCE", encrypted=True) == {
+        "api_key": "bn-key-123",
+        "secret": "live-exchange-secret",
+        "testnet": True,
+    }
+
+    wrong_reader = SecureCredentialManager("wrong-password", salt=b"1111222233334444")
+    with pytest.raises(security_module.InvalidToken):
+        wrong_reader.decrypt_credential(ciphertext)
+
+    keyless = SecureCredentialManager()
+    with pytest.raises(ValueError, match="encryption_key is required"):
+        keyless.decrypt_credential(ciphertext)
+
+
+def test_require_encryption_rejects_missing_key_and_plaintext_warns() -> None:
+    """SEC-01: require_encryption enforces key presence; default mode warns on plaintext."""
+    with pytest.raises(ValueError, match="encryption_key is required"):
+        SecureCredentialManager(require_encryption=True)
+
+    manager = SecureCredentialManager()
+    with pytest.warns(UserWarning, match="plaintext"):
+        assert manager.encrypt_credential("raw-secret") == "raw-secret"
+

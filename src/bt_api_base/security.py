@@ -10,10 +10,13 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import warnings as _warnings
 from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+_CREDENTIAL_TOKEN_PREFIX = "btenc:v1:"
 
 try:
     from cryptography.fernet import Fernet, InvalidToken
@@ -37,22 +40,38 @@ class SecureCredentialManager:
     - Credential masking for logging
     """
 
-    def __init__(self, encryption_key: str | None = None):
+    def __init__(
+        self,
+        encryption_key: str | None = None,
+        *,
+        salt: bytes | None = None,
+        require_encryption: bool = False,
+    ) -> None:
         """__init__ method"""
+        if type(require_encryption) is not bool:
+            raise TypeError("require_encryption must be a bool")
+        if salt is not None and (not isinstance(salt, bytes) or len(salt) < 16):
+            raise ValueError("salt must be bytes of at least 16 bytes")
+
         self._encryption_key = encryption_key
-        self._cipher = None
-        self._salt = None
+        self._require_encryption = require_encryption
+        self._cipher: Any = None
+        self._salt: bytes | None = None
+        self._derived_ciphers: dict[bytes, Any] = {}
 
         if encryption_key and CRYPTO_AVAILABLE:
-            self._cipher, self._salt = self._create_cipher(encryption_key)
+            self._cipher, self._salt = self._create_cipher(encryption_key, salt=salt)
+            self._derived_ciphers[self._salt] = self._cipher
         elif encryption_key and not CRYPTO_AVAILABLE:
             raise ImportError(
                 "cryptography package required for encryption. "
                 "Install with: pip install cryptography"
             )
+        elif require_encryption:
+            raise ValueError("encryption_key is required when require_encryption=True")
 
     @staticmethod
-    def _create_cipher(password: str, salt: bytes | None = None) -> tuple[Fernet, bytes]:
+    def _create_cipher(password: str, salt: bytes | None = None) -> tuple[Any, bytes]:
         if salt is None:
             salt = os.urandom(16)
         kdf = PBKDF2HMAC(
@@ -61,25 +80,68 @@ class SecureCredentialManager:
             salt=salt,
             iterations=100000,
         )
-        key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
+        key = base64.urlsafe_b64encode(kdf.derive(password.encode("utf-8")))
         return Fernet(key), salt
 
     def encrypt_credential(self, credential: str) -> str:
         """encrypt_credential method"""
         if not self._cipher:
+            if getattr(self, "_require_encryption", False):
+                raise ValueError("encryption_key is required to encrypt credentials")
+            _warnings.warn(
+                "SecureCredentialManager has no encryption_key configured; "
+                "returning credential in plaintext",
+                UserWarning,
+                stacklevel=2,
+            )
             return credential
 
-        encrypted = self._cipher.encrypt(credential.encode())
-        return base64.urlsafe_b64encode(encrypted).decode()
+        encrypted = self._cipher.encrypt(credential.encode("utf-8"))
+        encoded_token = base64.urlsafe_b64encode(encrypted).decode("ascii")
+        if self._salt is not None:
+            encoded_salt = base64.urlsafe_b64encode(self._salt).decode("ascii")
+            return f"{_CREDENTIAL_TOKEN_PREFIX}{encoded_salt}:{encoded_token}"
+        return encoded_token
 
     def decrypt_credential(self, encrypted_credential: str) -> str:
         """decrypt_credential method"""
+        derived = getattr(self, "_derived_ciphers", None)
+        if derived is None:
+            derived = {}
+            self._derived_ciphers = derived
+
         if not self._cipher:
+            if getattr(self, "_require_encryption", False) or encrypted_credential.startswith(
+                _CREDENTIAL_TOKEN_PREFIX
+            ):
+                raise ValueError("encryption_key is required to decrypt credentials")
             return encrypted_credential
 
-        encrypted_bytes = base64.urlsafe_b64decode(encrypted_credential.encode())
-        decrypted = self._cipher.decrypt(encrypted_bytes)
-        return decrypted.decode()
+        if encrypted_credential.startswith(_CREDENTIAL_TOKEN_PREFIX):
+            rest = encrypted_credential[len(_CREDENTIAL_TOKEN_PREFIX) :]
+            if ":" not in rest:
+                raise ValueError("Malformed encrypted credential token")
+            salt_b64, token_b64 = rest.split(":", 1)
+            if not salt_b64 or not token_b64:
+                raise ValueError("Malformed encrypted credential token")
+            salt = base64.urlsafe_b64decode(salt_b64.encode("ascii"))
+            if len(salt) < 16:
+                raise ValueError("Invalid salt length in encrypted credential token")
+            cipher = derived.get(salt)
+            if cipher is None:
+                if not self._encryption_key:
+                    raise ValueError(
+                        "encryption_key is required to derive cipher for salted token"
+                    )
+                cipher, _ = self._create_cipher(self._encryption_key, salt=salt)
+                derived[salt] = cipher
+            encrypted_bytes = base64.urlsafe_b64decode(token_b64.encode("ascii"))
+            decrypted_bytes: bytes = cipher.decrypt(encrypted_bytes)
+            return decrypted_bytes.decode("utf-8")
+
+        encrypted_bytes = base64.urlsafe_b64decode(encrypted_credential.encode("ascii"))
+        decrypted_legacy: bytes = self._cipher.decrypt(encrypted_bytes)
+        return decrypted_legacy.decode("utf-8")
 
     @staticmethod
     def load_from_env(key: str, default: str | None = None) -> str | None:
