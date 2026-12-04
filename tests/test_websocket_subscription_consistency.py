@@ -153,3 +153,83 @@ def test_okx_unsubscribe_uses_the_same_channel_as_subscribe() -> None:
     assert adapter.format_unsubscription_message("id", "kline", "BTC-USDT")["args"][0][
         "channel"
     ].startswith("candle")
+
+
+async def test_reconnect_restore_failure_does_not_freeze_event_loop(monkeypatch) -> None:
+    """BUG-01: failed subscription restore after reconnect must not leave a tight-spinning task."""
+    import bt_api_base.websocket_manager as ws_mod
+
+    sockets: list[SimpleNamespaceWs] = []
+
+    async def fake_connect(*_args, **_kwargs):
+        sock = SimpleNamespaceWs()
+        # First reconnect socket fails when restoring subscriptions; second succeeds.
+        sock.fail = len(sockets) == 0
+        sockets.append(sock)
+        return sock
+
+    monkeypatch.setattr(ws_mod.websockets, "connect", fake_connect)
+
+    config = WebSocketConfig(
+        url="wss://example.invalid/ws",
+        exchange_name="GENERIC",
+        reconnect_interval=0.01,
+        max_reconnect_attempts=2,
+    )
+    conn = WebSocketConnection(config, connection_id="c_bug01")
+    conn._running = True
+    conn._subscriptions["s1"] = Subscription("s1", "ticker", "BTC", {}, None)
+    conn._subscription_count["ticker"] = 1
+
+    await asyncio.wait_for(conn._handle_disconnect(), timeout=1.0)
+    # Yield control to confirm no leaked _process_messages task spins the loop.
+    await asyncio.wait_for(asyncio.sleep(0.02), timeout=0.5)
+    assert conn.connected is True
+    assert len(sockets) == 2
+    await conn.disconnect()
+
+
+async def test_process_messages_exits_cleanly_when_websocket_is_none() -> None:
+    """BUG-01: _process_messages must exit immediately instead of spinning when _websocket is None."""
+    conn = _connection()
+    conn._running = True
+    conn._websocket = None
+    await asyncio.wait_for(conn._process_messages(), timeout=0.2)
+
+
+async def test_manager_get_connection_reconnects_disconnected_full_pool() -> None:
+    """BUG-01: full pool with disconnected connections must reconnect rather than return dead socket."""
+    from bt_api_base.websocket_manager import WebSocketManager
+
+    manager = WebSocketManager.__new__(WebSocketManager)
+    manager.logger = Mock()
+    manager.event_bus = SimpleNamespaceBus()
+    manager._pools = {}
+    manager._pool_configs = {}
+    manager._pool_locks = {}
+    manager._round_robin = ws_round_robin = {"EX": 0}
+    from bt_api_base.core.async_context import AsyncTaskGroup
+
+    manager._task_group = AsyncTaskGroup()
+
+    config = WebSocketConfig(
+        url="wss://example.invalid/ws", exchange_name="EX", max_connections=1
+    )
+    await manager.add_exchange(config)
+    manager._round_robin = ws_round_robin  # type: ignore[assignment]
+
+    dead_conn = WebSocketConnection(config, "EX_0")
+    dead_conn._connected = False
+
+    async def fake_conn_connect() -> None:
+        dead_conn._connected = True
+        dead_conn._running = False
+
+    dead_conn.connect = fake_conn_connect  # type: ignore[method-assign]
+    manager._pools["EX"].append(dead_conn)
+
+    selected = await manager.get_connection("EX")
+    assert selected is dead_conn
+    assert selected.connected is True
+    await manager._task_group.cancel_all()
+

@@ -118,6 +118,16 @@ class WebSocketConnection:
         try:
             if self._websocket is not None:
                 await self._close_websocket()
+            current_task = asyncio.current_task()
+            processing_task = self._processing_task
+            if (
+                processing_task
+                and not processing_task.done()
+                and processing_task is not current_task
+            ):
+                processing_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await processing_task
             self._websocket = await websockets.connect(
                 self.config.url,
                 ping_interval=self.config.heartbeat_interval,
@@ -270,28 +280,29 @@ class WebSocketConnection:
     async def _process_messages(self) -> None:
         """Process incoming messages."""
         while self._running:
+            ws = self._websocket
+            if ws is None:
+                break
             try:
-                # Get message from WebSocket
-                if self._websocket:
-                    raw_message = await self._websocket.recv()
-                    self._stats["messages_received"] += 1
+                raw_message = await ws.recv()
+                self._stats["messages_received"] += 1
 
-                    # Handle compression
-                    if (
-                        self.config.compression
-                        and isinstance(raw_message, bytes)
-                        and raw_message.startswith(b"\x78\x9c")
-                    ):
-                        raw_message = zlib.decompress(raw_message)
+                # Handle compression
+                if (
+                    self.config.compression
+                    and isinstance(raw_message, bytes)
+                    and raw_message.startswith(b"\x78\x9c")
+                ):
+                    raw_message = zlib.decompress(raw_message)
 
-                    # Parse message
-                    if isinstance(raw_message, bytes):
-                        message = json.loads(raw_message.decode("utf-8"))
-                    else:
-                        message = json.loads(str(raw_message))
+                # Parse message
+                if isinstance(raw_message, bytes):
+                    message = json.loads(raw_message.decode("utf-8"))
+                else:
+                    message = json.loads(str(raw_message))
 
-                    # Process message
-                    await self._handle_message(message)
+                # Process message
+                await self._handle_message(message)
 
             except ConnectionClosed:
                 self.logger.warning("WebSocket connection closed")
@@ -396,6 +407,13 @@ class WebSocketConnection:
                     e,
                 )
                 self._connected = False
+                current_task = asyncio.current_task()
+                processing_task = self._processing_task
+                if processing_task and processing_task is not current_task:
+                    self._processing_task = None
+                    processing_task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await processing_task
                 await self._close_websocket()
 
         self._running = False
@@ -503,10 +521,22 @@ class WebSocketManager(IConnectionManager):
                 await self._task_group.create_task(self._monitor_connection(available_connection))
 
             if not available_connection:
-                # Use round-robin if all connections are busy
-                index = self._round_robin[exchange_name] % len(pool)
-                available_connection = pool[index]
-                self._round_robin[exchange_name] += 1
+                connected_pool = [conn for conn in pool if conn.connected]
+                if connected_pool:
+                    index = self._round_robin[exchange_name] % len(connected_pool)
+                    available_connection = connected_pool[index]
+                    self._round_robin[exchange_name] += 1
+                elif pool:
+                    index = self._round_robin[exchange_name] % len(pool)
+                    candidate = pool[index]
+                    self._round_robin[exchange_name] += 1
+                    await candidate.connect()
+                    await self._task_group.create_task(self._monitor_connection(candidate))
+                    available_connection = candidate
+                else:
+                    raise WebSocketError(
+                        exchange_name, detail="No WebSocket connections available"
+                    )
 
             return available_connection
 
