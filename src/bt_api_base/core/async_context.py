@@ -5,6 +5,7 @@ Async context manager utilities for modern bt_api_py.
 from __future__ import annotations
 
 import asyncio
+import math as _math
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -27,16 +28,22 @@ HAS_ASYNCIO_TIMEOUT = True
 
 
 def _validate_positive_number(name: str, value: float) -> None:
-    if value <= 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number > 0")
+    if not _math.isfinite(value) or value <= 0:
         raise ValueError(f"{name} must be > 0")
 
 
 def _validate_non_negative_number(name: str, value: float) -> None:
-    if value < 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number >= 0")
+    if not _math.isfinite(value) or value < 0:
         raise ValueError(f"{name} must be >= 0")
 
 
 def _validate_positive_int(name: str, value: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} must be an integer > 0")
     if value <= 0:
         raise ValueError(f"{name} must be > 0")
 
@@ -62,15 +69,62 @@ def _validate_expected_exception(expected_exception: type[BaseException]) -> Non
 
 @dataclass
 class _CircuitState:
-    """Circuit breaker state with proper types for mypy."""
+    """Circuit breaker state using monotonic time and single-probe HALF_OPEN gating."""
 
     failures: int = 0
     last_failure: float | None = None
     state: str = "CLOSED"
+    probe_in_flight: bool = False
+
+    def before_call(self, recovery_timeout: float) -> bool:
+        """Return True when this call enters as the exclusive HALF_OPEN probe."""
+        if self.state == "CLOSED":
+            return False
+        if self.state == "OPEN":
+            last_f = self.last_failure
+            if last_f is not None and time.monotonic() - last_f > recovery_timeout:
+                self.state = "HALF_OPEN"
+                self.probe_in_flight = True
+                return True
+            raise RuntimeError("Circuit breaker is OPEN")
+        # HALF_OPEN: admit only a single concurrent probe
+        if self.probe_in_flight:
+            raise RuntimeError("Circuit breaker is OPEN")
+        self.probe_in_flight = True
+        return True
+
+    def on_success(self) -> None:
+        self.failures = 0
+        self.last_failure = None
+        self.state = "CLOSED"
+        self.probe_in_flight = False
+
+    def on_failure(self, failure_threshold: int) -> None:
+        self.failures += 1
+        self.last_failure = time.monotonic()
+        was_half_open = self.state == "HALF_OPEN"
+        self.probe_in_flight = False
+        if was_half_open or self.failures >= failure_threshold:
+            self.state = "OPEN"
+
+    def on_abort(self, was_probe: bool) -> None:
+        if was_probe and self.state == "HALF_OPEN":
+            self.probe_in_flight = False
+            self.state = "OPEN"
 
 
 class AsyncContextManager:
     """Utilities for async context management."""
+
+    _circuit_states: dict[str, _CircuitState] = {}
+
+    @classmethod
+    def reset_circuit_breaker(cls, name: str | None = None) -> None:
+        """Clear named circuit breaker state(s)."""
+        if name is None:
+            cls._circuit_states.clear()
+        else:
+            cls._circuit_states.pop(name, None)
 
     @staticmethod
     @asynccontextmanager
@@ -139,50 +193,45 @@ class AsyncContextManager:
         _validate_exception_types(exceptions)
         yield
 
-    @staticmethod
+    @classmethod
     @asynccontextmanager
     async def circuit_breaker(
+        cls,
         failure_threshold: int = 5,
         recovery_timeout: float = 60.0,
         expected_exception: type[BaseException] = Exception,
+        *,
+        name: str | None = None,
+        state: _CircuitState | None = None,
     ) -> AsyncGenerator[None, None]:
-        """Async context manager with circuit breaker pattern."""
+        """Async context manager with circuit breaker pattern.
+
+        Pass ``name`` (or an explicit ``state``) to share breaker state across
+        repeated ``async with`` blocks; anonymous calls remain isolated.
+        """
         _validate_positive_int("failure_threshold", failure_threshold)
         _validate_non_negative_number("recovery_timeout", recovery_timeout)
         _validate_expected_exception(expected_exception)
-        state = _CircuitState()
+        if state is not None:
+            resolved_state = state
+        elif name is not None:
+            resolved_state = cls._circuit_states.setdefault(name, _CircuitState())
+        else:
+            resolved_state = _CircuitState()
 
-        def should_attempt() -> bool:
-            if state.state == "CLOSED":
-                return True
-            elif state.state == "OPEN":
-                last_f = state.last_failure
-                if last_f is not None and time.time() - last_f > recovery_timeout:
-                    state.state = "HALF_OPEN"
-                    return True
-                return False
-            else:  # HALF_OPEN
-                return True
-
-        def on_success() -> None:
-            state.failures = 0
-            state.state = "CLOSED"
-
-        def on_failure() -> None:
-            state.failures += 1
-            state.last_failure = time.time()
-            if state.failures >= failure_threshold:
-                state.state = "OPEN"
-
-        if not should_attempt():
-            raise RuntimeError("Circuit breaker is OPEN")
-
+        was_probe = resolved_state.before_call(recovery_timeout)
+        completed = False
         try:
             yield
-            on_success()
+            completed = True
+            resolved_state.on_success()
         except expected_exception:
-            on_failure()
+            completed = True
+            resolved_state.on_failure(failure_threshold)
             raise
+        finally:
+            if not completed:
+                resolved_state.on_abort(was_probe)
 
 
 def async_retry(
@@ -259,38 +308,20 @@ def async_circuit_breaker(
 
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
-            def should_attempt() -> bool:
-                if state.state == "CLOSED":
-                    return True
-                elif state.state == "OPEN":
-                    last_f = state.last_failure
-                    if last_f is not None and time.time() - last_f > recovery_timeout:
-                        state.state = "HALF_OPEN"
-                        return True
-                    return False
-                else:  # HALF_OPEN
-                    return True
-
-            def on_success() -> None:
-                state.failures = 0
-                state.state = "CLOSED"
-
-            def on_failure() -> None:
-                state.failures += 1
-                state.last_failure = time.time()
-                if state.failures >= failure_threshold:
-                    state.state = "OPEN"
-
-            if not should_attempt():
-                raise RuntimeError("Circuit breaker is OPEN")
-
+            was_probe = state.before_call(recovery_timeout)
+            completed = False
             try:
                 result = await func(*args, **kwargs)
-                on_success()
+                completed = True
+                state.on_success()
                 return result
             except expected_exception:
-                on_failure()
+                completed = True
+                state.on_failure(failure_threshold)
                 raise
+            finally:
+                if not completed:
+                    state.on_abort(was_probe)
 
         return wrapper
 
@@ -312,7 +343,7 @@ class AsyncRateLimiter:
     async def acquire(self) -> None:
         """Acquire rate limit permission."""
         async with self._lock:
-            now = time.time()
+            now = time.monotonic()
             # Remove old requests
             self.requests = [
                 req_time for req_time in self.requests if now - req_time < self.time_window
@@ -324,7 +355,7 @@ class AsyncRateLimiter:
                 if sleep_time > 0:
                     await asyncio.sleep(sleep_time)
                     # Clean up old requests after sleep
-                    now = time.time()
+                    now = time.monotonic()
                     self.requests = [
                         req_time for req_time in self.requests if now - req_time < self.time_window
                     ]
@@ -376,8 +407,8 @@ class AsyncQueue:
 
     def __init__(self, maxsize: int = 0) -> None:
         """__init__ method"""
-        if maxsize < 0:
-            raise ValueError("maxsize must be >= 0")
+        if isinstance(maxsize, bool) or not isinstance(maxsize, int) or maxsize < 0:
+            raise ValueError("maxsize must be an integer >= 0")
         self._queue: asyncio.Queue[Any] = asyncio.Queue(maxsize=maxsize)
 
     async def put(self, item: Any, timeout: float | None = None) -> None:

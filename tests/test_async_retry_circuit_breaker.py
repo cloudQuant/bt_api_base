@@ -108,7 +108,7 @@ async def test_circuit_breaker_decorator_accumulates_failures_and_recovers(monke
     import bt_api_base.core.async_context as module
 
     clock = {"t": 1000.0}
-    monkeypatch.setattr(module.time, "time", lambda: clock["t"])
+    monkeypatch.setattr(module.time, "monotonic", lambda: clock["t"])
 
     @async_circuit_breaker(failure_threshold=2, recovery_timeout=60.0)
     async def flaky(fail: bool) -> str:
@@ -129,7 +129,7 @@ async def test_circuit_breaker_decorator_accumulates_failures_and_recovers(monke
 
 async def test_circuit_breaker_context_manager_state_is_per_instance_not_shared() -> None:
     # Two distinct circuit_breaker contexts do not share failures (documented
-    # behaviour); long-lived state belongs to the decorator above.
+    # behaviour); long-lived state belongs to the decorator above or named keys.
     async def failing() -> None:
         async with AsyncContextManager.circuit_breaker(failure_threshold=1):
             raise RuntimeError("x")
@@ -137,3 +137,79 @@ async def test_circuit_breaker_context_manager_state_is_per_instance_not_shared(
     for _ in range(2):
         with pytest.raises(RuntimeError, match="^x$"):
             await failing()
+
+
+async def test_bug07_named_circuit_breaker_and_half_open_single_probe(monkeypatch) -> None:
+    import bt_api_base.core.async_context as module
+
+    clock = {"t": 500.0}
+    monkeypatch.setattr(module.time, "monotonic", lambda: clock["t"])
+    AsyncContextManager.reset_circuit_breaker("orders_api")
+
+    for _ in range(2):
+        with pytest.raises(ValueError, match="downstream"):
+            async with AsyncContextManager.circuit_breaker(
+                failure_threshold=2,
+                recovery_timeout=10.0,
+                expected_exception=ValueError,
+                name="orders_api",
+            ):
+                raise ValueError("downstream")
+
+    with pytest.raises(RuntimeError, match="Circuit breaker is OPEN"):
+        async with AsyncContextManager.circuit_breaker(
+            failure_threshold=2,
+            recovery_timeout=10.0,
+            expected_exception=ValueError,
+            name="orders_api",
+        ):
+            pass
+
+    # Advance into HALF_OPEN and verify only one concurrent probe is admitted
+    clock["t"] += 11.0
+    probe_entered = asyncio.Event()
+    release_probe = asyncio.Event()
+
+    async def slow_probe() -> str:
+        async with AsyncContextManager.circuit_breaker(
+            failure_threshold=2,
+            recovery_timeout=10.0,
+            expected_exception=ValueError,
+            name="orders_api",
+        ):
+            probe_entered.set()
+            await release_probe.wait()
+            return "recovered"
+
+    probe_task = asyncio.create_task(slow_probe())
+    await probe_entered.wait()
+
+    with pytest.raises(RuntimeError, match="Circuit breaker is OPEN"):
+        async with AsyncContextManager.circuit_breaker(
+            failure_threshold=2,
+            recovery_timeout=10.0,
+            expected_exception=ValueError,
+            name="orders_api",
+        ):
+            pass
+
+    release_probe.set()
+    assert await probe_task == "recovered"
+    AsyncContextManager.reset_circuit_breaker("orders_api")
+
+
+async def test_bug07_validators_reject_bool_nan_inf_and_float_ints() -> None:
+    from bt_api_base.core.async_context import AsyncQueue, AsyncSemaphore, async_retry, async_timeout
+
+    for bad_num in (True, False, float("nan"), float("inf"), float("-inf"), -1.0):
+        with pytest.raises(ValueError):
+            async_timeout(bad_num)  # type: ignore[arg-type]
+
+    for bad_int in (True, False, 1.5, 0, -2):  # type: ignore[list-item]
+        with pytest.raises(ValueError):
+            AsyncSemaphore(bad_int)  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            async_retry(max_attempts=bad_int)  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError):
+        AsyncQueue(maxsize=True)  # type: ignore[arg-type]
