@@ -45,6 +45,7 @@ class DIContainer:
         self._scope_var: ContextVar[dict[type, Any] | None] = ContextVar(
             "bt_api_base_di_scope", default=None
         )
+        self._resolving_local = threading.local()
 
     @property
     def _current_scope(self) -> dict[type, Any] | None:
@@ -80,6 +81,13 @@ class DIContainer:
             self._singletons[interface] = instance
             return self
 
+    def _get_resolving_stack(self) -> list[type[Any]]:
+        stack = getattr(self._resolving_local, "stack", None)
+        if stack is None:
+            stack = []
+            self._resolving_local.stack = stack
+        return cast("list[type[Any]]", stack)
+
     def resolve(self, interface: type[T]) -> T:
         """Resolve a service instance."""
         with self._lock:
@@ -92,8 +100,20 @@ class DIContainer:
                 if self._current_scope is not None and interface in self._current_scope:
                     return cast("T", self._current_scope[interface])
 
+            resolving = self._get_resolving_stack()
+            if interface in resolving:
+                chain = " -> ".join(
+                    getattr(item, "__name__", repr(item)) for item in [*resolving, interface]
+                )
+                raise ValueError(f"Circular dependency detected: {chain}")
+
+            if interface in self._scoped_services:
                 implementation = self._scoped_services[interface]
-                instance = self._create_instance(implementation)
+                resolving.append(interface)
+                try:
+                    instance = self._create_instance(implementation)
+                finally:
+                    resolving.pop()
                 if self._current_scope is not None:
                     self._current_scope[interface] = instance
                 return cast("T", instance)
@@ -101,14 +121,22 @@ class DIContainer:
             # Check if service is registered as singleton
             if interface in self._services:
                 implementation = self._services[interface]
-                instance = self._create_instance(implementation)
+                resolving.append(interface)
+                try:
+                    instance = self._create_instance(implementation)
+                finally:
+                    resolving.pop()
                 self._singletons[interface] = instance
                 return cast("T", instance)
 
             # Check if service is registered as transient
             if interface in self._factories:
                 implementation = self._factories[interface]
-                return cast("T", self._create_instance(implementation))
+                resolving.append(interface)
+                try:
+                    return cast("T", self._create_instance(implementation))
+                finally:
+                    resolving.pop()
 
             raise ValueError(f"Service {interface} not registered")
 
@@ -153,6 +181,8 @@ class DIContainer:
                     kwargs[param_name] = self.resolve(annotation)
                     continue
                 except ValueError as exc:
+                    if "Circular dependency detected:" in str(exc):
+                        raise
                     if param.default != inspect.Parameter.empty:
                         continue  # keep the declared default
                     raise ValueError(

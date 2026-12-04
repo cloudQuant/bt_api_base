@@ -54,7 +54,7 @@ class SimpleCache:
                 return default
 
             value, expiry = cached_entry
-            if time.time() > expiry:
+            if time.monotonic() > expiry:
                 self._cache.pop(key, None)
                 self._misses += 1
                 return default
@@ -72,7 +72,7 @@ class SimpleCache:
         if ttl is None:
             ttl = self._default_ttl
 
-        expiry = time.time() + ttl
+        expiry = time.monotonic() + ttl
         with self._lock:
             if key in self._cache:
                 self._cache.pop(key)
@@ -94,7 +94,7 @@ class SimpleCache:
     def cleanup(self) -> int:
         """cleanup method"""
         with self._lock:
-            now = time.time()
+            now = time.monotonic()
             active_cache: OrderedDict[str, tuple[Any, float]] = OrderedDict()
             removed = 0
             for key, entry in self._cache.items():
@@ -185,6 +185,27 @@ class MarketDataCache:
         self._cache.set(f"{exchange}:{symbol}:orderbook", orderbook)
 
 
+def _freeze_cache_key_part(value: Any) -> Any:
+    if isinstance(value, tuple):
+        return ("tuple", tuple(_freeze_cache_key_part(v) for v in value))
+    if isinstance(value, list):
+        return ("list", tuple(_freeze_cache_key_part(v) for v in value))
+    if isinstance(value, dict):
+        return (
+            "dict",
+            tuple(
+                (_freeze_cache_key_part(k), _freeze_cache_key_part(v))
+                for k, v in sorted(value.items(), key=lambda item: repr(item[0]))
+            ),
+        )
+    if isinstance(value, (set, frozenset)):
+        return (
+            type(value).__name__,
+            tuple(sorted((_freeze_cache_key_part(v) for v in value), key=repr)),
+        )
+    return (f"{type(value).__module__}.{type(value).__qualname__}", repr(value))
+
+
 def cached(
     ttl: float = 300.0,
     cache_instance: SimpleCache | None = None,
@@ -197,10 +218,11 @@ def cached(
     def decorator(func: F) -> F:
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
-            key_parts = [func.__name__]
-            key_parts.extend(str(arg) for arg in args)
-            key_parts.extend(f"{k}={v}" for k, v in sorted(kwargs.items()))
-            cache_key = ":".join(key_parts)
+            frozen_args = tuple(_freeze_cache_key_part(arg) for arg in args)
+            frozen_kwargs = tuple(
+                (k, _freeze_cache_key_part(v)) for k, v in sorted(kwargs.items())
+            )
+            cache_key = repr((func.__module__, func.__qualname__, frozen_args, frozen_kwargs))
 
             cached_value = cache_instance._get_or_default(cache_key, _CACHE_MISSING)
             if cached_value is not _CACHE_MISSING:

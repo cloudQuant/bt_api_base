@@ -35,6 +35,8 @@ class PluginLoader:
         # skip decision must use the *entry point* identity, not the plugin's
         # metadata name, which may legitimately differ from the entry name.
         self._loaded_entries: set[tuple[str, str]] = set()
+        self._failed_entries: set[tuple[str, str]] = set()
+        self._skipped_entries: set[tuple[str, str]] = set()
 
     @staticmethod
     def _failure_key(entry_name: str, info: Any) -> str:
@@ -113,9 +115,13 @@ class PluginLoader:
         entry_name = str(getattr(entry_point, "name", "<unknown>"))
         entry_module = self._entry_point_module(entry_point)
         identity = self._entry_identity(entry_point)
-        if identity in self._loaded_entries:
-            return  # already registered by this exact entry point (idempotent)
-        if entry_name in self.failed or entry_name in self.loaded:
+        if (
+            identity in self._loaded_entries
+            or identity in self._failed_entries
+            or identity in self._skipped_entries
+        ):
+            return
+        if entry_name in self.failed or entry_name in self.skipped or entry_name in self.loaded:
             return
         logger.info(
             "%s loading plugin: %s (module=%s)",
@@ -128,6 +134,7 @@ class PluginLoader:
         except PluginOptionalDependencyError as exc:
             logger.info("%s plugin %s skipped: %s", LOG_PREFIX, entry_name, exc)
             self.skipped[entry_name] = exc
+            self._skipped_entries.add(identity)
             return
         except ImportError as exc:
             logger.warning(
@@ -138,10 +145,12 @@ class PluginLoader:
                 exc,
             )
             self.failed[entry_name] = exc
+            self._failed_entries.add(identity)
             return
         except Exception as exc:
             logger.exception("%s plugin %s load failed", LOG_PREFIX, entry_name)
             self.failed[entry_name] = exc
+            self._failed_entries.add(identity)
             return
 
         isolated_registry = self._create_isolated_registry()
@@ -169,6 +178,7 @@ class PluginLoader:
             failure_key = self._failure_key(entry_name, info)
             logger.info("%s plugin %s skipped: %s", LOG_PREFIX, entry_name, exc)
             self.skipped[failure_key] = exc
+            self._skipped_entries.add(identity)
             return
         except PluginRegistrationError as exc:
             failure_key = self._failure_key(entry_name, info)
@@ -177,16 +187,19 @@ class PluginLoader:
             )
             log_fn("%s plugin %s failed: %s", LOG_PREFIX, entry_name, exc)
             self.failed[failure_key] = exc
+            self._failed_entries.add(identity)
             return
         except PluginVersionMismatchError as exc:
             failure_key = self._failure_key(entry_name, info)
             logger.error("%s plugin %s failed: %s", LOG_PREFIX, entry_name, exc)
             self.failed[failure_key] = exc
+            self._failed_entries.add(identity)
             return
         except Exception as exc:
             failure_key = self._failure_key(entry_name, info)
             logger.exception("%s plugin %s failed unexpectedly", LOG_PREFIX, entry_name)
             self.failed[failure_key] = exc
+            self._failed_entries.add(identity)
             return
 
         if info.name in self.loaded:
@@ -210,7 +223,7 @@ class PluginLoader:
     def _check_core_compatibility(self, info: PluginInfo) -> None:
         specifier = SpecifierSet(info.core_requires)
         current = Version(__version__)
-        if current not in specifier:
+        if not specifier.contains(current, prereleases=True):
             raise PluginVersionMismatchError(
                 f"plugin {info.name} requires core {info.core_requires}, current={__version__}"
             )

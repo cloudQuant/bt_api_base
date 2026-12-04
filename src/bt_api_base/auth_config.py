@@ -24,7 +24,7 @@ def _require_non_empty_str(value: str, field_name: str) -> str:
 
 
 def _validate_port(port: int, field_name: str = "port") -> int:
-    if not isinstance(port, int) or not (1 <= port <= 65535):
+    if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
         raise ValueError(f"{field_name} must be in range 1-65535")
     return port
 
@@ -149,7 +149,7 @@ class IbAuthConfig(AuthConfig):
         super().__init__(exchange, asset_type, **kwargs)
         self.host = _require_non_empty_str(host, "host")
         self.port = _validate_port(port, "port")
-        if not isinstance(client_id, int) or client_id < 0:
+        if isinstance(client_id, bool) or not isinstance(client_id, int) or client_id < 0:
             raise ValueError("client_id must be a non-negative integer")
         self.client_id = client_id
 
@@ -186,7 +186,7 @@ class IbWebAuthConfig(AuthConfig):
             raise ValueError("verify_ssl must be a bool")
         self.verify_ssl = verify_ssl
         self.proxies = proxies
-        if not isinstance(timeout, int) or timeout <= 0:
+        if isinstance(timeout, bool) or not isinstance(timeout, int) or timeout <= 0:
             raise ValueError("timeout must be a positive integer")
         self.timeout = timeout
         self.cookies = cookies

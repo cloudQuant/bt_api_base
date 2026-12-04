@@ -115,7 +115,11 @@ class ExchangeRegistry:
 
     def _unregister_feed(self, exchange_name: str) -> bool:
         with self._lock:
-            return self._feed_classes.pop(exchange_name, None) is not None
+            removed = self._feed_classes.pop(exchange_name, None) is not None
+            self._stream_classes.pop(exchange_name, None)
+            self._exchange_data_classes.pop(exchange_name, None)
+            self._balance_handlers.pop(exchange_name, None)
+            return removed
 
     def _get_feed_class(self, exchange_name: str) -> type | None:
         with self._lock:

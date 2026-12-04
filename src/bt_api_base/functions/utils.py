@@ -219,6 +219,8 @@ def from_dict_get_string(
     if key not in content:
         return default
     value = content[key]
+    if value is None:
+        return default
     return value if isinstance(value, str) else str(value)
 
 
@@ -251,6 +253,8 @@ def from_dict_get_float(
     value = content[key]
     if value == "" or value is None:
         return None
+    if isinstance(value, bool):
+        return default
     if isinstance(value, float):
         return value
     try:
@@ -284,6 +288,8 @@ def from_dict_get_int(
     value = content[key]
     if value == "" or value is None:
         return None
+    if isinstance(value, bool):
+        return default
     if isinstance(value, int):
         return value
     try:
