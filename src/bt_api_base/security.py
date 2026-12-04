@@ -10,13 +10,16 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import threading as _threading
 import warnings as _warnings
+from collections import OrderedDict as _OrderedDict
 from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
 _CREDENTIAL_TOKEN_PREFIX = "btenc:v1:"
+_MAX_DERIVED_CIPHERS = 64
 
 try:
     from cryptography.fernet import Fernet, InvalidToken
@@ -57,7 +60,8 @@ class SecureCredentialManager:
         self._require_encryption = require_encryption
         self._cipher: Any = None
         self._salt: bytes | None = None
-        self._derived_ciphers: dict[bytes, Any] = {}
+        self._derived_ciphers: _OrderedDict[bytes, Any] = _OrderedDict()
+        self._cipher_lock = _threading.Lock()
 
         if encryption_key and CRYPTO_AVAILABLE:
             self._cipher, self._salt = self._create_cipher(encryption_key, salt=salt)
@@ -106,9 +110,13 @@ class SecureCredentialManager:
     def decrypt_credential(self, encrypted_credential: str) -> str:
         """decrypt_credential method"""
         derived = getattr(self, "_derived_ciphers", None)
-        if derived is None:
-            derived = {}
+        if not isinstance(derived, _OrderedDict):
+            derived = _OrderedDict(derived or {})
             self._derived_ciphers = derived
+        cipher_lock = getattr(self, "_cipher_lock", None)
+        if cipher_lock is None:
+            cipher_lock = _threading.Lock()
+            self._cipher_lock = cipher_lock
 
         if not self._cipher:
             if getattr(self, "_require_encryption", False) or encrypted_credential.startswith(
@@ -127,16 +135,27 @@ class SecureCredentialManager:
             salt = base64.urlsafe_b64decode(salt_b64.encode("ascii"))
             if len(salt) < 16:
                 raise ValueError("Invalid salt length in encrypted credential token")
-            cipher = derived.get(salt)
+            with cipher_lock:
+                cipher = derived.get(salt)
+                if cipher is not None:
+                    derived.move_to_end(salt)
+            cache_hit = cipher is not None
             if cipher is None:
                 if not self._encryption_key:
                     raise ValueError(
                         "encryption_key is required to derive cipher for salted token"
                     )
                 cipher, _ = self._create_cipher(self._encryption_key, salt=salt)
-                derived[salt] = cipher
             encrypted_bytes = base64.urlsafe_b64decode(token_b64.encode("ascii"))
             decrypted_bytes: bytes = cipher.decrypt(encrypted_bytes)
+            if not cache_hit:
+                with cipher_lock:
+                    derived[salt] = cipher
+                    derived.move_to_end(salt)
+                    while len(derived) > _MAX_DERIVED_CIPHERS:
+                        oldest_salt, _ = derived.popitem(last=False)
+                        if oldest_salt == self._salt and self._cipher is not None:
+                            derived[oldest_salt] = self._cipher
             return decrypted_bytes.decode("utf-8")
 
         encrypted_bytes = base64.urlsafe_b64decode(encrypted_credential.encode("ascii"))
@@ -237,8 +256,14 @@ def load_credentials_from_env_file(env_file: str | Path = ".env") -> dict[str, s
             for line in f:
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
-                    key, value = line.split("=", 1)
-                    env_vars[key.strip()] = value.strip().strip('"').strip("'")
+                    raw_key, raw_value = line.split("=", 1)
+                    key = raw_key.strip()
+                    if key.startswith("export ") and len(key) > 7:
+                        key = key[7:].strip()
+                    value = raw_value.strip()
+                    if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+                        value = value[1:-1]
+                    env_vars[key] = value
 
         return env_vars
 

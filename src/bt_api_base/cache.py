@@ -7,6 +7,7 @@ trading pairs, and market data.
 
 from __future__ import annotations
 
+import copy as _copy
 import threading
 import time
 from collections import OrderedDict
@@ -54,7 +55,7 @@ class SimpleCache:
                 return default
 
             value, expiry = cached_entry
-            if time.monotonic() > expiry:
+            if time.monotonic() >= expiry:
                 self._cache.pop(key, None)
                 self._misses += 1
                 return default
@@ -71,6 +72,9 @@ class SimpleCache:
         """set method"""
         if ttl is None:
             ttl = self._default_ttl
+        if ttl <= 0:
+            self.delete(key)
+            return
 
         expiry = time.monotonic() + ttl
         with self._lock:
@@ -98,7 +102,7 @@ class SimpleCache:
             active_cache: OrderedDict[str, tuple[Any, float]] = OrderedDict()
             removed = 0
             for key, entry in self._cache.items():
-                if now > entry[1]:
+                if now >= entry[1]:
                     removed += 1
                 else:
                     active_cache[key] = entry
@@ -140,19 +144,21 @@ class ExchangeInfoCache:
 
     def get_trading_pairs(self, exchange: str) -> list[str] | None:
         """get_trading_pairs method"""
-        return self._cache.get(f"{exchange}:trading_pairs")
+        pairs = self._cache.get(f"{exchange}:trading_pairs")
+        return list(pairs) if pairs is not None else None
 
     def set_trading_pairs(self, exchange: str, pairs: list[str]) -> None:
         """set_trading_pairs method"""
-        self._cache.set(f"{exchange}:trading_pairs", pairs)
+        self._cache.set(f"{exchange}:trading_pairs", list(pairs))
 
     def get_exchange_info(self, exchange: str, symbol: str) -> dict[str, Any] | None:
         """get_exchange_info method"""
-        return self._cache.get(f"{exchange}:{symbol}:info")
+        info = self._cache.get(f"{exchange}:{symbol}:info")
+        return _copy.deepcopy(info) if info is not None else None
 
     def set_exchange_info(self, exchange: str, symbol: str, info: dict[str, Any]) -> None:
         """set_exchange_info method"""
-        self._cache.set(f"{exchange}:{symbol}:info", info)
+        self._cache.set(f"{exchange}:{symbol}:info", _copy.deepcopy(info))
 
     def clear_exchange(self, exchange: str) -> None:
         """clear_exchange method"""
