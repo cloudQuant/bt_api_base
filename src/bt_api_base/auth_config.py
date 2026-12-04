@@ -151,7 +151,7 @@ class IbWebAuthConfig(AuthConfig):
         access_token: str | None = None,
         client_id: str | None = None,
         private_key_path: str | None = None,
-        verify_ssl: bool = False,
+        verify_ssl: bool = True,
         proxies: dict[str, str] | None = None,
         timeout: int = 10,
         cookies: dict[str, str] | None = None,
@@ -167,6 +167,8 @@ class IbWebAuthConfig(AuthConfig):
         self.access_token = access_token
         self.client_id = client_id
         self.private_key_path = private_key_path
+        if type(verify_ssl) is not bool:
+            raise ValueError("verify_ssl must be a bool")
         self.verify_ssl = verify_ssl
         self.proxies = proxies
         if not isinstance(timeout, int) or timeout <= 0:

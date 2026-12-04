@@ -184,7 +184,7 @@ def read_account_config() -> dict[str, Any]:
         "ib_web": {
             "base_url": os.environ.get("IB_WEB_BASE_URL", "https://localhost:5000"),
             "account_id": os.environ.get("IB_WEB_ACCOUNT_ID", ""),
-            "verify_ssl": _parse_env_bool("IB_WEB_VERIFY_SSL", False),
+            "verify_ssl": _parse_env_bool("IB_WEB_VERIFY_SSL", True),
             "timeout": _parse_env_int("IB_WEB_TIMEOUT", 10),
             "access_token": os.environ.get("IB_WEB_ACCESS_TOKEN", ""),
             "client_id": os.environ.get("IB_WEB_CLIENT_ID", ""),
