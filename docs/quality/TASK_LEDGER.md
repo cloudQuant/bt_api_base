@@ -167,3 +167,27 @@
   - `AC-10`：鉴于 Git 历史与 PyPI 历史版本无独立 minor 1～3 制品，已在 `tests/test_sec07_logs_and_ac10_wire_minors.py` 按 `wire_codec_v1` 规范补齐 minor 0～4 完整合成帧正反兼容矩阵并通过验证；`compat_probe.py --mode verify` 52/52 golden 帧逐字节一致，`schema_digest()` 未漂移。
   - `AC-12`：空闲环境复跑 `tools/quality/codec_benchmark.py`（5 轮 × 500 次迭代），中位往返耗时稳定（`tick` 192.29 µs、`strategy_submit` 253.41 µs、`account` 510.16 µs，轮间抖动 <5%），无解码退化。
   - **全仓离线回归**：`pytest -m "not network" tests/ -q` 共 **3,206 passed, 8 skipped, 0 failed**。
+
+## 5. 阿里云 Open Code Review（委托模式）深度审阅与优化闭环（2026-12-05，基线 `8c52927`）
+
+来源计划：`docs/ITERATION_OPEN_CODE_REVIEW_PLAN_20261205.md`（计划提交 `2737f06`）。遵循阿里云开源 [alibaba/open-code-review](https://github.com/alibaba/open-code-review) 的 [委托模式（open-code-review-delegate）](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review-delegate/SKILL.md) 七步审查规范，覆盖全部 **201 / 201** 个 Python 源文件（覆盖率 `100.0%`），剔除 4 类破坏既有契约的误报建议，将经源码与测试交叉确认的 **12 项缺陷与优化（OCR-01～OCR-12）** 按“一问题一提交”全部独立闭环：
+
+| 提交顺序 | 编号 | 提交 SHA | 修改范围 | 回归测试与门禁结果 |
+| ---: | --- | --- | --- | --- |
+| 1 | OCR-01 | `eb6846c` | `core/_services/connection.py`、`tests/test_ocr01_connection_service.py` | 锁外等待单交易所信号量解除跨所阻塞与 `close_all()` 死锁，补齐 `None` 会话判空（32 passed） |
+| 2 | OCR-02 | `a5d3f5b` | `websocket_manager.py`、`tests/test_ocr02_websocket_manager.py` | 拦截非字典 JSON 帧与异常 `arg`/`stream` 防接收循环静默消亡，满池重连自动恢复订阅，收紧配置 `bool`/`NaN`/`inf` 校验（44 passed） |
+| 3 | OCR-03 | `25d2a60` | `rate_limiter.py`、`tests/test_ocr03_rate_limiter.py` | `_get_max_wait_time` 与 `get_status` 补锁消除 IP 分桶并发竞态，过期固定窗口 `current_usage` 归零，移除循环临时 `Event` 分配（18 passed） |
+| 4 | OCR-04 | `850da43` | `core/_services/events.py`、`tests/test_ocr04_event_service.py` | 运行循环内 `put_nowait` 同步入队避免 `stop()` 哨兵抢先丢事件，处理器快照遍历消除回调内退订漏调（36 passed） |
+| 5 | OCR-05 | `77d39a1` | `containers/auto_init_mixin.py` 及 6 个容器基类、`tests/test_ocr05_containers.py` | `_frozen_variant` 双检锁消除并发反序列化覆盖竞态，统一 6 个容器 `get_all_data()` 防御性拷贝（195 passed） |
+| 6 | OCR-06 | `fd79e90` | `containers/instrument.py`、`instrument_manager.py`、`tests/test_ocr06_instrument_and_manager.py` | 支持带时区 `expiry`/`delist_time` 判定，清理改绑孤儿索引，修复 `find(venue="")` 并走二级索引加速查询（15 passed） |
+| 7 | OCR-07 | `b404091` | `connection_pool.py`、`tests/test_ocr07_connection_pool.py` | 已停止同步池 `acquire()` 快速失败零建连，异步池 `release()` 补齐健康检查并消除 `aclose()` 在途归还伪告警（14 passed） |
+| 8 | OCR-08 | `0bac224` | `functions/utils.py`、`feeds/base_stream.py`、`tests/test_ocr08_utils_and_base_stream.py` | 补齐 `requests`/`yaml`/`dotenv` 缺失守卫，`BaseDataStream` 幂等启停与 `time.monotonic()` 等待（31 passed） |
+| 9 | OCR-09 | `9c55c71` | `functions/async_base.py`、`feeds/my_websocket_app.py`、`tests/test_ocr09_async_and_ws_app.py` | 消除 `AsyncBase.close()` 同循环死锁与跨循环会话泄漏，替换裸 `assert`、校验 `restart_gap` 并修正 `stop()` 置空顺序（42 passed） |
+| 10 | OCR-10 | `6cca68b` | `cache.py`、`security.py`、`tests/test_ocr10_cache_and_security.py` | `ExchangeInfoCache` 深拷贝隔离与非正 TTL 即时清理，凭证盐派生缓存改为验签后有界 LRU（上限 64）并修复 `.env` 内层引号解析（58 passed） |
+| 11 | OCR-11 | `a135058` | `core/dependency_injection.py`、`error.py`、`functions/log_message.py`、`balance_projection.py`、`tests/test_ocr11_di_error_log_balance.py` | `inject_method` 透传循环依赖、补齐 `8001..8004` 错误分类、`SpdLogManager` 缓存锁与路径穿越拦截、修复显式空余额列表投影（66 passed） |
+| 12 | OCR-12 | `846b840` | `wire_codec_v1.py`、`tests/test_ocr12_wire_schema_digest_cache.py` | `schema_digest()` 引入契约状态感知缓存（支持属性替换与深层原地修改自动失效），显著消除 `typed_part` 热路径重复序列化与哈希开销（358 passed） |
+
+- **终局门禁验证结果**：
+  - **全仓离线测试**：`pytest -m "not network" tests/ -q` 共 **3,249 passed, 8 skipped, 0 failed**（较 `8c52927` 基线净增 43 项针对性回归测试）。
+  - **线协议兼容性**：`compat_probe.py --mode verify` **52 / 52** golden 样例逐字节一致，`schema_digest()` 保持 `1c32637948404e3c529d5f1f799d9a83ac4b84409950e9b7651ac4c363b08af5` 零漂移。
+  - **公开符号清单**：`api_inventory.py --check docs/quality/api-inventory.json` 校验通过（**2,478 symbols**，0 drift）。

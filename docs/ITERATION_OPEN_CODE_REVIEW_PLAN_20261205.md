@@ -1,6 +1,6 @@
 # bt_api_base Open Code Review 深度审阅与优化迭代计划
 
-- **状态**：进行中（已完成全量审阅与交叉核实，按一问题一提交逐条修复）
+- **状态**：已完成（`OCR-01` ～ `OCR-12` 全部按“一问题一提交”独立闭环，全量离线测试 `3,249 passed, 8 skipped`）
 - **审阅日期**：2026-12-05
 - **代码基线**：`dev` 分支 `8c52927`（承接前序 `SEC-01..07` 与 `BUG-01..12` 全部闭环基线，`3,206 passed, 8 skipped`）
 - **审阅方法**：遵循阿里云开源 [alibaba/open-code-review](https://github.com/alibaba/open-code-review) 的 [委托模式（open-code-review-delegate）](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review-delegate/SKILL.md) 七步工作流（范围预览 → 规则分组 → 源码与变更检视 → 逐文件审查 → 行级结构化定位 → 严重度分级与误报剔除 → 逐项验证修复）。
@@ -25,18 +25,18 @@
 
 | 编号 | 严重度 | 类别 | 模块定位 | 确认问题摘要 | 状态 / 提交 SHA |
 | --- | --- | --- | --- | --- | --- |
-| OCR-01 | High | bug / concurrency | `core/_services/connection.py:48-96` | `ConnectionService.get_connection` 持有全局 `self._lock` 等待单交易所信号量，池满时阻塞其他交易所并与 `close_all()` 形成死锁；`close_all()` 未判空 `None` 会话 | 待修复 |
-| OCR-02 | High | bug / reliability | `websocket_manager.py:60-76, 298-375, 455-464` | JSON 数组/标量帧或空 `arg`/`stream` 触发未捕获 `AttributeError` 导致接收任务静默退出成僵尸连接；池满重连断连槽位漏调订阅恢复；`WebSocketConfig` 放过 `bool`/`NaN`/`inf` | 待修复 |
-| OCR-03 | High | bug / performance | `rate_limiter.py:92-198, 297-335, 381-430` | `_get_max_wait_time` 与 `get_status` 无锁读写/淘汰 IP 分桶触发并发 `RuntimeError`；`FixedWindowLimiter(interval=0)` 除零且窗口过期后 `current_usage` 残留旧值；等待循环每次分配临时 `Event` | 待修复 |
-| OCR-04 | High | bug / concurrency | `core/_services/events.py:72-145` | `EventService.publish` 用未跟踪 `create_task(queue.put)` 异步入队，`stop()` 投递 `None` 哨兵可抢先入队导致已发布事件丢失；分发循环直接遍历可变列表且读路径污染 `defaultdict` | 待修复 |
-| OCR-05 | High | bug / data-safety | `containers/auto_init_mixin.py:186-229` 及 6 个容器类 | `_restore_frozen` 在 `_INIT_LOCK` 外创建 `_frozen_variant` 存在并发覆盖竞态，破坏 `container_class()` 识别；`AccountData` 等 6 个容器 `get_all_data()` 直接返回内部可变字典/列表引用 | 待修复 |
-| OCR-06 | High | bug / performance | `containers/instrument.py:72-86`、`instrument_manager.py:32-88` | `Instrument.is_expired`/`is_listed` 对带时区 `datetime` 抛 `TypeError`；`InstrumentManager` 同 `(venue, venue_symbol)` 改绑新 `internal` 时残留孤儿索引，`find(venue="")` 误返全表且未走二级索引 | 待修复 |
-| OCR-07 | Medium | bug / resource | `connection_pool.py:120-186, 433-460` | 同步 `ConnectionPool.acquire` 在已 `stop()` 状态下仍先调用 `_factory()` 建连再销毁报错；`AsyncConnectionPool.release` 未执行健康检查且 `aclose()` 后归还在途连接产生误告警 | 待修复 |
-| OCR-08 | Medium | bug / reliability | `functions/utils.py:64-86, 146-180`、`feeds/base_stream.py:92-127` | 可选依赖缺失（`requests`/`yaml`/`dotenv` 为 `None`）时抛 `AttributeError`/`TypeError`；`BaseDataStream.wait_connected` 累加睡眠耗时漂移且 `interval<=0` 死循环、重复 `start()` 泄漏线程 | 待修复 |
-| OCR-09 | Medium | bug / lifecycle | `functions/async_base.py:150-185`、`feeds/my_websocket_app.py:86-90, 125, 495-512` | `AsyncBase.close()` 在运行中事件循环内调用或跨 loop 创建 `ClientSession` 时死锁超时/跨循环关停失败；`MyWebsocketApp` 含裸 `assert`（`-O` 失效）、未校验负数 `restart_gap` 且 `stop()` 循环内置空 `self.ws` | 待修复 |
-| OCR-10 | Medium | security / bug | `cache.py:55-84, 134-160`、`security.py:55-65, 108-145, 200-220` | `ExchangeInfoCache` 暴露内部可变列表/字典引用，`SimpleCache.set(ttl<=0)` 误淘汰有效键；`SecureCredentialManager._derived_ciphers` 在验签前无界缓存盐值，`load_credentials_from_env_file` 误剥离内部引号 | 待修复 |
-| OCR-11 | Medium | bug / maintainability | `core/dependency_injection.py:317`、`error.py:232,259,364`、`functions/log_message.py:86`、`balance_projection.py:8` | `inject_method` 吞没带默认值参数的循环依赖异常；`ErrorTranslator._get_category` 将 `8001..8004` 误归为 `VALIDATION`；`SpdLogManager` 缺缓存锁与相对路径穿越校验；`project_balance_rows` 将显式空列表 `[]` 误退回外层行 | 待修复 |
-| OCR-12 | Medium | performance | `wire_codec_v1.py:482-662` | `schema_digest()` 在每次 `orders.submit` / `orders.cancel` 等 `typed_part` 编解码时重复构建全量注册表并序列化哈希，造成热路径冗余开销 | 待修复 |
+| OCR-01 | High | bug / concurrency | `core/_services/connection.py:48-96` | `ConnectionService.get_connection` 持有全局 `self._lock` 等待单交易所信号量，池满时阻塞其他交易所并与 `close_all()` 形成死锁；`close_all()` 未判空 `None` 会话 | 已完成（`eb6846c`） |
+| OCR-02 | High | bug / reliability | `websocket_manager.py:60-76, 298-375, 455-464` | JSON 数组/标量帧或空 `arg`/`stream` 触发未捕获 `AttributeError` 导致接收任务静默退出成僵尸连接；池满重连断连槽位漏调订阅恢复；`WebSocketConfig` 放过 `bool`/`NaN`/`inf` | 已完成（`a5d3f5b`） |
+| OCR-03 | High | bug / performance | `rate_limiter.py:92-198, 297-335, 381-430` | `_get_max_wait_time` 与 `get_status` 无锁读写/淘汰 IP 分桶触发并发 `RuntimeError`；`FixedWindowLimiter(interval=0)` 除零且窗口过期后 `current_usage` 残留旧值；等待循环每次分配临时 `Event` | 已完成（`25d2a60`） |
+| OCR-04 | High | bug / concurrency | `core/_services/events.py:72-145` | `EventService.publish` 用未跟踪 `create_task(queue.put)` 异步入队，`stop()` 投递 `None` 哨兵可抢先入队导致已发布事件丢失；分发循环直接遍历可变列表且读路径污染 `defaultdict` | 已完成（`850da43`） |
+| OCR-05 | High | bug / data-safety | `containers/auto_init_mixin.py:186-229` 及 6 个容器类 | `_restore_frozen` 在 `_INIT_LOCK` 外创建 `_frozen_variant` 存在并发覆盖竞态，破坏 `container_class()` 识别；`AccountData` 等 6 个容器 `get_all_data()` 直接返回内部可变字典/列表引用 | 已完成（`77d39a1`） |
+| OCR-06 | High | bug / performance | `containers/instrument.py:72-86`、`instrument_manager.py:32-88` | `Instrument.is_expired`/`is_listed` 对带时区 `datetime` 抛 `TypeError`；`InstrumentManager` 同 `(venue, venue_symbol)` 改绑新 `internal` 时残留孤儿索引，`find(venue="")` 误返全表且未走二级索引 | 已完成（`fd79e90`） |
+| OCR-07 | Medium | bug / resource | `connection_pool.py:120-186, 433-460` | 同步 `ConnectionPool.acquire` 在已 `stop()` 状态下仍先调用 `_factory()` 建连再销毁报错；`AsyncConnectionPool.release` 未执行健康检查且 `aclose()` 后归还在途连接产生误告警 | 已完成（`b404091`） |
+| OCR-08 | Medium | bug / reliability | `functions/utils.py:64-86, 146-180`、`feeds/base_stream.py:92-127` | 可选依赖缺失（`requests`/`yaml`/`dotenv` 为 `None`）时抛 `AttributeError`/`TypeError`；`BaseDataStream.wait_connected` 累加睡眠耗时漂移且 `interval<=0` 死循环、重复 `start()` 泄漏线程 | 已完成（`0bac224`） |
+| OCR-09 | Medium | bug / lifecycle | `functions/async_base.py:150-185`、`feeds/my_websocket_app.py:86-90, 125, 495-512` | `AsyncBase.close()` 在运行中事件循环内调用或跨 loop 创建 `ClientSession` 时死锁超时/跨循环关停失败；`MyWebsocketApp` 含裸 `assert`（`-O` 失效）、未校验负数 `restart_gap` 且 `stop()` 循环内置空 `self.ws` | 已完成（`9c55c71`） |
+| OCR-10 | Medium | security / bug | `cache.py:55-84, 134-160`、`security.py:55-65, 108-145, 200-220` | `ExchangeInfoCache` 暴露内部可变列表/字典引用，`SimpleCache.set(ttl<=0)` 误淘汰有效键；`SecureCredentialManager._derived_ciphers` 在验签前无界缓存盐值，`load_credentials_from_env_file` 误剥离内部引号 | 已完成（`6cca68b`） |
+| OCR-11 | Medium | bug / maintainability | `core/dependency_injection.py:317`、`error.py:232,259,364`、`functions/log_message.py:86`、`balance_projection.py:8` | `inject_method` 吞没带默认值参数的循环依赖异常；`ErrorTranslator._get_category` 将 `8001..8004` 误归为 `VALIDATION`；`SpdLogManager` 缺缓存锁与相对路径穿越校验；`project_balance_rows` 将显式空列表 `[]` 误退回外层行 | 已完成（`a135058`） |
+| OCR-12 | Medium | performance | `wire_codec_v1.py:482-662` | `schema_digest()` 在每次 `orders.submit` / `orders.cancel` 等 `typed_part` 编解码时重复构建全量注册表并序列化哈希，造成热路径冗余开销 | 已完成（`846b840`） |
 
 ## 三、逐项详细设计与验收标准
 
