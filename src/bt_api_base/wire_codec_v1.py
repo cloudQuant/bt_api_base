@@ -48,6 +48,7 @@ source or grant trading permission (plan INV-05).
 
 from __future__ import annotations
 
+import copy as _copy
 import dataclasses
 import enum
 import hashlib
@@ -570,12 +571,85 @@ def service_operation_contract(operation: str) -> tuple[str, Any]:
     raise WireCodecError("WIRE_OPERATION_UNREGISTERED")
 
 
+_SCHEMA_DIGEST_CACHE: tuple[tuple[Any, ...], tuple[Any, ...], str] | None = None
+
+
+def _schema_fast_refs() -> tuple[Any, ...]:
+    return (
+        SCHEMA_ID,
+        SUPPORTED_MAJOR,
+        SUPPORTED_MINOR,
+        ACCOUNT_OBSERVATION_MAP_SCHEMA,
+        _ACCOUNT_OBSERVATION_MAP_VERSION,
+        MARKET_TICK_SCHEMA_VERSION,
+        MANAGED_PAPER_FILL_V2_SCHEMA,
+        MANAGED_PAPER_FILL_V2_FIELDS,
+        _TICK_FIELDS,
+        _INSTRUMENT_FIELDS,
+        _TICK_FLOATS,
+        _BAR_FIELDS,
+        _FILL_DECIMALS,
+        _FILL_INTEGERS,
+        AccountObservation._FIELDS,
+        AccountObservation._LEGACY_FIELDS,
+        AccountKey._FIELDS,
+        AccountResourceKey._FIELDS,
+        AccountBalance._FIELDS,
+        AccountPosition._FIELDS,
+        AccountOpenOrder._FIELDS,
+        AccountValuation._FIELDS,
+        AccountPositionObservation._FIELDS,
+        AccountOpenOrderObservation._FIELDS,
+        AccountExecutionOrderObservation._FIELDS,
+        AccountExecutionTradeObservation._FIELDS,
+        ExecutionOrderRecord,
+        ExecutionTradeRecord,
+        StrategySubmitCommand,
+        StrategyCancelCommand,
+        StrategyCommandResult,
+        _BOOK_FIELDS,
+        _BOOK_DECIMAL_MAPS,
+        _COST_FIELDS,
+        _COST_DECIMALS,
+        _CUT_FIELDS,
+        _WATERMARK_FIELDS,
+        TYPED_PART_SCHEMA,
+        _TYPED_PART_VERSION,
+        _TYPED_PART_FIELDS,
+        _TYPED_PART_KINDS,
+    )
+
+
+def _snapshot_mutable_tables() -> tuple[Any, ...]:
+    return (
+        _copy.deepcopy(_ACCOUNT_WIRE_SEMANTICS),
+        dict(_TICK_ENUMS),
+        _copy.deepcopy(_ACCOUNT_DECIMALS),
+        _copy.deepcopy(_EXECUTION_ROW_DECIMALS),
+        {k: dict(v) for k, v in TYPED_SERVICE_OPERATIONS.items()},
+        dict(GENERIC_SERVICE_OPERATIONS),
+    )
+
+
 def schema_digest() -> str:
     """Digest of the v1 kind registry, compared in the connection handshake.
 
     Two peers with the same version but different field tables must refuse
     to talk instead of interpreting messages differently.
     """
+    global _SCHEMA_DIGEST_CACHE
+    fast_refs = _schema_fast_refs()
+    current_maps = (
+        _ACCOUNT_WIRE_SEMANTICS,
+        _TICK_ENUMS,
+        _ACCOUNT_DECIMALS,
+        _EXECUTION_ROW_DECIMALS,
+        TYPED_SERVICE_OPERATIONS,
+        GENERIC_SERVICE_OPERATIONS,
+    )
+    cached = _SCHEMA_DIGEST_CACHE
+    if cached is not None and fast_refs == cached[0] and current_maps == cached[1]:
+        return cached[2]
 
     registry = {
         "schema_id": SCHEMA_ID,
@@ -768,7 +842,9 @@ def schema_digest() -> str:
         },
     }
     blob = json.dumps(registry, sort_keys=True, separators=(",", ":")).encode()
-    return hashlib.sha256(blob).hexdigest()
+    digest = hashlib.sha256(blob).hexdigest()
+    _SCHEMA_DIGEST_CACHE = (fast_refs, _snapshot_mutable_tables(), digest)
+    return digest
 
 
 # ---------------------------------------------------------------------------
