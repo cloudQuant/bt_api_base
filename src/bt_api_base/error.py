@@ -205,7 +205,7 @@ class UnifiedRateLimitError(UnifiedError, RateLimitError):
             category=ErrorCategory.RATE_LIMIT,
             venue=venue,
             message=message,
-            context={"raw_response": response} if response else {},
+            context={"raw_response": response} if response is not None else {},
         )
         # exceptions.RateLimitError
         self.exchange_name = venue
@@ -232,7 +232,7 @@ class UnifiedAuthError(UnifiedError, AuthenticationError):
             category=ErrorCategory.AUTH,
             venue=venue,
             message=message,
-            context={"raw_response": response} if response else {},
+            context={"raw_response": response} if response is not None else {},
         )
         # exceptions.AuthenticationError
         self.exchange_name = venue
@@ -371,6 +371,16 @@ class ErrorTranslator:
             return ErrorCategory.SYSTEM
         elif 6000 <= v < 7000:
             return ErrorCategory.CAPABILITY
+        elif 7000 <= v < 8000:
+            return ErrorCategory.VALIDATION
+        elif code is UnifiedErrorCode.API_ERROR:
+            return ErrorCategory.API
+        elif code is UnifiedErrorCode.ORDER_ERROR:
+            return ErrorCategory.ORDER
+        elif code is UnifiedErrorCode.TRADE_ERROR:
+            return ErrorCategory.TRADE
+        elif code is UnifiedErrorCode.ACCOUNT_ERROR:
+            return ErrorCategory.ACCOUNT
         return ErrorCategory.VALIDATION
 
 

@@ -5,16 +5,18 @@ def project_balance_rows(source, exchange_name, policy, *, to_dict, pick, decima
     """Project supplied rows; no source, completeness or authority is asserted."""
     fields = policy.balance_fields
     expanded = []
-    for row in source:
+    for raw_row in source:
+        row_dict = raw_row if isinstance(raw_row, dict) else to_dict(raw_row)
         details = None
         for field in policy.balance_nested_fields:
-            if details:
+            candidate = row_dict.get(field) if isinstance(row_dict, dict) else None
+            if isinstance(candidate, list):
+                details = candidate
                 break
-            details = row.get(field)
-        expanded.extend(details if isinstance(details, list) else [row])
+        expanded.extend(details if isinstance(details, list) else [raw_row])
     result = []
     for item in expanded:
-        row = to_dict(item)
+        row = item if isinstance(item, dict) else to_dict(item)
         currency = str(pick(row, *fields["currency"], default=""))
         cash = decimal_number(pick(row, *fields["cash"]))
         value = decimal_number(pick(row, *fields["value"]))

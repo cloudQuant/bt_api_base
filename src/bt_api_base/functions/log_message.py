@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os as _os
+import threading as _threading
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -89,6 +90,7 @@ class SpdLogManager:
     """Class SpdLogManager"""
 
     _logger_cache: dict[tuple[str, str, int, int, bool, str], object] = {}
+    _logger_cache_lock = _threading.Lock()
     _project_logs_dir = _get_project_logs_dir()
 
     def __init__(
@@ -118,17 +120,28 @@ class SpdLogManager:
     @classmethod
     def _normalize_file_name(cls, file_name: str) -> str:
         """Normalize relative log file names into the project logs directory."""
+        if not isinstance(file_name, str) or not file_name or "\x00" in file_name:
+            raise ValueError(f"Invalid log file_name: {file_name!r}")
         path = Path(file_name)
         if path.is_absolute():
+            if ".." in path.parts:
+                raise ValueError(f"Invalid log file_name: {file_name!r}")
             return file_name
+
+        if "\\" in file_name or ".." in path.parts:
+            raise ValueError(f"Invalid log file_name: {file_name!r}")
 
         name = file_name
         if file_name.startswith("./logs/"):
             name = file_name[len("./logs/") :]
         elif file_name.startswith("./"):
             name = file_name[len("./") :]
+        if not name:
+            raise ValueError(f"Invalid log file_name: {file_name!r}")
 
-        return str(Path(cls._project_logs_dir) / name)
+        env_dir = _os.environ.get("BT_API_LOG_DIR", "").strip()
+        base_dir = Path(env_dir).expanduser() if env_dir else Path(cls._project_logs_dir)
+        return str(base_dir / name)
 
     def create_logger(self) -> Any:
         #
@@ -141,43 +154,45 @@ class SpdLogManager:
             self.print_info,
             self.backend,
         )
-        # ，logger
-        if key in SpdLogManager._logger_cache:
-            return SpdLogManager._logger_cache[key]
+        with SpdLogManager._logger_cache_lock:
+            if key in SpdLogManager._logger_cache:
+                return SpdLogManager._logger_cache[key]
 
-        if self.backend == "stdlib":
-            # Keep each sink/console configuration isolated. A named global
-            # logger would make the first print_info setting silently win for
-            # later configurations with the same public logger name.
-            logger = logging.Logger(self.logger_name, level=logging.DEBUG)
-            formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
-            fh = _LazyDirectoryFileHandler(self.file_name, encoding="utf-8")
-            fh.setFormatter(formatter)
-            logger.addHandler(fh)
+            if self.backend == "stdlib":
+                # Keep each sink/console configuration isolated. A named global
+                # logger would make the first print_info setting silently win for
+                # later configurations with the same public logger name.
+                logger = logging.Logger(self.logger_name, level=logging.DEBUG)
+                formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+                fh = _LazyDirectoryFileHandler(self.file_name, encoding="utf-8")
+                fh.setFormatter(formatter)
+                logger.addHandler(fh)
+                if self.print_info:
+                    stream_handler = logging.StreamHandler()
+                    stream_handler.setFormatter(formatter)
+                    logger.addHandler(stream_handler)
+                logger.propagate = False
+                SpdLogManager._logger_cache[key] = logger
+                return logger
+
+            spdlog = _load_spdlog(require_stdout=self.print_info)
+            log_dir = Path(self.file_name).parent
+            if str(log_dir):
+                log_dir.mkdir(parents=True, exist_ok=True)
             if self.print_info:
-                stream_handler = logging.StreamHandler()
-                stream_handler.setFormatter(formatter)
-                logger.addHandler(stream_handler)
-            logger.propagate = False
+                sinks = [
+                    spdlog.stdout_sink_st(),
+                    spdlog.daily_file_sink_st(
+                        self.file_name, self.rotation_hour, self.rotation_minute
+                    ),
+                ]
+            else:
+                sinks = [
+                    spdlog.daily_file_sink_st(
+                        self.file_name, self.rotation_hour, self.rotation_minute
+                    )
+                ]
+
+            logger = spdlog.SinkLogger(self.logger_name, sinks)
             SpdLogManager._logger_cache[key] = logger
             return logger
-
-        spdlog = _load_spdlog(require_stdout=self.print_info)
-        log_dir = Path(self.file_name).parent
-        if str(log_dir):
-            log_dir.mkdir(parents=True, exist_ok=True)
-        # sinks
-        if self.print_info:
-            sinks = [
-                spdlog.stdout_sink_st(),
-                spdlog.daily_file_sink_st(self.file_name, self.rotation_hour, self.rotation_minute),
-            ]
-        else:
-            sinks = [
-                spdlog.daily_file_sink_st(self.file_name, self.rotation_hour, self.rotation_minute)
-            ]
-
-        # logger
-        logger = spdlog.SinkLogger(self.logger_name, sinks)
-        SpdLogManager._logger_cache[key] = logger
-        return logger

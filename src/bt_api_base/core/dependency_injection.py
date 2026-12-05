@@ -337,6 +337,8 @@ def inject_method(func: Callable[P, T]) -> Callable[P, T]:
                     kwargs[param_name] = _global_container.resolve(annotation)
                     continue
                 except ValueError as exc:
+                    if "Circular dependency detected:" in str(exc):
+                        raise
                     if param.default != inspect.Parameter.empty:
                         continue  # keep the declared default
                     raise ValueError(
